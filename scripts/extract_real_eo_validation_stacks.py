@@ -521,6 +521,94 @@ def otsu_threshold(values: np.ndarray, nbins: int = 256) -> float:
     return float(bin_centers[idx])
 
 
+def rasterize_cems_reference_masks(
+    act: str, utm_crs: str, dst_tf, size: int
+) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
+    """Rasterize CEMS areaOfInterestA validity mask and flood-only observedEventA polygons."""
+    aoi_shp = CEMS_REPO_DIR / act / f"{act}_area_of_interest_a.shp"
+    obs_shp = CEMS_REPO_DIR / act / f"{act}_observed_event_a.shp"
+    assert aoi_shp.exists(), f"Missing bundled CEMS areaOfInterestA shapefile: {aoi_shp}"
+    assert obs_shp.exists(), f"Missing bundled CEMS observedEventA shapefile: {obs_shp}"
+
+    aoi_geoms = [
+        transform_geom("EPSG:4326", utm_crs, s.__geo_interface__)
+        for s in shapefile.Reader(str(aoi_shp)).shapes()
+    ]
+    ref_valid_mask = rasterize(
+        [(g, 1) for g in aoi_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
+    )
+
+    obs_sf = shapefile.Reader(str(obs_shp))
+    field_names = [f[0] for f in obs_sf.fields[1:]]
+    has_event_type = "event_type" in field_names
+    flood_geoms = []
+    excluded_non_flood = 0
+    for sr in obs_sf.shapeRecords():
+        if has_event_type and str(sr.record["event_type"]).strip() != "5-Flood":
+            excluded_non_flood += 1
+            continue
+        flood_geoms.append(transform_geom("EPSG:4326", utm_crs, sr.shape.__geo_interface__))
+
+    ref_mask = rasterize(
+        [(g, 1) for g in flood_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
+    )
+    outside_aoi = int(np.sum(ref_mask[ref_valid_mask == 0] == 1))
+    assert outside_aoi == 0, f"{act}: {outside_aoi} flood reference pixels fall outside areaOfInterestA"
+    info = {
+        "included_flood_polygons": len(flood_geoms),
+        "excluded_non_flood_polygons": excluded_non_flood,
+        "ref_valid_pixels": int(np.sum(ref_valid_mask == 1)),
+        "ref_flood_pixels": int(np.sum(ref_mask == 1)),
+    }
+    return ref_mask, ref_valid_mask, info
+
+
+def refresh_cached_reference_masks(
+    ev: dict,
+    cfg_sha256: str,
+) -> dict:
+    """Re-rasterize flood-only ref_mask and CEMS AOI ref_valid_mask on an existing v3.1 .npz tile."""
+    act = ev["activation"]
+    out_path = OUT_BENCHMARK_DIR / f"{act}.npz"
+    assert out_path.exists(), f"Missing cached raster stack: {out_path}"
+
+    raw = np.load(out_path)
+    payload = {k: raw[k] for k in raw.files}
+    raw.close()
+
+    utm_crs = str(payload["utm_crs"].item()) if hasattr(payload["utm_crs"], "item") else str(payload["utm_crs"])
+    utm_bounds = tuple(float(x) for x in payload["utm_bounds_m"])
+    size = int(payload["candidate_score"].shape[0])
+    dst_tf = from_bounds(*utm_bounds, size, size)
+
+    ref_mask, ref_valid_mask, ref_info = rasterize_cems_reference_masks(act, utm_crs, dst_tf, size)
+    payload["ref_mask"] = ref_mask.astype(np.uint8)
+    payload["ref_valid_mask"] = ref_valid_mask.astype(np.uint8)
+
+    meta = json.loads(str(payload["meta_json"].item()))
+    meta["operative_config_sha256"] = cfg_sha256
+    meta["excluded_non_flood_polygons"] = ref_info["excluded_non_flood_polygons"]
+    meta["included_flood_polygons"] = ref_info["included_flood_polygons"]
+    meta["ref_valid_pixels"] = ref_info["ref_valid_pixels"]
+    meta["ref_valid_fraction"] = round(ref_info["ref_valid_pixels"] / float(size * size), 4)
+    meta["ref_flood_pixels"] = ref_info["ref_flood_pixels"]
+    meta["flood_pred_pixels_pre_morph"] = int(np.sum((payload["candidate_score"] >= 0.20) & (payload["obs_full"] >= 0.50)))
+    meta["flood_pred_pixels_pre_morph_in_aoi"] = int(np.sum((payload["candidate_score"] >= 0.20) & (payload["obs_full"] >= 0.50) & (ref_valid_mask == 1)))
+    meta["flood_pred_pixels_in_aoi"] = int(np.sum((payload["tri_state"] == 1) & (ref_valid_mask == 1)))
+    payload["meta_json"] = np.array(json.dumps(meta))
+
+    np.savez_compressed(out_path, **payload)
+    meta["npz_sha256"] = file_sha256(out_path)
+    meta["resumed_from_cache"] = True
+    print(
+        f"[REF-MASK] {act:<8} ({utm_crs}) | AOI={meta['ref_valid_pixels']:,}/{size*size:,} "
+        f"({meta['ref_valid_fraction']*100:5.1f}%) | ref_flood={meta['ref_flood_pixels']:,} "
+        f"(excl_non_flood_poly={ref_info['excluded_non_flood_polygons']})",
+        flush=True,
+    )
+    return meta
+
+
 def file_sha256(path: Path) -> str:
     h = hashlib.sha256()
     with open(path, "rb") as f:
@@ -703,14 +791,8 @@ def extract_event(
     otsu_score = np.where(vv_ok, np.clip((otsu_db - vv_db) / 8.0 + 0.5, 0.0, 1.0), 0.0).astype(np.float32)
     otsu_mask = (vv_ok & (vv_db <= otsu_db)).astype(np.uint8)
 
-    # 10. Rasterize authoritative CEMS observedEventA polygons strictly AFTER grid selection & model inference
-    geoms_utm = [
-        transform_geom("EPSG:4326", utm_crs, s.__geo_interface__)
-        for s in shapefile.Reader(str(obs_shp)).shapes()
-    ]
-    ref_mask = rasterize(
-        [(g, 1) for g in geoms_utm], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
-    )
+    # 10. Rasterize authoritative CEMS areaOfInterestA validity & flood-only observedEventA polygons
+    ref_mask, ref_valid_mask, ref_info = rasterize_cems_reference_masks(act, utm_crs, dst_tf, size)
 
     # 11. Continuous Observability & Tri-State Contract (single shared source of truth)
     eo_valid = (sar_v_g | opt_valid) & dem_valid
@@ -794,7 +876,14 @@ def extract_event(
         "overall_valid_fraction": round(float(np.mean(eo_valid)), 4),
         "mean_obs": round(float(np.mean(obs_q)), 4),
         "resolvable_fraction": round(float(np.mean(res_q)), 4),
-        "ref_flood_pixels": int(np.sum(ref_mask == 1)),
+        "included_flood_polygons": ref_info["included_flood_polygons"],
+        "excluded_non_flood_polygons": ref_info["excluded_non_flood_polygons"],
+        "ref_valid_pixels": ref_info["ref_valid_pixels"],
+        "ref_valid_fraction": round(ref_info["ref_valid_pixels"] / float(size * size), 4),
+        "ref_flood_pixels": ref_info["ref_flood_pixels"],
+        "flood_pred_pixels_pre_morph": int(np.sum((cand_q >= det_th) & (obs_q >= obs_th))),
+        "flood_pred_pixels_pre_morph_in_aoi": int(np.sum((cand_q >= det_th) & (obs_q >= obs_th) & (ref_valid_mask == 1))),
+        "flood_pred_pixels_in_aoi": int(np.sum((tri_code == 1) & (ref_valid_mask == 1))),
         "flood_pred_pixels": int(np.sum(tri_code == 1)),
         "no_flood_pred_pixels": int(np.sum(tri_code == 0)),
         "unresolved_pixels": int(np.sum(tri_code == 2)),
@@ -808,6 +897,7 @@ def extract_event(
         out_path,
         schema_version=np.array("real_eo_5ch_utm10m_v3.1"),
         ref_mask=ref_mask.astype(np.uint8),
+        ref_valid_mask=ref_valid_mask.astype(np.uint8),
         candidate_score=cand_q,
         mode_a_score=np.round(mode_a.flood_score, 4).astype(np.float32),
         sar_score=np.round(sar_g, 4).astype(np.float32),
@@ -847,6 +937,7 @@ def extract_event(
 def main() -> None:
     parser = argparse.ArgumentParser(description="Extract full 5-channel real EO UTM 10m stacks for Earth One Flood.")
     parser.add_argument("--force", action="store_true", help="Re-download and re-extract even if v3.1 cache exists.")
+    parser.add_argument("--refresh-ref-masks", action="store_true", help="Re-rasterize flood-only ref_mask and CEMS areaOfInterestA ref_valid_mask locally without STAC re-download.")
     parser.add_argument("--only", nargs="+", default=None, help="Optional subset of activation IDs to run.")
     args = parser.parse_args()
 
@@ -857,10 +948,16 @@ def main() -> None:
         wanted = set(args.only)
         all_events = [ev for ev in all_events if ev["activation"] in wanted]
 
-    extracted_meta = [
-        extract_event(ev, cfg_global=cfg_global, raw_cfg=raw_cfg, cfg_sha256=cfg_sha256, force=args.force)
-        for ev in all_events
-    ]
+    if args.refresh_ref_masks:
+        extracted_meta = [
+            refresh_cached_reference_masks(ev, cfg_sha256=cfg_sha256)
+            for ev in all_events
+        ]
+    else:
+        extracted_meta = [
+            extract_event(ev, cfg_global=cfg_global, raw_cfg=raw_cfg, cfg_sha256=cfg_sha256, force=args.force)
+            for ev in all_events
+        ]
 
     if args.only is None:
         fig3_payload = {}
@@ -871,6 +968,7 @@ def main() -> None:
             fig3_payload[f"{act}_fused"] = d["candidate_score"]
             fig3_payload[f"{act}_tristate"] = d["tri_state"]
             fig3_payload[f"{act}_ref"] = d["ref_mask"]
+            fig3_payload[f"{act}_ref_valid"] = d["ref_valid_mask"]
             fig3_payload[f"{act}_bbox"] = d["bbox_wgs84"]
             fig3_payload[f"{act}_utm_crs"] = d["utm_crs"]
             fig3_payload[f"{act}_utm_bounds_m"] = d["utm_bounds_m"]

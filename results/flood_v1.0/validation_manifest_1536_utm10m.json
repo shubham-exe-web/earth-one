@@ -1,7 +1,7 @@
 {
   "schema": "earth_one_real_eo_5ch_utm10m_v3.1",
   "extraction_script": "scripts/extract_real_eo_validation_stacks.py",
-  "git_commit_at_extraction": "3a501bc37d07f3753b49da7316e029f251588db6",
+  "git_commit_at_extraction": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
   "operative_config_path": "configs/flood/v2.3_operative_utm10m/operative_config.json",
   "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
   "legacy_frozen_v1_0_archive_preserved": "results/flood_v1.0/flood_engine_frozen_v1.0_manifest.json",
@@ -51,7 +51,7 @@
     "cop-dem-glo-30",
     "jrc-gsw"
   ],
-  "fig3_bundle_sha256": "7315bb17a2cbb115848b9b2c3cc9fe9281095a54e10abc02dee7a30fdf5e976c",
+  "fig3_bundle_sha256": "8497a08a2caef3a5b32793be3696c54e7bd6465b2744137cbdacb2ec356216ac",
   "events": [
     {
       "activation": "EMSR439",
@@ -144,8 +144,15 @@
       "unresolved_pixels": 364088,
       "otsu_threshold_db": -13.634,
       "npz_path": "data/flood_benchmark_rasters/EMSR439.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "b92194216698f2b8d1d707e5a25cebb75562445e5c3dc883e9a1d4db87a1db39"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 55,
+      "ref_valid_pixels": 102236,
+      "ref_valid_fraction": 0.0433,
+      "flood_pred_pixels_pre_morph": 213,
+      "flood_pred_pixels_pre_morph_in_aoi": 60,
+      "flood_pred_pixels_in_aoi": 11,
+      "npz_sha256": "8394c7e03a64ccf2dac3d3f13a9a4a1483ac2eb0ded36dc3fedffefd4ec2664d"
     },
     {
       "activation": "EMSR629",
@@ -239,8 +246,15 @@
       "unresolved_pixels": 54852,
       "otsu_threshold_db": -12.462,
       "npz_path": "data/flood_benchmark_rasters/EMSR629.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "f12c7f6642ccf7ee29aa8c5c51df37f670f22755d11cef7c20ebb44fb284bdf7"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 9690,
+      "ref_valid_pixels": 2359296,
+      "ref_valid_fraction": 1.0,
+      "flood_pred_pixels_pre_morph": 1262695,
+      "flood_pred_pixels_pre_morph_in_aoi": 1262695,
+      "flood_pred_pixels_in_aoi": 1190186,
+      "npz_sha256": "460924ca5a142abf0ced144a63c1d30cef7445426acc7ca4504a7d108ed82191"
     },
     {
       "activation": "EMSR548",
@@ -335,8 +349,15 @@
       "unresolved_pixels": 779177,
       "otsu_threshold_db": -3.199,
       "npz_path": "data/flood_benchmark_rasters/EMSR548.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "b146fc9b6719ec90d9a3b13af4d4ad217fc7216b637513e5e746e7d7d901708d"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 394,
+      "ref_valid_pixels": 2289086,
+      "ref_valid_fraction": 0.9702,
+      "flood_pred_pixels_pre_morph": 38134,
+      "flood_pred_pixels_pre_morph_in_aoi": 36644,
+      "flood_pred_pixels_in_aoi": 15021,
+      "npz_sha256": "e64f836b3dbdd93b17b9f2865336f1a39946370ce3d84037e6cc01a72f4a5a0e"
     },
     {
       "activation": "EMSR348",
@@ -434,8 +455,15 @@
       "unresolved_pixels": 402748,
       "otsu_threshold_db": -10.84,
       "npz_path": "data/flood_benchmark_rasters/EMSR348.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "1bf90c62d14fb503bb9ef00b059480ded196d5b11eee823a87e858677bb31dd0"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 249,
+      "ref_valid_pixels": 2359296,
+      "ref_valid_fraction": 1.0,
+      "flood_pred_pixels_pre_morph": 269731,
+      "flood_pred_pixels_pre_morph_in_aoi": 269731,
+      "flood_pred_pixels_in_aoi": 198878,
+      "npz_sha256": "c61c7701337d36516d6ea8944c76738571fffc17cca5443feff703d273535c63"
     },
     {
       "activation": "EMSR468",
@@ -532,8 +560,15 @@
       "unresolved_pixels": 2281449,
       "otsu_threshold_db": -8.424,
       "npz_path": "data/flood_benchmark_rasters/EMSR468.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "cf60110ba82578debc702b0f9a8d1b4385ce8e6a9b723390fc7e60e8a1ff1c79"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 172,
+      "ref_valid_pixels": 1847018,
+      "ref_valid_fraction": 0.7829,
+      "flood_pred_pixels_pre_morph": 2931,
+      "flood_pred_pixels_pre_morph_in_aoi": 2673,
+      "flood_pred_pixels_in_aoi": 696,
+      "npz_sha256": "3b5084cd9623ded35999be217b1c67db10c37c7db51e7837e87a9c1420cacb98"
     },
     {
       "activation": "EMSR517",
@@ -631,8 +666,15 @@
       "unresolved_pixels": 1356757,
       "otsu_threshold_db": -8.113,
       "npz_path": "data/flood_benchmark_rasters/EMSR517.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "7b33a8ce1a0c0a2b7958bc2561ac4f8023aefe7528797141428578ce42cfe85e"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 8,
+      "ref_valid_pixels": 837973,
+      "ref_valid_fraction": 0.3552,
+      "flood_pred_pixels_pre_morph": 51959,
+      "flood_pred_pixels_pre_morph_in_aoi": 17904,
+      "flood_pred_pixels_in_aoi": 8957,
+      "npz_sha256": "1f204d9cca2bfe5dea69875961f6b321223bbfe82510eb15b139239191fb3f78"
     },
     {
       "activation": "EMSR464",
@@ -726,8 +768,15 @@
       "unresolved_pixels": 297651,
       "otsu_threshold_db": -8.36,
       "npz_path": "data/flood_benchmark_rasters/EMSR464.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "6f722a47c3f9f02b2ddb1cbdf707709000664ce478f2749186fb0e6bed11ccc2"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 300,
+      "ref_valid_pixels": 595702,
+      "ref_valid_fraction": 0.2525,
+      "flood_pred_pixels_pre_morph": 995359,
+      "flood_pred_pixels_pre_morph_in_aoi": 238033,
+      "flood_pred_pixels_in_aoi": 223172,
+      "npz_sha256": "428b79eb8c2f0d2999f0ec052e4d6b190e6c6b63124c51870da6adfa180d01a3"
     },
     {
       "activation": "EMSR357",
@@ -823,8 +872,15 @@
       "unresolved_pixels": 1467034,
       "otsu_threshold_db": -9.358,
       "npz_path": "data/flood_benchmark_rasters/EMSR357.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "d2241b29e0a200da71bce6dc9bef3e648fc80ebdb3bef9194fb5e7eef903ce95"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 4237,
+      "ref_valid_pixels": 2359296,
+      "ref_valid_fraction": 1.0,
+      "flood_pred_pixels_pre_morph": 133975,
+      "flood_pred_pixels_pre_morph_in_aoi": 133975,
+      "flood_pred_pixels_in_aoi": 108217,
+      "npz_sha256": "48e1d86b5565ca88e1f488fb5542bb1f3dad04f09a41e2d8ffe21fa1d246b643"
     },
     {
       "activation": "EMSR445",
@@ -917,8 +973,15 @@
       "unresolved_pixels": 770789,
       "otsu_threshold_db": -9.087,
       "npz_path": "data/flood_benchmark_rasters/EMSR445.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "d6cf88c1798d910af4ddb941121f55583829c4cbb37af06359109fc78305736e"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 647,
+      "ref_valid_pixels": 858795,
+      "ref_valid_fraction": 0.364,
+      "flood_pred_pixels_pre_morph": 68648,
+      "flood_pred_pixels_pre_morph_in_aoi": 56847,
+      "flood_pred_pixels_in_aoi": 48100,
+      "npz_sha256": "3ab4797fe2634a471119376bfa694139bc11d1815965205a9d7a4652439e5e70"
     },
     {
       "activation": "EMSR567",
@@ -1016,8 +1079,15 @@
       "unresolved_pixels": 1265726,
       "otsu_threshold_db": -9.185,
       "npz_path": "data/flood_benchmark_rasters/EMSR567.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "7cf0a6e44d758cc0e69cd86fbb84ab20ad34feb144b256d23bc57008732de762"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 0,
+      "included_flood_polygons": 42,
+      "ref_valid_pixels": 796419,
+      "ref_valid_fraction": 0.3376,
+      "flood_pred_pixels_pre_morph": 36396,
+      "flood_pred_pixels_pre_morph_in_aoi": 19554,
+      "flood_pred_pixels_in_aoi": 12598,
+      "npz_sha256": "5c7fa6f241f09df1bde1772e316f99a110b7c6f61a324da9fc02cb21724fc12f"
     },
     {
       "activation": "EMSR286",
@@ -1105,14 +1175,21 @@
       "overall_valid_fraction": 1.0,
       "mean_obs": 0.019,
       "resolvable_fraction": 0.0094,
-      "ref_flood_pixels": 14239,
+      "ref_flood_pixels": 13447,
       "flood_pred_pixels": 5036,
       "no_flood_pred_pixels": 17171,
       "unresolved_pixels": 2337089,
       "otsu_threshold_db": -7.664,
       "npz_path": "data/flood_benchmark_rasters/EMSR286.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "b197a865baf9cb73c13ac296871a40a3ff12c802d53aafee3dc1875e1394c00b"
+      "resumed_from_cache": true,
+      "excluded_non_flood_polygons": 6,
+      "included_flood_polygons": 12,
+      "ref_valid_pixels": 107431,
+      "ref_valid_fraction": 0.0455,
+      "flood_pred_pixels_pre_morph": 6263,
+      "flood_pred_pixels_pre_morph_in_aoi": 1936,
+      "flood_pred_pixels_in_aoi": 1752,
+      "npz_sha256": "2b1b83613c5f8053fcc650eb00a0fa199270cb55eddb7341311431b5039d1886"
     }
   ]
 }

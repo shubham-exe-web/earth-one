@@ -30,6 +30,7 @@ def evaluate_raster_arrays(
     pred_mask: np.ndarray,
     obs_mask: np.ndarray,
     obs_threshold: float = 0.50,
+    ref_valid_mask: np.ndarray | None = None,
 ) -> Dict[str, int]:
     """Evaluates 2D raster arrays under the tri-state decision policy.
 
@@ -38,20 +39,26 @@ def evaluate_raster_arrays(
         pred_mask: 2D boolean or integer array of model candidate predictions.
         obs_mask: 2D float array of continuous physical observability index in [0, 1].
         obs_threshold: Cutoff for resolvable vs unresolved classification (default: 0.50).
+        ref_valid_mask: Optional 2D CEMS areaOfInterestA validity mask (1=analyzed, 0=outside AOI).
 
     Returns:
         Dictionary of exact pixel counts:
-        TP, FP, FN_res, TN_res, FN_unres, TN_unres, FN_total, TN_total, N_total.
+        TP, FP, FN_res, TN_res, FN_unres, TN_unres, FN_total, TN_total, N_total, N_outside_aoi.
     """
     assert ref_mask.shape == pred_mask.shape == obs_mask.shape, "Shape mismatch across raster arrays"
+    if ref_valid_mask is None:
+        is_ref_valid = np.ones(ref_mask.shape, dtype=bool)
+    else:
+        assert ref_valid_mask.shape == ref_mask.shape, "Shape mismatch with ref_valid_mask"
+        is_ref_valid = (ref_valid_mask > 0)
 
-    is_ref_pos = (ref_mask == 1)
-    is_ref_neg = (ref_mask == 0)
+    is_ref_pos = (ref_mask == 1) & is_ref_valid
+    is_ref_neg = (ref_mask == 0) & is_ref_valid
     is_pred_pos = (pred_mask == 1)
     is_pred_neg = (pred_mask == 0)
 
-    is_resolvable = (obs_mask >= obs_threshold)
-    is_unresolved = (obs_mask < obs_threshold)
+    is_resolvable = (obs_mask >= obs_threshold) & is_ref_valid
+    is_unresolved = (obs_mask < obs_threshold) & is_ref_valid
 
     # Detections occur strictly within the resolvable domain
     tp = int(np.sum(is_pred_pos & is_ref_pos & is_resolvable))
@@ -66,12 +73,13 @@ def evaluate_raster_arrays(
     # Operational tile-level totals
     fn_total = fn_res + fn_unres
     tn_total = tn_res + tn_unres
-    n_total = ref_mask.size
+    n_total = int(np.sum(is_ref_valid))
+    n_outside_aoi = int(ref_mask.size - n_total)
 
     # Verification assertions
     assert tp + fp + fn_res + tn_res == int(np.sum(is_resolvable)), "Resolvable sum mismatch"
     assert fn_unres + tn_unres == int(np.sum(is_unresolved)), "Unresolved sum mismatch"
-    assert tp + fp + fn_total + tn_total == n_total, "Full tile sum mismatch"
+    assert tp + fp + fn_total + tn_total == n_total, "AOI-valid sum mismatch"
 
     return {
         "tp": tp,
@@ -85,6 +93,7 @@ def evaluate_raster_arrays(
         "n_resolvable": int(np.sum(is_resolvable)),
         "n_unresolved": int(np.sum(is_unresolved)),
         "n_total": n_total,
+        "n_outside_aoi": n_outside_aoi,
     }
 
 
@@ -140,19 +149,23 @@ def main():
     held_out = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
     print(f"Running Real-EO Raster Mask Verification across 8 Held-Out Validation Events ({raster_dir})...")
 
-    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_n = 0
+    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_n = total_out = 0
+    post_tp = post_fp = post_fn_res = post_tn_res = 0
 
     for act in held_out:
         d = np.load(raster_dir / f"{act}.npz")
         ref_arr = d["ref_mask"]
+        rv_arr = d["ref_valid_mask"] if "ref_valid_mask" in d else np.ones_like(ref_arr, dtype=np.uint8)
         pred_arr = (d["candidate_score"] >= 0.20).astype(np.uint8)
+        tri_flood = (d["tri_state"] == 1).astype(np.uint8)
         obs_arr = d["obs_full"]
-        counts = evaluate_raster_arrays(ref_arr, pred_arr, obs_arr, obs_threshold=0.50)
+        counts = evaluate_raster_arrays(ref_arr, pred_arr, obs_arr, obs_threshold=0.50, ref_valid_mask=rv_arr)
+        tri_counts = evaluate_raster_arrays(ref_arr, tri_flood, obs_arr, obs_threshold=0.50, ref_valid_mask=rv_arr)
 
-        # Verify tri_state == 1 (post-2x2 opening) is a strict spatial subset and UNRESOLVED aligns identically
+        # Verify tri_state == 1 (post-2x2 opening) is a strict spatial subset and UNRESOLVED aligns identically inside AOI
         tri_stored = d["tri_state"]
-        assert int(np.sum(tri_stored == 1)) <= counts["tp"] + counts["fp"], f"{act}: tri_state FLOOD exceeds raw"
-        assert counts["n_unresolved"] == int(np.sum(tri_stored == 2)), f"{act}: tri_state UNRESOLVED mismatch"
+        assert tri_counts["tp"] + tri_counts["fp"] <= counts["tp"] + counts["fp"], f"{act}: tri_state FLOOD exceeds raw"
+        assert counts["n_unresolved"] == int(np.sum((tri_stored == 2) & (rv_arr > 0))), f"{act}: tri_state UNRESOLVED mismatch"
 
         total_tp += counts["tp"]
         total_fp += counts["fp"]
@@ -161,17 +174,17 @@ def main():
         total_fn_unres += counts["fn_unres"]
         total_tn_unres += counts["tn_unres"]
         total_n += counts["n_total"]
+        total_out += counts["n_outside_aoi"]
+        post_tp += tri_counts["tp"]
+        post_fp += tri_counts["fp"]
+        post_fn_res += tri_counts["fn_res"]
+        post_tn_res += tri_counts["tn_res"]
 
-    print("\nExact 8-Event Real-EO Raster Aggregation Results:")
-    print(f"  TP:       {total_tp:,}")
-    print(f"  FP:       {total_fp:,}")
-    print(f"  FN_res:   {total_fn_res:,}")
-    print(f"  TN_res:   {total_tn_res:,}")
-    print(f"  FN_unres: {total_fn_unres:,}")
-    print(f"  TN_unres: {total_tn_unres:,}")
-    print(f"  FN_total: {total_fn_res + total_fn_unres:,}")
-    print(f"  TN_total: {total_tn_res + total_tn_unres:,}")
-    print(f"  Grand Total: {total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres:,} (Expected: {total_n:,})")
+    print("\nExact 8-Event Real-EO CEMS-AOI-Validated Raster Aggregation Results:")
+    print(f"  [Pre-Morphology S>=0.20]  TP={total_tp:,} | FP={total_fp:,} | FN_res={total_fn_res:,} | TN_res={total_tn_res:,}")
+    print(f"  [Post-Morphology tri==1]  TP={post_tp:,} | FP={post_fp:,} | FN_res={post_fn_res:,} | TN_res={post_tn_res:,}")
+    print(f"  [Unresolved Abstention]   FN_unres={total_fn_unres:,} | TN_unres={total_tn_unres:,}")
+    print(f"  Validated AOI Total: {total_n:,} px | Excluded Outside CEMS AOI: {total_out:,} px | Tile Sum: {total_n + total_out:,}")
     assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == total_n
     print("\nAll real-EO raster mask tensor operations PASSED with 100% exact arithmetic precision!")
 

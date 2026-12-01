@@ -34,26 +34,27 @@ def test_raster_mask_boolean_logic():
 
 
 def test_full_validation_eight_event_reconciliation():
-    """Verifies exact 8-event tri-state partition across all real-EO 1536x1536 validation rasters."""
+    """Verifies exact 8-event CEMS-AOI-validated tri-state partition (pre- and post-morphology) across 1536x1536 rasters."""
     from pathlib import Path
     raster_dir = Path(__file__).resolve().parent.parent / "data" / "flood_benchmark_rasters"
     events = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
 
-    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_px = 0
+    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_px = total_out = 0
     for act in events:
         d = np.load(raster_dir / f"{act}.npz")
         ref_arr = d["ref_mask"]
+        rv_arr = d["ref_valid_mask"]
         raw_pred_arr = (d["candidate_score"] >= 0.20).astype(np.uint8)
         tri_flood_arr = (d["tri_state"] == 1).astype(np.uint8)
         obs_arr = d["obs_full"]
-        counts = evaluate_raster_arrays(ref_arr, raw_pred_arr, obs_arr, obs_threshold=0.50)
-        tri_counts = evaluate_raster_arrays(ref_arr, tri_flood_arr, obs_arr, obs_threshold=0.50)
+        counts = evaluate_raster_arrays(ref_arr, raw_pred_arr, obs_arr, obs_threshold=0.50, ref_valid_mask=rv_arr)
+        tri_counts = evaluate_raster_arrays(ref_arr, tri_flood_arr, obs_arr, obs_threshold=0.50, ref_valid_mask=rv_arr)
 
-        assert counts["n_total"] == ref_arr.size == 1536 * 1536
-        # Post-2x2-opening tri_state == 1 is always a spatial subset of (candidate_score >= 0.20) & (obs_full >= 0.50)
-        assert tri_counts["tp"] + tri_counts["fp"] == int(np.sum(d["tri_state"] == 1))
+        assert counts["n_total"] + counts["n_outside_aoi"] == ref_arr.size == 1536 * 1536
+        # Post-2x2-opening tri_state == 1 inside AOI is always a spatial subset of (candidate_score >= 0.20) & (obs_full >= 0.50)
+        assert tri_counts["tp"] + tri_counts["fp"] == int(np.sum((d["tri_state"] == 1) & (rv_arr > 0)))
         assert tri_counts["tp"] + tri_counts["fp"] <= counts["tp"] + counts["fp"]
-        assert counts["n_unresolved"] == int(np.sum(d["tri_state"] == 2))
+        assert counts["n_unresolved"] == int(np.sum((d["tri_state"] == 2) & (rv_arr > 0)))
 
         total_tp += counts["tp"]
         total_fp += counts["fp"]
@@ -62,6 +63,7 @@ def test_full_validation_eight_event_reconciliation():
         total_fn_unres += counts["fn_unres"]
         total_tn_unres += counts["tn_unres"]
         total_px += counts["n_total"]
+        total_out += counts["n_outside_aoi"]
 
-    assert total_px == 8 * 1536 * 1536 == 18874368
-    assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == 18874368
+    assert total_px + total_out == 8 * 1536 * 1536 == 18874368
+    assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == total_px

@@ -19,9 +19,12 @@ def main():
 
     mm = h["macro_metrics"]
     res_cm = h["reconciled_confusion_matrix"]["resolvable"]
+    post_cm = res_cm["post_morphology_tri_state"]
     unres_cm = h["reconciled_confusion_matrix"]["unresolved"]
     res_px = res_cm["tp"] + res_cm["fp"] + res_cm["fn_res"] + res_cm["tn_res"]
     tot_ref = res_cm["tp"] + res_cm["fn_res"] + unres_cm["fn_unres"]
+    tot_aoi = h["total_held_out_pixels"]
+    tot_out = h["total_outside_cems_aoi_pixels"]
     sens = h["temporal_matching_sensitivity"]
     p24 = sens["primary_24h"]
     p72 = sens["sensitivity_72h"]
@@ -29,7 +32,8 @@ def main():
     bins = o["reliability_audit_table3"]["bins"]
     iso = o["isotonic_posterior_calibration"]["zero_shot_8event_pool"]
     wb = o["spatial_block_bootstrap"]
-    semi = o["empirical_semivariogram_justification"]
+    bs = h["block_size_sensitivity"]
+    obs_bs = wb["block_size_sensitivity"]
 
     pa_map = {m["name"]: m for m in h["table_4_panel_a_real_eo_baselines"]}
     pb_map = {m["name"]: m for m in h["table_4_panel_b_controls"]}
@@ -37,10 +41,10 @@ def main():
     t2a_lines = []
     for r in h["table_2a_events"]:
         t2a_lines.append(
-            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
+            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h, AOI `{r['aoi_valid_pixels']:,}`): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
         )
 
-    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 15)
+    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 16)
 
 **Journal:** *Pure and Applied Geophysics* (PAGEOPH), Springer Nature  
 **Manuscript No.:** PAGEOPH-D-24-00842  
@@ -53,33 +57,33 @@ def main():
 
 ---
 
-## Executive Summary of Version 15 & Earlier Scientific Corrections (Reconciled Dynamic Outputs)
+## Executive Summary of Version 16 Scientific Revisions (Reconciled Dynamic Outputs)
 
-1. **Regime-Specific Parameters Centralized & Documented (`operative_config.json`, `regime_router.py`, Table S6):**  
-   Moved all five `regime_router` v0.2 presets (`INLAND_RIVERINE_PLUVIAL`, `COASTAL_ESTUARINE_TIDAL`, `INLAND_RIVERINE_MEGA`, `WETLAND_SEASONAL`, `MIXED_UNCERTAIN`) from hardcoded branches in `src/earth_one/regime_router.py` into `configs/flood/v2.3_operative_utm10m/operative_config.json`, documented `gated_physics` vs. `linear_blend` weight semantics in Section 2.3/2.4, and added **Supplementary Table S6**.
-2. **Piecewise Rainfall Equation & Daily-Aligned Climatology Clarification (Section 2.2/2.3, Tables S1/S2/S5):**  
-   Specified piecewise $S_{{\\text{{rain}}}} = 0.05$ for $P_{{72\\text{{h}}}} < 15\\text{{ mm}}$ and $M_{{\\text{{rain}}}} = 0.70 + 0.30 S_{{\\text{{rain}}}}$, and clarified that event $P_{{72\\text{{h}}}}$ uses strictly antecedent hourly ERA5 sums while the `1991–2020` climatology uses rolling 3-day sums of daily `precipitation_sum`.
-3. **Exact Transformed UTM Tile Polygon Intersection (`extract_real_eo_validation_stacks.py`, Section 2.1):**  
-   Updated `select_best_rtc_pair()` and `select_best_s2_group()` to intersect the exact metric UTM square transformed to WGS 84 (`transform_geom`), re-running all 11 stacks and evaluations (`EMSR357` orb=85 `+54.34 h` ascending at `48.23%` valid SAR coverage).
-4. **Reference-Sensor Count & Temporal-Window Text (Section 4.3) + Figure 4 Caption & Release Tag (`v2.3.1-publication`):**  
-   Corrected reference count (`6` held-out + `3` dev high-res optical/aerial, `2` mixed `EMSR464`/`EMSR567`), clarified `7/11` overall vs. `4/8` held-out $\\le 24\\text{{ h}}$ events, documented non-monotonic Bins 2–5 (`0.0331–0.0703`) in Figure 4, unified version identity on `v2.3.1-publication`, explicitly separated `576`-block per-event vs. `4,608`-block pooled bootstrap targets, and streamlined Table 1.
-5. **Sentinel-1 Timing Anchoring, Sensitivity Windows & Fair Otsu Controls:**  
-   `<=24h` ($N=4$): Macro AP ${p24['macro_ap_full']:.5f} \\to {p24['macro_ap_res']:.5f}$, Pooled AP ${p24['pooled_ap_full']:.5f} \\to {p24['pooled_ap_res']:.5f}$; `<=72h` ($N=7$ excl. `EMSR567`): Macro AP ${p72['macro_ap_full']:.5f} \\to {p72['macro_ap_res']:.5f}$, Pooled AP ${p72['pooled_ap_full']:.5f} \\to {p72['pooled_ap_res']:.5f}$. Table 4B `Otsu Score Top-k Retention` (Macro `{pb_map['Otsu Score Top-k Retention']['macro_pr_auc']:.5f}`, Pooled `{pb_map['Otsu Score Top-k Retention']['pooled_pr_auc']:.5f}`, FP `{pb_map['Otsu Score Top-k Retention']['fp_pixels']:,}`) and `Otsu + Observability Mask (O>=0.50)` (Macro `{pb_map['Otsu + Observability Mask (O>=0.50)']['macro_pr_auc']:.5f}`, Pooled `{pb_map['Otsu + Observability Mask (O>=0.50)']['pooled_pr_auc']:.5f}`, FP `{pb_map['Otsu + Observability Mask (O>=0.50)']['fp_pixels']:,}`).
+1. **Issue A — CEMS Reference-Validity Mask (`areaOfInterestA`) & Flood-Only Polygons (`extract_real_eo_validation_stacks.py`, All Evaluators):**  
+   Rasterized `{{ACT}}_area_of_interest_a.shp` into `ref_valid_mask` (`1` inside CEMS AOI, `0` outside as `NoData`) and excluded non-flood `'6-Mass Movement'` polygons in `EMSR286` (`6` records; `14,239 -> 13,447` px), evaluating strictly over **`{tot_aoi:,}` CEMS-AOI-validated held-out pixels** (`{tot_out:,}` unanalyzed outside-AOI pixels excluded).
+2. **Issue B — Pre- vs. Post-Morphology Table 2b Reconciliation (`evaluate_held_out_validation.py`, `evaluate_raster_masks.py`):**  
+   Pre-morphology ($S \\ge 0.20$): `TP={res_cm['tp']:,}`, `FP={res_cm['fp']:,}`, Prec `{res_cm['precision']*100:.2f}%`, Rec `{res_cm['recall']*100:.2f}%`, $F_1={res_cm['f1']:.4f}$, Bias `{res_cm['area_bias']:.2f}x`; Post-morphology ($2 \\times 2$ opening `tri_state == 1`): `TP={post_cm['tp']:,}`, `FP={post_cm['fp']:,}`, Prec `{post_cm['precision']*100:.2f}%`, Rec `{post_cm['recall']*100:.2f}%`, $F_1={post_cm['f1']:.4f}$, Bias `{post_cm['area_bias']:.2f}x`.
+3. **Issue C — `S_scale` Corridor-Inradius Framing (Sections 1, 2.5, Table S1, Discussion, Conclusions):**  
+   Reframed $S_{{\\text{{scale}}}}$ accurately as a potential-valley corridor inradius proxy (`d_valley` inside $V = (\\theta \\le 5^\\circ) \\lor (f_{{\\text{{perm}}}} > 0)$ relative to $20\\text{{ m}}$) rather than hydraulic channel width.
+4. **Issue D — Multi-Scale Spatial Block Sensitivity (`640 / 1,280 / 2,560 m`) & Spatial vs. Cross-Event Uncertainty:**  
+   Pooled $\\Delta\\text{{AP}}_{{\\text{{pool}}}}$ 95% CIs remain strictly positive at **`640 m`**: `[{bs['640m']['pooled_delta_ap_ci_95'][0]:+.5f}, {bs['640m']['pooled_delta_ap_ci_95'][1]:+.5f}]`, **`1,280 m`**: `[{bs['1280m']['pooled_delta_ap_ci_95'][0]:+.5f}, {bs['1280m']['pooled_delta_ap_ci_95'][1]:+.5f}]`, and **`2,560 m`**: `[{bs['2560m']['pooled_delta_ap_ci_95'][0]:+.5f}, {bs['2560m']['pooled_delta_ap_ci_95'][1]:+.5f}]`; Bin 5 PR-AUC CI widens from `{obs_bs['640m']['table3_bin_cis'][-1]['pr_auc_ci_95']}` (`640 m`) to `{obs_bs['2560m']['table3_bin_cis'][-1]['pr_auc_ci_95']}` (`2,560 m`).
+5. **Issue E & Minor Corrections:** Disclosed tile-centroid scalar ERA5 prior (`Section 2.2`), corrected S1–S2 lag text (`31.08–187.63 h`), clarified config presets vs. hardcoded `regime_router.py` branch rules, and fixed Page 6/Table 1 raw pipe rendering (`\\lvert \\Delta t \\rvert`).
 
 ---
 
-## Reconciled Core Results Mapping Across Sections A–G
+## Reconciled Core Version 16 Results Mapping (`{tot_aoi:,}` AOI Pixels)
 
-- **Table 2a (`18,874,368` px, $N=8$):**  
-  - Full Macro AP $= {mm['full_domain_macro_pr_auc']:.5f}$ ($\\overline{{SR}}_{{\\text{{event}}}} = {mm['full_domain_macro_skill_ratio']:.2f}\\times$), Pooled AP $= {mm['full_domain_pooled_pr_auc']:.5f}$ ($SR_{{\\text{{pool}}}} = {mm['full_domain_pooled_skill_ratio']:.2f}\\times$, $\\pi_{{\\text{{pool}}}} = 2.01\\%$).  
-  - Resolvable ($O \\ge 0.50$, `{res_cm['pixel_coverage_pct']:.2f}%`, `{res_px:,}` px): Macro AP $= {mm['resolvable_macro_pr_auc']:.5f}$ (`+24.7%`, $\\overline{{SR}}_{{\\text{{event}}}} = {mm['resolvable_macro_skill_ratio']:.2f}\\times$, $8/8 >$ chance), Pooled AP $= {mm['resolvable_pooled_pr_auc']:.5f}$ (`+10.6%`, $SR_{{\\text{{pool}}}} = {mm['resolvable_pooled_skill_ratio']:.2f}\\times$).  
+- **Table 2a (`{tot_aoi:,}` px, $N=8$):**  
+  - Full Macro AP $= {mm['full_domain_macro_pr_auc']:.5f}$ ($\\overline{{SR}}_{{\\text{{event}}}} = {mm['full_domain_macro_skill_ratio']:.2f}\\times$), Pooled AP $= {mm['full_domain_pooled_pr_auc']:.5f}$ ($SR_{{\\text{{pool}}}} = {mm['full_domain_pooled_skill_ratio']:.2f}\\times$, $\\pi_{{\\text{{pool}}}} = {mm['full_domain_pooled_prev']*100:.2f}\\%$).  
+  - Resolvable ($O \\ge 0.50$, `{res_cm['pixel_coverage_pct']:.2f}%`, `{res_px:,}` px): Macro AP $= {mm['resolvable_macro_pr_auc']:.5f}$ (`+{mm['relative_gain_percent']:.1f}%`, $\\overline{{SR}}_{{\\text{{event}}}} = {mm['resolvable_macro_skill_ratio']:.2f}\\times$, $8/8 >$ chance), Pooled AP $= {mm['resolvable_pooled_pr_auc']:.5f}$ (`+{mm['pooled_relative_gain_percent']:.1f}%`, $SR_{{\\text{{pool}}}} = {mm['resolvable_pooled_skill_ratio']:.2f}\\times$).  
   - Events: {" | ".join(t2a_lines)}.
-- **Table 2b Tri-State Totals:** $TP = {res_cm['tp']:,}$, $FP = {res_cm['fp']:,}$, $FN_{{\\text{{res}}}} = {res_cm['fn_res']:,}$, $TN_{{\\text{{res}}}} = {res_cm['tn_res']:,}$ (`Prec = {res_cm['precision']*100:.2f}%`, `Rec = {res_cm['recall']*100:.2f}%`, `F1 = {res_cm['f1']:.4f}`, `IoU = {res_cm['iou']:.4f}`); $FN_{{\\text{{unres}}}} = {unres_cm['fn_unres']:,}$ (`{unres_cm['withheld_reference_flood_fraction']*100:.2f}%` of `{tot_ref:,}` ref px), $TN_{{\\text{{unres}}}} = {unres_cm['tn_unres']:,}$.
-- **Table 3 Reliability Audit (`18,874,368` px, $B=2,000$):**  
+- **Temporal Sensitivity (`Section 3.1b`):** `<=24h` ($N=4$): Macro `{p24['macro_ap_full']:.5f} -> {p24['macro_ap_res']:.5f}`, Pooled `{p24['pooled_ap_full']:.5f} -> {p24['pooled_ap_res']:.5f}`; `<=72h` ($N=7$): Macro `{p72['macro_ap_full']:.5f} -> {p72['macro_ap_res']:.5f}`, Pooled `{p72['pooled_ap_full']:.5f} -> {p72['pooled_ap_res']:.5f}`.
+- **Unresolved Abstention (`Table 2b Panel C`):** $FN_{{\\text{{unres}}}} = {unres_cm['fn_unres']:,}$ (`{unres_cm['withheld_reference_flood_fraction']*100:.2f}%` of `{tot_ref:,}` ref px), $TN_{{\\text{{unres}}}} = {unres_cm['tn_unres']:,}$.
+- **Table 3 Reliability Audit (`{tot_aoi:,}` px, $B=2,000$):**  
   - Bin 1: Prec `{bins[0]['empirical_precision']*100:.2f}%`, AP `{bins[0]['empirical_pr_auc']:.4f}`, NSR `{bins[0]['normalized_skill_ratio']:.2f}x`; Bin 5: Prec `{bins[4]['empirical_precision']*100:.2f}%`, AP `{bins[4]['empirical_pr_auc']:.4f}`, NSR `{bins[4]['normalized_skill_ratio']:.2f}x`.  
   - Isotonic BSS: `BS_raw = {iso['raw_brier_score']:.4f}`, `BSS_cal = {iso['calibrated_brier_skill_score']:.4f}`. Within-event block correlation median $r = {wb['within_event_median_correlation']:+.3f}$ ($95\\%$ CI `[{wb['within_event_correlation_ci_95'][0]:+.3f}, {wb['within_event_correlation_ci_95'][1]:+.3f}]`, `{wb['valid_iterations']}/{wb['iterations_B']}` valid).
-- **LOCO Ablation (`Table 4C`, `46.07%` coverage):** {" | ".join(f"{k}: {v['macro_pr_auc']:.5f} (FP {v['false_positive_pixels']:,})" for k, v in ab['configurations'].items())}.
-- **Dev Sweep (`Table S1 / Sec 2.5`, $N=3$):** Frozen `(0.20, 0.50)` Macro $F_1 = {dev_f['macro_f1']:.4f}$, Pooled $F_1 = {dev_f['pooled_f1']:.4f}$, FP `{dev_f['total_false_positive_pixels']:,}` (`-{dev_f['fp_reduction_vs_raw_percent']:.2f}%` vs unconstrained), BSS `<0.50 = {dev_f['bss_below_threshold']:+.4f}` vs `>=0.50 = {dev_f['bss_above_threshold']:+.4f}`.
+- **LOCO Ablation (`Table 4C`, `48.65%` coverage):** {" | ".join(f"{k}: {v['macro_pr_auc']:.5f} (FP {v['false_positive_pixels']:,})" for k, v in ab['configurations'].items())}.
+- **Dev Sweep (`Section 2.5`, $N=3$):** Frozen `(0.20, 0.50)` Macro $F_1 = {dev_f['macro_f1']:.4f}$, Pooled $F_1 = {dev_f['pooled_f1']:.4f}$, FP `{dev_f['total_false_positive_pixels']:,}` (`-{dev_f['fp_reduction_vs_raw_percent']:.2f}%` vs unconstrained), BSS `<0.50 = {dev_f['bss_below_threshold']:+.4f}` vs `>=0.50 = {dev_f['bss_above_threshold']:+.4f}`.
 """
 
     out_repo = ROOT / "docs" / "PAGEOPH" / "POINT_BY_POINT_RESPONSE_TO_REVIEWERS_MATRIX.md"

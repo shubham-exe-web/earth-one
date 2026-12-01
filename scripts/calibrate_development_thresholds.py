@@ -32,11 +32,13 @@ def load_dev_rasters():
         fpath = RASTER_DIR / f"{act}.npz"
         assert fpath.exists(), f"Missing development raster: {fpath}"
         d = np.load(fpath)
+        rv = (d["ref_valid_mask"] > 0).ravel() if "ref_valid_mask" in d else np.ones(d["ref_mask"].size, dtype=bool)
         rasters[act] = {
-            "ref": d["ref_mask"].ravel(),
-            "cand": d["candidate_score"].ravel(),
-            "obs": d["obs_full"].ravel(),
-            "weight": d["eval_weight"].ravel() if "eval_weight" in d else np.ones_like(d["ref_mask"].ravel())
+            "ref": d["ref_mask"].ravel()[rv],
+            "cand": d["candidate_score"].ravel()[rv],
+            "obs": d["obs_full"].ravel()[rv],
+            "weight": (d["eval_weight"].ravel() if "eval_weight" in d else np.ones_like(d["ref_mask"].ravel()))[rv],
+            "tri_flood": (d["tri_state"] == 1).ravel()[rv],
         }
     return rasters
 

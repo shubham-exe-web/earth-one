@@ -133,8 +133,27 @@ def render_spatial_comparison_figure(
             ]
             ax.legend(handles=patches, loc="lower right", fontsize=6.5, framealpha=0.92)
 
-        # (d) Real CEMS Vector Reference Polygons transformed cleanly to local UTM km coordinates + 1 km scale bar
+        # (d) Real CEMS Vector Reference Polygons transformed cleanly to local UTM km coordinates + AOI boundary + 1 km scale bar
         ax = axes[r_idx, 3]
+        ref_valid = rasters.get("ref_valid_mask")
+        if ref_valid is not None:
+            ax.imshow(
+                np.ma.masked_where(ref_valid > 0, np.ones_like(ref_valid)),
+                cmap=ListedColormap(["#cbd5e1"]),
+                alpha=0.45,
+                extent=extent_km,
+                interpolation="nearest",
+            )
+            ax.contour(
+                ref_valid.astype(np.float32),
+                levels=[0.5],
+                colors=["#0f766e"],
+                linewidths=1.0,
+                linestyles="--",
+                extent=extent_km,
+                origin="upper",
+                zorder=4,
+            )
         ax.imshow(obs, cmap="Greys", vmin=0.0, vmax=1.4, extent=extent_km, alpha=0.35, interpolation="nearest")
         ax.imshow(
             np.ma.masked_where(ref_mask == 0, ref_mask),
@@ -144,10 +163,13 @@ def render_spatial_comparison_figure(
             interpolation="nearest",
         )
         sf = shapefile.Reader(str(shp_path))
+        field_names = [f[0] for f in sf.fields[1:]]
+        has_event_type = "event_type" in field_names
         x_origin_m, y_origin_m = float(utm_b[0]), float(utm_b[1])
-        for shp_geom in sf.shapes():
-            # Coarse prefilter in WGS84 before projecting polygons to UTM
-            g_utm = transform_geom("EPSG:4326", utm_crs, shp_geom.__geo_interface__)
+        for sr in sf.shapeRecords():
+            if has_event_type and str(sr.record["event_type"]).strip() != "5-Flood":
+                continue
+            g_utm = transform_geom("EPSG:4326", utm_crs, sr.shape.__geo_interface__)
             coords_groups = g_utm["coordinates"] if g_utm["type"] == "Polygon" else [ring for poly in g_utm["coordinates"] for ring in poly]
             for ring in coords_groups:
                 pts = np.asarray(ring, dtype=np.float64)
@@ -213,6 +235,7 @@ def generate_spatial_figures(out_dirs: list[Path]) -> None:
                 "obs": fig3_npz[f"{act}_obs"],
                 "tri_state": fig3_npz[f"{act}_tristate"],
                 "ref_mask": fig3_npz[f"{act}_ref"],
+                "ref_valid_mask": fig3_npz[f"{act}_ref_valid"] if f"{act}_ref_valid" in fig3_npz else None,
                 "utm_crs": fig3_npz[f"{act}_utm_crs"],
                 "utm_bounds_m": fig3_npz[f"{act}_utm_bounds_m"],
             },
@@ -253,6 +276,7 @@ def generate_spatial_figures(out_dirs: list[Path]) -> None:
                     "obs": d["obs_full"],
                     "tri_state": d["tri_state"],
                     "ref_mask": d["ref_mask"],
+                    "ref_valid_mask": d["ref_valid_mask"] if "ref_valid_mask" in d else None,
                     "utm_crs": d["utm_crs"],
                     "utm_bounds_m": d["utm_bounds_m"],
                 },
@@ -340,14 +364,21 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
 
 
 def generate_figure_5(out_dirs: list[Path]) -> None:
-    """Dynamically compute Risk-Coverage curves across held-out real-EO raster tensors using unified AP."""
+    """Dynamically compute Risk-Coverage curves across CEMS-AOI-validated held-out pixels using unified AP."""
     cfg_op, raw_cfg, _ = load_operative_flood_config()
     det_th = float(cfg_op.default_detection_threshold)
     obs_th = float(raw_cfg["observability"]["resolvable_threshold_O"])
     acts = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
     rasters = {a: np.load(BENCHMARK_DIR / f"{a}.npz") for a in acts}
-    total_px = sum(int(rasters[a]["ref_mask"].size) for a in acts)
-    unconstrained_fp = sum(int(((rasters[a]["candidate_score"] >= det_th) & (rasters[a]["ref_mask"] == 0)).sum()) for a in acts)
+    rv_map = {
+        a: (rasters[a]["ref_valid_mask"] > 0).ravel() if "ref_valid_mask" in rasters[a] else np.ones(rasters[a]["ref_mask"].size, dtype=bool)
+        for a in acts
+    }
+    total_px = sum(int(rv_map[a].sum()) for a in acts)
+    unconstrained_fp = sum(
+        int(((rasters[a]["candidate_score"].ravel() >= det_th) & (rasters[a]["ref_mask"].ravel() == 0) & rv_map[a]).sum())
+        for a in acts
+    )
 
     taus = [0.90, 0.85, 0.82, 0.80, 0.75, obs_th, 0.42, 0.35, 0.25, 0.15, 0.00]
     covs, macro_prs, pooled_prs, fp_reds, fp_counts = [], [], [], [], []
@@ -359,7 +390,7 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
         p_refs, p_preds, p_ws = [], [], []
         for a in acts:
             d = rasters[a]
-            m = d["obs_full"].ravel() >= tau
+            m = rv_map[a] & (d["obs_full"].ravel() >= tau)
             ref = d["ref_mask"].ravel()[m]
             pred = d["candidate_score"].ravel()[m]
             w = d["eval_weight"].ravel()[m] if "eval_weight" in d else np.ones(ref.size, dtype=np.float32)

@@ -109,6 +109,8 @@ def clean_math_text(s):
         (r'\\pm', '±'),
         (r'\\cdot', '·'),
         (r'\\circ', '°'),
+        (r'\\lvert', '|'),
+        (r'\\rvert', '|'),
         (r'\\land', '∧'),
         (r'\\lor', '∨'),
         (r'\\in', '∈'),
@@ -155,6 +157,8 @@ def clean_plain_text(s):
         (r'\^([†‡\*])', r'\1'),
         (r'\\rightarrow', '→'),
         (r'\\to\b', '→'),
+        (r'\\lvert', '|'),
+        (r'\\rvert', '|'),
         (r'\\%', '%'),
     ]
     for pattern, repl in replacements:
@@ -435,7 +439,7 @@ def markdown_to_docx(md_path, docx_path):
             continue
 
         # Table row handling
-        if '|' in raw_line and not raw_line.startswith('#'):
+        if raw_line.strip().startswith('|') and not raw_line.startswith('#'):
             in_table = True
             table_lines.append(raw_line)
             continue

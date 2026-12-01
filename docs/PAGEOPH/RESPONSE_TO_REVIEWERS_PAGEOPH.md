@@ -12,47 +12,43 @@
 
 Dear Dr. Alexander Rabinovich and Dr. Rana Muhammad Adnan Ikram,
 
-We thank the Editorial Board and reviewers for the Version 14–15 follow-up review confirming our timing, orbital-matching, rainfall-causality, unified-PR-AUC, and matched-coverage Otsu fixes. In response to the seven remaining items (**Items A–G**) and presentation/statistical checks highlighted in the latest review, we have completed all code, configuration, extraction, evaluation, and manuscript updates before final submission:
+We thank the Editorial Board and reviewers for the insightful Version 15 scientific audit confirming our Version 14–15 fixes and identifying five final scientific improvements plus three focused clarifications (**Issues A–E** and minor corrections). We have implemented and re-executed every pipeline stage before final submission:
 
-1. **Item A — Regime-Specific Evidence-Fusion Parameters Documented & Centralized (`operative_config.json`, `regime_router.py`, Section 2.4, New Supplementary Table S6):**  
-   - Moved all five regime-specific parameter presets (`INLAND_RIVERINE_PLUVIAL`, `COASTAL_ESTUARINE_TIDAL`, `INLAND_RIVERINE_MEGA`, `WETLAND_SEASONAL`, `MIXED_UNCERTAIN`) out of hardcoded branches in `src/earth_one/regime_router.py` into `configs/flood/v2.3_operative_utm10m/operative_config.json` (`"regime_router"` v0.2), loaded via `load_regime_router_config()`.  
-   - Clarified in Section 2.3/2.4 how `weight_sar` and `weight_optical` combine valid water layers under `gated_physics` while linear weights apply strictly under legacy `linear_blend`, and added **Supplementary Table S6** detailing every regime weight, SAR change threshold ($\Delta\sigma^0_{\text{VV}}$), permanent-water cutoff ($f_{\text{max}}$), and slope transition ($\theta_{\text{flat}} \rightarrow \theta_{\text{cut}}$).
+1. **Issue A — CEMS Reference-Validity Mask (`areaOfInterestA`) & Flood-Only Polygons (`extract_real_eo_validation_stacks.py`, All Evaluators, Section 2.1, Tables 1–5, S4):**  
+   - Constructed an explicit **`ref_valid_mask`** from each activation's `{ACT}_area_of_interest_a.shp` (`1` = analyzed within CEMS AOI; `0` = outside AOI, treated as reference `NoData`) and confirmed $100\%$ of CEMS flood polygons lie inside `areaOfInterestA` (`0` pixels outside). Further filtered `observed_event_a.shp` strictly to `'5-Flood'` records (excluding `6` `'6-Mass Movement'` landslide/rocky-deposit polygons in `EMSR286`: `14,239 -> 13,447` px).  
+   - Re-executed ALL downstream pipelines (`calibrate_development_thresholds.py`, `evaluate_panel_a_baselines.py`, `run_loco_ablation.py`, `evaluate_held_out_validation.py`, `run_statistical_tests.py`, `evaluate_raster_masks.py`, `generate_reconciled_figures.py`) strictly over the **`9,761,930` CEMS-AOI-validated held-out pixels** (`9,112,438` non-analyzed outside-AOI pixels excluded cleanly; Table 1 & Figure 3/S2/S3 updated with dashed teal AOI boundaries). Excluding non-analyzed hillsides in Vietnam (`EMSR464`, `25.25%` AOI) and Colombia (`EMSR286`, `4.55%` AOI) cuts pre-morphology false positives from `1,444,198 -> 619,590` px (`491,291` px post-morphology) and lifts held-out Macro AP from $0.20126 \rightarrow \mathbf{0.25887}$ (`+28.6%`) and Pooled AP from $0.10979 \rightarrow \mathbf{0.12305}$ (`+12.1%`).
 
-2. **Item B — Piecewise Rainfall Formulation & Daily-Aligned Climatology Provenance (Section 2.2, Section 2.3, Tables S1, S2, S5):**  
-   - Added the exact piecewise $S_{\text{rain}}$ specification matching `compute_rainfall_context()`: $S_{\text{rain}} = 0.05$ when $P_{72\text{h}} < 15\text{ mm}$, and $\text{clip}(0.60 \frac{P_{72\text{h}}}{100} + 0.40 \frac{Z_{\text{rain}}+1}{4}, 0, 1)\cdot D_{\text{peak}}$ when $P_{72\text{h}} \ge 15\text{ mm}$, where $D_{\text{peak}} = 0.50 + 0.50 e^{-\Delta t_{\text{peak}}/72\text{h}}$ and $M_{\text{rain}} = 0.70 + 0.30 S_{\text{rain}} \in [0.715, 1.00]$.  
-   - Stated explicitly in Section 2.2(5), Table S2, and Table S5 that while event precipitation $P_{72\text{h}}$ accumulates strictly antecedent **hourly** ERA5 values (`[t_hour - 72h, t_hour)`), the `1991–2020` baseline uses rolling 3-day sums of daily ERA5 `precipitation_sum` (a daily-aligned 72-h climatology).
+2. **Issue B — Table 2b Pre-Morphology vs. Post-Morphology Reconciliation (`evaluate_held_out_validation.py`, Section 3.1, Table 2b):**  
+   - Expanded **Table 2b** and `evaluate_raster_masks.py` to report both the raw resolvable score threshold (**Panel A, Pre-Morphology $S_{\text{candidate}} \ge 0.20 \land O \ge 0.50$:** `TP = 121,063`, `FP = 619,590`, Precision `16.35%`, Recall `45.08%`, $F_1 = 0.2399$, IoU `0.1363`, Bias `2.76x`) and the discrete operational output (**Panel B, Post-Morphology `tri_state == 1` after $2 \times 2$ opening:** `TP = 111,079`, `FP = 491,291`, Precision `18.44%`, Recall `41.36%`, $F_1 = 0.2551$, IoU `0.1462`, Bias `2.24x`, removing `20.7%` [`128,299`] speckle FPs while trading `9,984` TPs), alongside unresolved abstention (**Panel C:** `5,012,762` px = `51.35%` AOI, withholding `109,802 / 378,371` = `29.02%` ref. px).
 
-3. **Item C — Exact Transformed UTM Tile Polygon Intersection (`extract_real_eo_validation_stacks.py`, Section 2.1):**  
-   - Updated `select_best_rtc_pair()` and `select_best_s2_group()` to construct and intersect the exact metric UTM square transformed into WGS 84 (`utm_poly_wgs84 = shape(transform_geom(utm_crs, "EPSG:4326", mapping(box(*utm_bounds))))`) rather than `box(*bbox_wgs84)`, and re-ran full extraction and downstream evaluations cleanly (`EMSR357` exact UTM pair overlap $= 0.4810$; 9/11 events $0.9996\text{–}1.0000$).
+3. **Issue C — Reframed `S_scale` Physical Meaning (Abstract, Introduction, Section 2.5, Table S1, Discussion, Conclusions):**  
+   - Reframed $S_{\text{scale}}$ everywhere from "channel width" to its exact geometric definition: a **potential-valley corridor inradius proxy** computed from the 2D Euclidean distance $d_{\text{valley}}$ inside binary valley mask $V = (\theta \le 5^\circ) \lor (f_{\text{perm}} > 0)$ relative to a $20.0\text{ m}$ ($2$-pixel) wall-proximity cutoff.
 
-4. **Item D — Corrected Reference-Sensor Count (Section 4.3):**  
-   - Corrected the count to **six held-out events (`EMSR348`, `EMSR468`, `EMSR517`, `EMSR357`, `EMSR445`, `EMSR286`) and all three development events (`EMSR439`, `EMSR629`, `EMSR548`)** using high-resolution optical/aerial reference imagery, and two held-out events with mixed provenance (`EMSR464`: Sentinel-2 + SPOT-6; `EMSR567`: RADARSAT-2 + SPOT-7).
+4. **Issue D — Multi-Scale Spatial Block-Size Sensitivity (`640 m / 1,280 m / 2,560 m`) & Spatial vs. Cross-Event Uncertainty (`run_statistical_tests.py`, `evaluate_held_out_validation.py`, Section 2.6 & Table 3b):**  
+   - Added executable `640 m`, `1,280 m`, and `2,560 m` block-bootstrap sensitivity runs: pooled $\Delta\text{AP}_{\text{pool}} = +0.01326$ stays strictly positive across all three scales (`[+0.00874, +0.01808]` at `640 m` [`2,515` AOI blocks]; `[+0.00681, +0.02092]` at `1,280 m` [`662` blocks]; `[+0.00351, +0.02540]` at `2,560 m` [`178` blocks]), while explicitly distinguishing within-tile spatial uncertainty from $N=8$ cross-event disaster generalization uncertainty (`Sections 2.6, 3.2, 4.1`).
 
-5. **Item E — Clarified 11-Event vs. Held-Out Temporal-Matching Counts (Section 4.3):**  
-   - Clearly delineated that **7 of 11 total activations** (`3` development + `4` held-out: `4.16–17.30 h`) fall within $\le 24\text{ h}$, while inside the **held-out cohort (`N=8`)**, `4` events (`EMSR348`, `468`, `517`, `445`) qualify for $\le 24\text{ h}$ primary analysis, `EMSR464` ($-40.24\text{ h}$) enters $\le 48\text{ h}$, `EMSR357` ($+54.34\text{ h}$) and `EMSR286` ($+67.33\text{ h}$) enter $\le 72\text{ h}$, and `EMSR567` ($-109.96\text{ h}$) exceeds $72\text{ h}$.
+5. **Issue E — Spatially Uniform Centroid Rainfall Prior Disclosure (Section 2.2, Table S1, Section 4.3):**  
+   - Explicitly disclosed that Open-Meteo ERA5 hourly event rainfall and `1991–2020` daily-aligned climatology are sampled at each tile's single centroid coordinate `(cen_lat, cen_lon)` and broadcast as a spatially uniform scalar $M_{\text{rain}}$ across all $1536 \times 1536$ pixels, capturing zero intra-tile precipitation gradients.
 
-6. **Item F — Corrected Non-Monotonic Figure 4 Caption (Figure 4 & Section 3.2):**  
-   - Updated the Figure 4 caption to state accurately that PR-AUC rises from $0.0090$ (Bin 1) to a **non-monotonic range of $0.0331\text{–}0.0703$ across Bins 2–5** (`0.0703` Bin 2, `0.0548` Bin 3, `0.0331` Bin 4, `0.0600` Bin 5).
-
-7. **Item G — Unified Release Version (`v2.3.1-publication`) & Presentation/Bootstrap Clarifications:**  
-   - Harmonized configuration `"version"`, evaluation protocol tags, GitHub release tag, manifests, Zenodo descriptions, manuscript, and docs onto **`v2.3.1-publication`**.  
-   - Explicitly stated in Section 2.6 that per-event CIs resample `576` blocks within each activation tile whereas pooled Table 3 / Figure 4 CIs resample jointly across `4,608` blocks pooling all eight events.  
-   - Streamlined Table 1 cleanly by relocating repeat-pass pre-event timestamps, S2 causal lags, and ERA5 windows to Supplementary Table S5, and formatted Section 4.3 with clear subheadings.
+6. **Three Focused Textual & Formatting Fixes (Sections 2.1, 2.2, 2.4, Table 1, Table S6):**  
+   - Fixed the S1–S2 lag range in Section 2.2(2) from `19.33–187.63 h` to **`31.08–187.63 h`** matching Supplementary Table S5.  
+   - Clarified in Section 2.4 and Table S6 that **numeric fusion presets** reside in `operative_config.json`, whereas **branch-selection thresholds and confidence formulas ($C$)** reside programmatically in `classify_aoi_regime()` in `src/earth_one/regime_router.py`.  
+   - Fixed raw `|\Delta t|` pipe characters on Page 6 / Table 1 (plus hardened `scripts/compile_pageoph_package.py` to detect tables only when lines start with `|`) and reformatted the Development Threshold Sweep as a clean compact 5-column table in Section 2.5.
 
 ---
 
-### Summary of Authoritative Version 15 Metrics (`18,874,368` Held-Out Pixels, Full Re-Run)
+### Summary of Authoritative Version 16 Metrics (`9,761,930` CEMS-AOI-Validated Held-Out Pixels, Full Re-Run)
 
-- **Held-Out Summary (`N = 8`, `46.07%` resolvable = `8,695,125` px):**
-  - Macro PR-AUC: $0.14567 \rightarrow \mathbf{0.18338}$ ($+25.9\%$; $\overline{SR}_{\text{event}} = 29.30\times \rightarrow 16.47\times$; $8/8$ events exceeding chance `1.85x–71.62x`).
-  - Pooled PR-AUC: $0.05082 \rightarrow \mathbf{0.05624}$ ($+10.7\%$; $SR_{\text{pool}} = 2.53\times \rightarrow 1.82\times$).
-  - Tri-State Matrix (`Table 2b`): Resolvable $TP = 121,064$, $FP = 1,444,198$, $FN_{\text{res}} = 147,537$, $TN_{\text{res}} = 6,982,326$ ($7.73\%$ prec., $45.07\%$ rec., $F_1 = 0.1320$, $\text{IoU} = 0.0707$, bias $5.83\times$); unresolved $FN_{\text{unres}} = 110,562$ ($29.16\%$ of `379,163` px), $TN_{\text{unres}} = 10,068,681$ (`18,874,368` px exact reconciliation).
+- **Held-Out Summary (`N = 8`, `48.65%` resolvable AOI = `4,749,168` px; `9,112,438` outside-AOI px excluded):**
+  - Macro PR-AUC: $0.20126 \rightarrow \mathbf{0.25887}$ ($+28.6\%$; $\overline{SR}_{\text{event}} = 27.05\times \rightarrow 13.07\times$; all $8/8$ events exceeding chance `1.81x–75.26x`).
+  - Pooled PR-AUC: $0.10979 \rightarrow \mathbf{0.12305}$ ($+12.1\%$; $SR_{\text{pool}} = 2.83\times \rightarrow 2.18\times$; pooled $\Delta\text{AP} > 0$ at `640 m`, `1,280 m`, and `2,560 m`).
+  - Pre- vs. Post-Morphology (`Table 2b`): Pre-morph (`S>=0.20`) `TP=121,063`, `FP=619,590`, Prec `16.35%`, Rec `45.08%`, $F_1 = 0.2399$, Bias `2.76x`; Post-morph (`tri_state==1`, `2x2` opening) `TP=111,079`, `FP=491,291`, Prec `18.44%`, Rec `41.36%`, $F_1 = 0.2551$, Bias `2.24x`; Unresolved `FN_unres=109,802` (`29.02%` of `378,371` px), `TN_unres=4,902,960`.
 - **Temporal Sensitivity (`Section 3.1b`):**
-  - `<=24 h` (`N=4`): Macro AP $0.21318 \rightarrow \mathbf{0.23191}$ ($+8.8\%$), Pooled AP $0.16154 \rightarrow \mathbf{0.17848}$ (`18.55%` prec., `57.50%` rec., `320,326` FP).
-  - `<=48 h` (`N=5`): Macro AP $0.17219 \rightarrow 0.18721$ ($+8.7\%$), Pooled AP $0.04441 \rightarrow 0.04384$.
-  - `<=72 h` (`N=7`, excl. `EMSR567`): Macro AP $0.14226 \rightarrow 0.18282$ ($+28.5\%$), Pooled AP $0.04537 \rightarrow 0.05233$.
-- **Baselines, Otsu Controls & LOCO Ablation (`Tables 4A–4C`, `46.07%` coverage):**
-  - `Mode B + O >= 0.50` (`0.18338` Macro AP, `1,444,198` FP) reduces false positives by `91.6%` vs. Mode A (`17,118,330` FP), `78.4%` vs. unconstrained S1 Otsu (`6,682,209` FP), `70.1%` vs. `Otsu Top-k` (`4,831,741` FP, `0.09511` Macro / `0.08429` Pooled AP), and `56.9%` vs. `Otsu + O >= 0.50` (`3,348,005` FP, `0.11365` Macro / `0.08589` Pooled AP).
+  - `<=24 h` (`N=4`): Macro AP $0.24191 \rightarrow \mathbf{0.26625}$ ($+10.1\%$), Pooled AP $0.18901 \rightarrow \mathbf{0.20404}$ (`21.01%` pre-morph / `26.74%` post-morph prec., `274,212` / `188,013` FP)—leading **all baselines** on both Macro & Pooled AP.
+  - `<=48 h` (`N=5`): Macro AP $0.20004 \rightarrow 0.21958$ ($+9.8\%$), Pooled AP $0.10864 \rightarrow 0.11014$.
+  - `<=72 h` (`N=7`, excl. `EMSR567`): Macro AP $0.18014 \rightarrow 0.24111$ ($+33.9\%$), Pooled AP $0.10004 \rightarrow 0.11820$.
+- **Baselines, Otsu Controls & LOCO Ablation (`Tables 4A–4C`, `48.65%` AOI coverage):**
+  - `Mode B + O >= 0.50` (`0.25887` Macro AP, `619,590` pre / `491,291` post FP) cuts pre-morph false positives by `92.3%` (`93.9%` post) vs. Mode A (`8,007,543` FP), `78.0%` vs. unconstrained Otsu (`2,812,851` FP), `68.9%` vs. `Otsu Top-k` (`1,990,246` FP, `0.21521` Macro / `0.16892` Pooled AP), and `57.8%` vs. `Otsu + O >= 0.50` (`1,468,400` FP, `0.18418` Macro / `0.17030` Pooled AP), while beating matched `O_random` (`0.20321` Macro / `0.10816` Pooled AP).
 
 ---
 

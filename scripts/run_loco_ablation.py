@@ -59,21 +59,22 @@ def load_all_events():
         fpath = RASTER_DIR / f"{act}.npz"
         assert fpath.exists(), f"Missing raster file: {fpath}"
         d = np.load(fpath)
+        rv = (d["ref_valid_mask"] > 0).ravel() if "ref_valid_mask" in d else np.ones(d["ref_mask"].size, dtype=bool)
         events.append({
             "act": act,
             "country": country,
-            "ref": d["ref_mask"].ravel(),
-            "pred": d["candidate_score"].ravel(),
-            "scale": d["obs_scale"].ravel(),
-            "water": d["obs_water"].ravel(),
-            "geom": d["obs_geom"].ravel(),
-            "slope": d["obs_slope"].ravel(),
-            "valid": d["obs_validity"].ravel(),
-            "obs_full": d["obs_full"].ravel(),
-            "otsu_score": d["otsu_score"].ravel(),
-            "otsu_mask": d["otsu_mask"].ravel(),
-            "valid_mask": d["valid_mask"].ravel(),
-            "weight": d["eval_weight"].ravel() if "eval_weight" in d else np.ones(d["ref_mask"].size, dtype=np.float32)
+            "ref": d["ref_mask"].ravel()[rv],
+            "pred": d["candidate_score"].ravel()[rv],
+            "scale": d["obs_scale"].ravel()[rv],
+            "water": d["obs_water"].ravel()[rv],
+            "geom": d["obs_geom"].ravel()[rv],
+            "slope": d["obs_slope"].ravel()[rv],
+            "valid": d["obs_validity"].ravel()[rv],
+            "obs_full": d["obs_full"].ravel()[rv],
+            "otsu_score": d["otsu_score"].ravel()[rv],
+            "otsu_mask": d["otsu_mask"].ravel()[rv],
+            "valid_mask": d["valid_mask"].ravel()[rv],
+            "weight": (d["eval_weight"].ravel() if "eval_weight" in d else np.ones(d["ref_mask"].size, dtype=np.float32))[rv],
         })
     return events
 

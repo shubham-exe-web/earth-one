@@ -158,29 +158,40 @@ def main() -> None:
         )
         stacks[act] = d
 
-    total_domain_px = sum(int(stacks[act]["ref_mask"].size) for act, _ in HELD_OUT_EVENTS)
+    total_domain_px = sum(
+        int(np.sum(stacks[act]["ref_valid_mask"] > 0)) if "ref_valid_mask" in stacks[act] else int(stacks[act]["ref_mask"].size)
+        for act, _ in HELD_OUT_EVENTS
+    )
+
+    def _rv(d: dict) -> np.ndarray:
+        return (d["ref_valid_mask"] > 0) if "ref_valid_mask" in d else np.ones_like(d["ref_mask"], dtype=bool)
 
     def ext_otsu(d: dict):
+        rv = _rv(d)
         sc, mk = compute_otsu_score_and_mask(d)
-        return d["ref_mask"], sc, mk
+        return d["ref_mask"][rv], sc[rv], mk[rv]
 
     def ext_sar_chg(d: dict):
+        rv = _rv(d)
         sar_ev = d["sar_score"].astype(np.float32)
         sar_valid = d["sar_valid_mask"] > 0
-        return d["ref_mask"], sar_ev, sar_valid & (sar_ev >= det_th)
+        return d["ref_mask"][rv], sar_ev[rv], (sar_valid & (sar_ev >= det_th))[rv]
 
     def ext_mode_a(d: dict):
+        rv = _rv(d)
         sc = d["mode_a_score"].astype(np.float32)
         mk = (d["valid_mask"] > 0) & (sc >= det_th)
-        return d["ref_mask"], sc, mk
+        return d["ref_mask"][rv], sc[rv], mk[rv]
 
     def ext_mode_b_full(d: dict):
+        rv = _rv(d)
         sc = d["candidate_score"].astype(np.float32)
         mk = (d["valid_mask"] > 0) & (sc >= det_th)
-        return d["ref_mask"], sc, mk
+        return d["ref_mask"][rv], sc[rv], mk[rv]
 
     def ext_mode_b_obs(d: dict):
-        is_res = d["obs_full"] >= obs_th
+        rv = _rv(d)
+        is_res = rv & (d["obs_full"] >= obs_th)
         sc = d["candidate_score"][is_res].astype(np.float32)
         mk = sc >= det_th
         return d["ref_mask"][is_res], sc, mk

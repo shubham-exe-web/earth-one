@@ -50,11 +50,15 @@ def load_events(event_list):
         assert fpath.exists(), f"Missing raster file: {fpath}"
         d = np.load(fpath)
         utm_crs = str(d["utm_crs"].item()) if "utm_crs" in d and hasattr(d["utm_crs"], "item") else str(d.get("utm_crs", ""))
+        ref_r = d["ref_mask"].ravel()
+        ref_val_r = (d["ref_valid_mask"] > 0).ravel() if "ref_valid_mask" in d else np.ones_like(ref_r, dtype=bool)
         loaded[act] = {
-            "ref": d["ref_mask"].ravel(),
+            "ref": ref_r,
+            "ref_valid": ref_val_r,
             "pred": d["candidate_score"].ravel(),
             "obs": d["obs_full"].ravel(),
-            "weight": d["eval_weight"].ravel() if "eval_weight" in d else np.ones_like(d["ref_mask"].ravel(), dtype=np.float32),
+            "tri_flood": (d["tri_state"] == 1).ravel(),
+            "weight": d["eval_weight"].ravel() if "eval_weight" in d else np.ones_like(ref_r, dtype=np.float32),
             "shape": d["ref_mask"].shape,
             "delta_vv_db": d["delta_vv_db"] if "delta_vv_db" in d else None,
             "obs_2d": d["obs_full"],
@@ -65,10 +69,11 @@ def load_events(event_list):
 
 
 def fit_development_isotonic_calibrator(dev_data, subsample_size=100000, seed=42):
-    """Fit IsotonicRegression on S_eff = S_candidate * O using strictly the 3 development activations."""
-    s_tr = np.concatenate([dev_data[a]["pred"] for a in DEV_EVENTS])
-    y_tr = np.concatenate([dev_data[a]["ref"] for a in DEV_EVENTS])
-    o_tr = np.concatenate([dev_data[a]["obs"] for a in DEV_EVENTS])
+    """Fit IsotonicRegression on S_eff = S_candidate * O using strictly AOI-valid development pixels."""
+    rv_tr = np.concatenate([dev_data[a]["ref_valid"] for a in DEV_EVENTS])
+    s_tr = np.concatenate([dev_data[a]["pred"] for a in DEV_EVENTS])[rv_tr]
+    y_tr = np.concatenate([dev_data[a]["ref"] for a in DEV_EVENTS])[rv_tr]
+    o_tr = np.concatenate([dev_data[a]["obs"] for a in DEV_EVENTS])[rv_tr]
     s_eff = np.clip(s_tr * o_tr, 0.0, 1.0)
 
     rng = np.random.RandomState(seed)
@@ -79,10 +84,10 @@ def fit_development_isotonic_calibrator(dev_data, subsample_size=100000, seed=42
 
 
 def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=ALL_8_EVENTS, det_th=0.20, n_boot=2000, block_size=64, seed=42):
-    """Compute exact bin metrics and 64x64 spatial block bootstrap 95% CIs using unified average_precision_score."""
+    """Compute exact CEMS-AOI-validated bin metrics and spatial block bootstrap 95% CIs."""
     rng = np.random.RandomState(seed)
 
-    refs, preds, obss, wts, b_ids_list = [], [], [], [], []
+    refs, ref_vals, preds, obss, wts, b_ids_list = [], [], [], [], [], []
     block_offset = 0
     for act in event_list:
         d = pool_data[act]
@@ -90,6 +95,7 @@ def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=
         bh, bw = h // block_size, w // block_size
         blocks_per_tile = bh * bw
         refs.append(d["ref"])
+        ref_vals.append(d["ref_valid"])
         preds.append(d["pred"])
         obss.append(d["obs"])
         wts.append(d["weight"])
@@ -101,10 +107,12 @@ def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=
     total_blocks = block_offset
 
     ref_all = np.concatenate(refs)
+    rv_all = np.concatenate(ref_vals)
     pred_all = np.concatenate(preds)
     obs_all = np.concatenate(obss)
     wt_all = np.concatenate(wts)
     b_ids_all = np.concatenate(b_ids_list)
+    total_aoi_valid = int(np.sum(rv_all))
 
     p_calib_all = iso_calibrator.predict(np.clip(pred_all * obs_all, 0.0, 1.0))
 
@@ -114,9 +122,9 @@ def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=
     results = []
     for bin_name, lo, hi, inclusive_hi in bin_defs:
         if inclusive_hi:
-            mask = (obs_all >= lo) & (obs_all <= hi)
+            mask = rv_all & (obs_all >= lo) & (obs_all <= hi)
         else:
-            mask = (obs_all >= lo) & (obs_all < hi)
+            mask = rv_all & (obs_all >= lo) & (obs_all < hi)
 
         n_px = int(np.sum(mask))
         r_b = ref_all[mask]
@@ -176,7 +184,7 @@ def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=
             "o_min": lo,
             "o_max": hi,
             "pixel_count": n_px,
-            "pixel_fraction": round(n_px / len(ref_all), 4),
+            "pixel_fraction": round(n_px / total_aoi_valid, 4),
             "ground_truth_positives": n_pos,
             "empirical_prevalence": round(prev, 4),
             "pred_positives": pred_pos,
@@ -203,11 +211,12 @@ def compute_bin_block_bootstrap(pool_data, iso_calibrator, bin_defs, event_list=
 
 
 def compute_dynamic_alt_binning(pool_data, iso_calibrator, edges, event_list=ALL_8_EVENTS, det_th=0.20):
-    """Compute alternative binning schemes (tertiles, quartiles, deciles) directly from all 8 held-out raster arrays."""
-    ref_all = np.concatenate([pool_data[a]["ref"] for a in event_list])
-    pred_all = np.concatenate([pool_data[a]["pred"] for a in event_list])
-    obs_all = np.concatenate([pool_data[a]["obs"] for a in event_list])
-    wt_all = np.concatenate([pool_data[a]["weight"] for a in event_list])
+    """Compute alternative binning schemes strictly within CEMS-AOI-validated held-out raster pixels."""
+    rv_all = np.concatenate([pool_data[a]["ref_valid"] for a in event_list])
+    ref_all = np.concatenate([pool_data[a]["ref"] for a in event_list])[rv_all]
+    pred_all = np.concatenate([pool_data[a]["pred"] for a in event_list])[rv_all]
+    obs_all = np.concatenate([pool_data[a]["obs"] for a in event_list])[rv_all]
+    wt_all = np.concatenate([pool_data[a]["weight"] for a in event_list])[rv_all]
     p_calib_all = iso_calibrator.predict(np.clip(pred_all * obs_all, 0.0, 1.0))
 
     n_total = len(ref_all)
@@ -271,12 +280,13 @@ def main():
     all_data = load_events(ALL_8_EVENTS)
     pool_data = all_data
 
-    # 1. Fit Isotonic Calibrator on Development Cohort with fixed seed
+    # 1. Fit Isotonic Calibrator on Development Cohort with fixed seed (AOI-validated pixels only)
     iso_calibrator = fit_development_isotonic_calibrator(dev_data, subsample_size=100000, seed=seed)
 
-    ref_pool = np.concatenate([pool_data[a]["ref"] for a in ALL_8_EVENTS])
-    pred_pool = np.concatenate([pool_data[a]["pred"] for a in ALL_8_EVENTS])
-    obs_pool = np.concatenate([pool_data[a]["obs"] for a in ALL_8_EVENTS])
+    rv_pool = np.concatenate([pool_data[a]["ref_valid"] for a in ALL_8_EVENTS])
+    ref_pool = np.concatenate([pool_data[a]["ref"] for a in ALL_8_EVENTS])[rv_pool]
+    pred_pool = np.concatenate([pool_data[a]["pred"] for a in ALL_8_EVENTS])[rv_pool]
+    obs_pool = np.concatenate([pool_data[a]["obs"] for a in ALL_8_EVENTS])[rv_pool]
     p_calib_pool = iso_calibrator.predict(np.clip(pred_pool * obs_pool, 0.0, 1.0))
     prev_pool = float(np.mean(ref_pool))
     clim_pool = prev_pool * (1.0 - prev_pool)
@@ -285,8 +295,10 @@ def main():
     raw_bss_pool = float(1.0 - raw_bs_pool / clim_pool)
     cal_bss_pool = float(1.0 - cal_bs_pool / clim_pool)
 
+    total_tile_px = int(rv_pool.size)
     total_pool_px = int(len(ref_pool))
-    print(f"\n[0] Development-Fitted Isotonic Calibrator (seed={seed}, N=100k subsample -> Zero-Shot 8-Event Pool, {total_pool_px:,} px):")
+    total_outside_aoi_px = total_tile_px - total_pool_px
+    print(f"\n[0] Development-Fitted Isotonic Calibrator (seed={seed}, N=100k AOI-valid subsample -> Zero-Shot 8-Event Pool, {total_pool_px:,}/{total_tile_px:,} CEMS-AOI px):")
     print(f"  Raw Candidate BS: {raw_bs_pool:.4f} (Raw BSS: {raw_bss_pool:+.4f}) -> Calibrated Posterior BS: {cal_bs_pool:.4f} (Cal BSS: {cal_bss_pool:+.4f})")
 
     bin_defs = [
@@ -322,13 +334,14 @@ def main():
     print(f"  Bin-Level Precision Trend ({def_tag}): Pearson r = {r_prec:.4f} (p = {p_prec:.4f}), Spearman rho = {rho_prec:.4f} (p = {p_rho_prec:.4f})")
     print(f"  Bin-Level PR-AUC Trend (Bins 1-5):    Pearson r = {r_pr_bin:.4f} (p = {p_pr_bin:.4f}), Spearman rho = {rho_pr_bin:.4f} (p = {p_rho_pr_bin:.4f})")
 
-    # 3. Dynamic Eight-Event Rank Correlation Analysis from Actual Raster Arrays
+    # 3. Dynamic Eight-Event Rank Correlation Analysis strictly inside CEMS AOI
     mean_obs, pr_fulls, pr_ress, sr_fulls, sr_ress = [], [], [], [], []
     for act in ALL_8_EVENTS:
         d = all_data[act]
-        ref, cand, obs, w = d["ref"], d["pred"], d["obs"], d["weight"]
+        rv = d["ref_valid"]
+        ref, cand, obs, w = d["ref"][rv], d["pred"][rv], d["obs"][rv], d["weight"][rv]
         mean_obs.append(float(np.mean(obs)))
-        pr_f = compute_exact_average_precision(ref, cand, sample_weight=w)
+        pr_f = compute_exact_average_precision(ref, cand, sample_weight=w) if np.sum(ref) > 0 else 0.0
         pr_fulls.append(pr_f)
         prev_f = float(np.mean(ref))
         sr_fulls.append(pr_f / prev_f if prev_f > 0 else 0.0)
@@ -363,81 +376,125 @@ def main():
     print(f"  Full Skill Ratio vs Obs:   Pearson r = {r_srf:+.3f} (p = {p_rsrf:.3f}), Spearman rho = {rho_srf:+.3f} (p = {p_rhosrf:.3f}), Kendall tau = {tau_srf:+.3f} (p = {p_tausrf:.3f})")
     print(f"  Resolvable SR vs Obs:      Pearson r = {r_srr:+.3f} (p = {p_rsrr:.3f}), Spearman rho = {rho_srr:+.3f} (p = {p_rhosrr:.3f}), Kendall tau = {tau_srr:+.3f} (p = {p_tausrr:.3f})")
 
-    # 4. Within-Event Spatial Block Bootstrap across 64x64 blocks (640m x 640m, B = n_boot) — NO FALLBACK
-    print(f"\n[3] Within-Event Spatial Block Bootstrap Resampling (B = {n_boot}, {block_dim_pixels}x{block_dim_pixels} blocks = {block_dim_meters}m x {block_dim_meters}m):")
+    def run_within_event_bootstrap(b_px: int):
+        precomp = {}
+        for ev_key in ALL_8_EVENTS:
+            d = all_data[ev_key]
+            h, w = d["shape"]
+            bh, bw = h // b_px, w // b_px
+            n_b = bh * bw
+            r_blk_all = d["ref"].reshape(h, w).reshape(bh, b_px, bw, b_px).transpose(0, 2, 1, 3).reshape(n_b, -1)
+            rv_blk_all = d["ref_valid"].reshape(h, w).reshape(bh, b_px, bw, b_px).transpose(0, 2, 1, 3).reshape(n_b, -1)
+            c_blk_all = d["pred"].reshape(h, w).reshape(bh, b_px, bw, b_px).transpose(0, 2, 1, 3).reshape(n_b, -1)
+            o_blk_all = d["obs"].reshape(h, w).reshape(bh, b_px, bw, b_px).transpose(0, 2, 1, 3).reshape(n_b, -1)
 
-    precomp_blocks = {}
-    for ev_key in ALL_8_EVENTS:
-        d = all_data[ev_key]
-        h, w = d["shape"]
-        bh, bw = h // block_dim_pixels, w // block_dim_pixels
-        n_b = bh * bw
-        r_blk_all = d["ref"].reshape(h, w).reshape(bh, block_dim_pixels, bw, block_dim_pixels).transpose(0, 2, 1, 3).reshape(n_b, -1)
-        c_blk_all = d["pred"].reshape(h, w).reshape(bh, block_dim_pixels, bw, block_dim_pixels).transpose(0, 2, 1, 3).reshape(n_b, -1)
-        o_blk_all = d["obs"].reshape(h, w).reshape(bh, block_dim_pixels, bw, block_dim_pixels).transpose(0, 2, 1, 3).reshape(n_b, -1)
+            b_o_mean = np.full(n_b, np.nan, dtype=np.float64)
+            b_bs_full = np.full(n_b, np.nan, dtype=np.float64)
+            b_bs_res = np.full(n_b, np.nan, dtype=np.float64)
+            b_prauc = np.full(n_b, np.nan, dtype=np.float64)
 
-        b_o_mean = np.mean(o_blk_all, axis=1)
-        b_bs_full = np.mean((c_blk_all - r_blk_all) ** 2, axis=1)
-        b_bs_res = np.full(n_b, np.nan, dtype=np.float64)
-        b_prauc = np.full(n_b, np.nan, dtype=np.float64)
+            for bi in range(n_b):
+                rv_b = rv_blk_all[bi]
+                if not np.any(rv_b):
+                    continue
+                rb = r_blk_all[bi][rv_b]
+                cb = c_blk_all[bi][rv_b]
+                ob = o_blk_all[bi][rv_b]
+                b_o_mean[bi] = float(np.mean(ob))
+                b_bs_full[bi] = float(np.mean((cb - rb) ** 2))
+                pos_cnt = int(np.sum(rb))
+                if 2 <= pos_cnt < rb.size - 2:
+                    b_prauc[bi] = compute_exact_average_precision(rb, cb)
+                m_res_b = ob >= obs_th
+                if np.any(m_res_b):
+                    b_bs_res[bi] = float(np.mean((cb[m_res_b] - rb[m_res_b]) ** 2))
 
-        for bi in range(n_b):
-            rb = r_blk_all[bi]
-            cb = c_blk_all[bi]
-            ob = o_blk_all[bi]
-            pos_cnt = int(np.sum(rb))
-            if 2 <= pos_cnt < rb.size - 2:
-                b_prauc[bi] = compute_exact_average_precision(rb, cb)
-            m_res_b = ob >= obs_th
-            if np.any(m_res_b):
-                b_bs_res[bi] = float(np.mean((cb[m_res_b] - rb[m_res_b]) ** 2))
+            valid_blocks = np.where(~np.isnan(b_bs_full))[0]
+            precomp[ev_key] = {
+                "valid_blocks": valid_blocks,
+                "o_mean": b_o_mean,
+                "prauc": b_prauc,
+                "bs_full": b_bs_full,
+                "bs_res": b_bs_res,
+            }
 
-        precomp_blocks[ev_key] = {
-            "n_blocks": n_b,
-            "o_mean": b_o_mean,
-            "prauc": b_prauc,
-            "bs_full": b_bs_full,
-            "bs_res": b_bs_res,
+        rng_w = np.random.RandomState(seed)
+        b_corrs = []
+        b_db = []
+        for _ in range(n_boot):
+            ev_key = rng_w.choice(ALL_8_EVENTS)
+            pb = precomp[ev_key]
+            vb = pb["valid_blocks"]
+            b_idx = rng_w.choice(vb, size=len(vb), replace=True)
+
+            samp_pr = pb["prauc"][b_idx]
+            valid_pr = ~np.isnan(samp_pr)
+            if np.sum(valid_pr) >= 6:
+                o_sel = pb["o_mean"][b_idx][valid_pr]
+                pr_sel = samp_pr[valid_pr]
+                if np.std(o_sel) > 1e-4 and np.std(pr_sel) > 1e-4:
+                    r_val, _ = stats.pearsonr(o_sel, pr_sel)
+                    if not np.isnan(r_val):
+                        b_corrs.append(float(r_val))
+
+            samp_bs_res = pb["bs_res"][b_idx]
+            valid_res = ~np.isnan(samp_bs_res)
+            if np.any(valid_res):
+                b_db.append(float(np.mean(samp_bs_res[valid_res]) - np.mean(pb["bs_full"][b_idx])))
+
+        return {
+            "block_px": b_px,
+            "block_m": b_px * 10,
+            "valid_corrs": len(b_corrs),
+            "median_r": float(np.median(b_corrs)) if b_corrs else 0.0,
+            "ci_95_r": [float(np.percentile(b_corrs, 2.5)), float(np.percentile(b_corrs, 97.5))] if b_corrs else [0.0, 0.0],
+            "pos_frac": float(np.mean(np.array(b_corrs) > 0)) * 100.0 if b_corrs else 0.0,
+            "db_mean": float(np.mean(b_db)),
+            "db_std": float(np.std(b_db)),
+            "db_ci_95": [float(np.percentile(b_db, 2.5)), float(np.percentile(b_db, 97.5))],
         }
 
-    rng = np.random.RandomState(seed)
-    bootstrap_corrs = []
-    bootstrap_delta_brier = []
+    # 4. Within-Event Spatial Block Bootstrap & Block-Size Sensitivity (640m, 1280m, 2560m)
+    print(f"\n[3] Within-Event Spatial Block Bootstrap Resampling (B = {n_boot}, primary {block_dim_pixels}x{block_dim_pixels} = {block_dim_meters}m):")
+    wb_primary = run_within_event_bootstrap(block_dim_pixels)
+    median_r = wb_primary["median_r"]
+    ci_lo, ci_hi = wb_primary["ci_95_r"]
+    pos_frac = wb_primary["pos_frac"]
+    db_mean = wb_primary["db_mean"]
+    db_std = wb_primary["db_std"]
+    db_lo, db_hi = wb_primary["db_ci_95"]
 
-    for _ in range(n_boot):
-        ev_key = rng.choice(ALL_8_EVENTS)
-        pb = precomp_blocks[ev_key]
-        b_idx = rng.choice(pb["n_blocks"], size=pb["n_blocks"], replace=True)
-
-        samp_pr = pb["prauc"][b_idx]
-        valid_pr = ~np.isnan(samp_pr)
-        if np.sum(valid_pr) >= 8:
-            o_sel = pb["o_mean"][b_idx][valid_pr]
-            pr_sel = samp_pr[valid_pr]
-            if np.std(o_sel) > 1e-4 and np.std(pr_sel) > 1e-4:
-                r_val, _ = stats.pearsonr(o_sel, pr_sel)
-                if not np.isnan(r_val):
-                    bootstrap_corrs.append(float(r_val))
-
-        samp_bs_res = pb["bs_res"][b_idx]
-        valid_res = ~np.isnan(samp_bs_res)
-        if np.any(valid_res):
-            bootstrap_delta_brier.append(float(np.mean(samp_bs_res[valid_res]) - np.mean(pb["bs_full"][b_idx])))
-
-    assert len(bootstrap_corrs) > 0, "Within-event block bootstrap produced 0 valid correlations!"
-    median_r = float(np.median(bootstrap_corrs))
-    ci_lo = float(np.percentile(bootstrap_corrs, 2.5))
-    ci_hi = float(np.percentile(bootstrap_corrs, 97.5))
-    pos_frac = float(np.mean(np.array(bootstrap_corrs) > 0)) * 100.0
-
-    db_mean = float(np.mean(bootstrap_delta_brier))
-    db_std = float(np.std(bootstrap_delta_brier))
-    db_lo = float(np.percentile(bootstrap_delta_brier, 2.5))
-    db_hi = float(np.percentile(bootstrap_delta_brier, 97.5))
-
-    print(f"  Valid Bootstrap Iterations: {len(bootstrap_corrs)} / {n_boot}")
+    print(f"  Valid Bootstrap Iterations: {wb_primary['valid_corrs']} / {n_boot}")
     print(f"  Within-Event Block Correlation: median r = {median_r:+.3f} (95% CI: [{ci_lo:+.3f}, {ci_hi:+.3f}], {pos_frac:.1f}% positive realizations)")
     print(f"  Note: 95% CI spans zero; cross-block linear correlation is not statistically established within tiles.")
+
+    block_size_sensitivity = {}
+    print("\n[3b] Spatial Block-Size Sensitivity (640 m / 1,280 m / 2,560 m) for Table 3 & Within-Event CIs:")
+    for b_px in (64, 128, 256):
+        b_m = b_px * 10
+        bins_b = table3_bins if b_px == block_dim_pixels else compute_bin_block_bootstrap(
+            pool_data, iso_calibrator, bin_defs, event_list=ALL_8_EVENTS, det_th=det_th, n_boot=n_boot, block_size=b_px, seed=seed
+        )
+        wb_b = wb_primary if b_px == block_dim_pixels else run_within_event_bootstrap(b_px)
+        block_size_sensitivity[f"{b_m}m"] = {
+            "block_size_px": b_px,
+            "block_size_m": b_m,
+            "table3_bin_cis": [
+                {
+                    "bin_name": b["bin_name"],
+                    "pr_auc": b["empirical_pr_auc"],
+                    "pr_auc_ci_95": b["pr_auc_ci_95"],
+                    "precision": b["empirical_precision"],
+                    "precision_ci_95": b["precision_ci_95"],
+                }
+                for b in bins_b
+            ],
+            "within_event_median_r": round(wb_b["median_r"], 3),
+            "within_event_r_ci_95": [round(wb_b["ci_95_r"][0], 3), round(wb_b["ci_95_r"][1], 3)],
+            "delta_brier_ci_95": [round(wb_b["db_ci_95"][0], 4), round(wb_b["db_ci_95"][1], 4)],
+        }
+        b5 = bins_b[-1]
+        print(f"  {b_m}m ({b_px}x{b_px}): Bin 5 PR-AUC CI={b5['pr_auc_ci_95']}, Prec CI={[round(x*100,2) for x in b5['precision_ci_95']]}% | within-tile r CI={block_size_sensitivity[f'{b_m}m']['within_event_r_ci_95']}")
 
     # 5. Dynamic Alternative Binning Schemes (Tertiles, Quartiles, Deciles)
     tertiles = compute_dynamic_alt_binning(pool_data, iso_calibrator, [0.0, 0.33, 0.67, 1.00], det_th=det_th)
@@ -510,10 +567,13 @@ def main():
     print(f"  At 640 m (64x64 block): SAR gamma/sill = {next(r['sar_sill_fraction'] for r in semivar_rows if r['lag_meters']==640):.3f} | Obs gamma/sill = {next(r['obs_sill_fraction'] for r in semivar_rows if r['lag_meters']==640):.3f}")
 
     full_output = {
-        "schema": "earth_one_flood_observability_calibration_v3.1",
+        "schema": "earth_one_flood_observability_calibration_v3.2",
         "operative_config_sha256": cfg_sha256,
         "pr_auc_estimator": "sklearn.metrics.average_precision_score",
         "protocol_version": raw_cfg["version"],
+        "reference_validity_policy": "CEMS areaOfInterestA polygon mask (ref_valid_mask == 1); flood-only observedEventA (5-Flood)",
+        "total_tile_pixels": total_tile_px,
+        "total_pixels_outside_cems_aoi": total_outside_aoi_px,
         "total_pixels_evaluated": int(len(ref_pool)),
         "isotonic_posterior_calibration": {
             "seed": 42,
@@ -528,7 +588,7 @@ def main():
             }
         },
         "reliability_audit_table3": {
-            "sample_description": f"Complete eight-event held-out pooled pixel reliability audit across all {total_pool_px:,} validation pixels (zero exclusions)",
+            "sample_description": f"Complete eight-event held-out pooled pixel reliability audit strictly within CEMS analyzed AOI ({total_pool_px:,} valid px of {total_tile_px:,} tile px)",
             "total_pixels": int(len(ref_pool)),
             "pooled_events": ALL_8_EVENTS,
             "bins": table3_bins,
@@ -579,7 +639,7 @@ def main():
         },
         "spatial_block_bootstrap": {
             "iterations_B": n_boot,
-            "valid_iterations": len(bootstrap_corrs),
+            "valid_iterations": wb_primary["valid_corrs"],
             "block_dimension_pixels": [block_dim_pixels, block_dim_pixels],
             "block_dimension_meters": [block_dim_meters, block_dim_meters],
             "native_pixel_resolution_meters": 10.0,
@@ -590,7 +650,8 @@ def main():
             "positive_realizations_fraction_percent": round(pos_frac, 1),
             "delta_brier_mean": round(db_mean, 4),
             "delta_brier_std": round(db_std, 4),
-            "delta_brier_ci_95": [round(db_lo, 4), round(db_hi, 4)]
+            "delta_brier_ci_95": [round(db_lo, 4), round(db_hi, 4)],
+            "block_size_sensitivity": block_size_sensitivity,
         },
         "empirical_semivariogram_justification": {
             "source_fields": semivar_source,
