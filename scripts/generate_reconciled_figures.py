@@ -17,12 +17,17 @@ matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
 from matplotlib.patches import Patch, Rectangle
+import sys
 import numpy as np
 from rasterio.warp import transform_geom
 import shapefile
-from sklearn.metrics import auc, precision_recall_curve
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from earth_one.flood import load_operative_flood_config
+from earth_one.flood_tristate import compute_exact_average_precision
+
 CEMS_REPO_DIR = ROOT / "data" / "cems_reference_vectors"
 BENCHMARK_DIR = ROOT / "data" / "flood_benchmark_rasters"
 RESULTS_DIR = ROOT / "results" / "flood_v1.0"
@@ -316,8 +321,9 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
     ax2.set_ylabel("Empirical PR-AUC", fontsize=10.5, fontweight="bold", color="#c2410c")
     ax1.set_xticks(x)
     ax1.set_xticklabels(bins, fontsize=9.0, fontweight="bold")
-    ax1.set_ylim(0, max(12.0, max(prevs) * 140.0))
-    ax2.set_ylim(0, max(0.12, max(praucs) * 1.45))
+    hi_prec = max([t3_bins[i]["precision_ci_95"][1] * 100 for i in defined_x] + [p * 100 for p in prevs], default=12.0)
+    ax1.set_ylim(0, max(16.0, hi_prec * 1.28))
+    ax2.set_ylim(0, max(0.12, max([b["pr_auc_ci_95"][1] for b in t3_bins]) * 1.35))
     ax1.tick_params(axis="y", labelcolor="#1e3a8a")
     ax2.tick_params(axis="y", labelcolor="#c2410c")
     ax1.set_title(f"Figure 4. Complete Held-Out Reliability Audit across {total_px:,} Pixels (N = 8 Events)", fontsize=10.5, fontweight="bold")
@@ -334,13 +340,16 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
 
 
 def generate_figure_5(out_dirs: list[Path]) -> None:
-    """Dynamically compute Risk-Coverage curves across held-out real-EO raster tensors."""
+    """Dynamically compute Risk-Coverage curves across held-out real-EO raster tensors using unified AP."""
+    cfg_op, raw_cfg, _ = load_operative_flood_config()
+    det_th = float(cfg_op.default_detection_threshold)
+    obs_th = float(raw_cfg["observability"]["resolvable_threshold_O"])
     acts = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
     rasters = {a: np.load(BENCHMARK_DIR / f"{a}.npz") for a in acts}
     total_px = sum(int(rasters[a]["ref_mask"].size) for a in acts)
-    unconstrained_fp = sum(int(((rasters[a]["candidate_score"] >= 0.20) & (rasters[a]["ref_mask"] == 0)).sum()) for a in acts)
+    unconstrained_fp = sum(int(((rasters[a]["candidate_score"] >= det_th) & (rasters[a]["ref_mask"] == 0)).sum()) for a in acts)
 
-    taus = [0.90, 0.85, 0.82, 0.80, 0.75, 0.50, 0.42, 0.35, 0.25, 0.15, 0.00]
+    taus = [0.90, 0.85, 0.82, 0.80, 0.75, obs_th, 0.42, 0.35, 0.25, 0.15, 0.00]
     covs, macro_prs, pooled_prs, fp_reds, fp_counts = [], [], [], [], []
 
     for tau in taus:
@@ -355,24 +364,19 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
             pred = d["candidate_score"].ravel()[m]
             w = d["eval_weight"].ravel()[m] if "eval_weight" in d else np.ones(ref.size, dtype=np.float32)
             retained += int(m.sum())
-            fp_sum += int(((pred >= 0.20) & (ref == 0)).sum())
-            if ref.sum() > 0:
-                p_c, r_c, _ = precision_recall_curve(ref, pred, sample_weight=w)
-                ev_prs.append(float(auc(r_c, p_c)))
-            else:
-                ev_prs.append(0.0)
+            fp_sum += int(((pred >= det_th) & (ref == 0)).sum())
+            ev_prs.append(compute_exact_average_precision(ref, pred, sample_weight=w) if ref.sum() > 0 else 0.0)
             p_refs.append(ref)
             p_preds.append(pred)
             p_ws.append(w)
 
-        pp, pr, _ = precision_recall_curve(np.concatenate(p_refs), np.concatenate(p_preds), sample_weight=np.concatenate(p_ws))
         covs.append(retained / total_px * 100.0)
         macro_prs.append(float(np.mean(ev_prs)))
-        pooled_prs.append(float(auc(pr, pp)))
+        pooled_prs.append(compute_exact_average_precision(np.concatenate(p_refs), np.concatenate(p_preds), sample_weight=np.concatenate(p_ws)))
         fp_counts.append(fp_sum)
         fp_reds.append((unconstrained_fp - fp_sum) / unconstrained_fp * 100.0 if unconstrained_fp > 0 else 0.0)
 
-    op_idx = taus.index(0.50)
+    op_idx = taus.index(obs_th)
     op_cov = covs[op_idx]
     op_mpr = macro_prs[op_idx]
     op_ppr = pooled_prs[op_idx]

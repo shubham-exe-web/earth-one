@@ -28,9 +28,10 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
+import subprocess
 import sys
 import time
-from datetime import datetime, timedelta
+from datetime import datetime, timedelta, timezone
 from pathlib import Path
 from urllib.parse import quote, urlparse
 
@@ -41,19 +42,22 @@ from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject, transform as rio_transform, transform_bounds, transform_geom
 import requests
 import shapefile
-from shapely.geometry import shape
+from shapely.geometry import box, shape
+from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
 from earth_one.coastal_context import compute_intertidal_suppression_mask
 from earth_one.flood import (
+    DEFAULT_OPERATIVE_CONFIG_PATH,
     FloodEvidenceConfig,
     compute_optical_water_evidence,
     compute_rainfall_context,
     compute_sar_water_evidence,
     compute_terrain_plausibility,
     fuse_flood_evidence,
+    load_operative_flood_config,
 )
 from earth_one.flood_tristate import (
     compute_observability_component_arrays,
@@ -70,6 +74,7 @@ CEMS_REPO_DIR = ROOT / "data" / "cems_reference_vectors"
 OUT_BENCHMARK_DIR = ROOT / "data" / "flood_benchmark_rasters"
 FIG3_NPZ_PATH = OUT_BENCHMARK_DIR / "fig3_real_eo_rasters.npz"
 OUT_MANIFEST_PATH = ROOT / "results" / "flood_v1.0" / "real_eo_extraction_manifest.json"
+VAL_MANIFEST_PATH = ROOT / "results" / "flood_v1.0" / "validation_manifest_1536_utm10m.json"
 
 SESSION = requests.Session()
 _SAS_CACHE: dict[str, str] = {}
@@ -128,81 +133,190 @@ def bbox_overlap_frac(item_bbox: list[float], target_bbox: list[float]) -> float
     return ((ix1 - ix0) * (iy1 - iy0)) / area_t
 
 
+def _parse_utc(dt_str: str) -> datetime:
+    s = dt_str.strip()
+    if s.endswith("Z"):
+        s = s[:-1] + "+00:00"
+    dt = datetime.fromisoformat(s)
+    if dt.tzinfo is None:
+        dt = dt.replace(tzinfo=timezone.utc)
+    return dt.astimezone(timezone.utc)
+
+
+def _items_geom_union(items: list[dict]):
+    geoms = [shape(g["geometry"]) for g in items if g.get("geometry")]
+    if not geoms:
+        return None
+    return unary_union(geoms)
+
+
+def geom_overlap_frac(items: list[dict], tile_poly) -> float:
+    u = _items_geom_union(items)
+    if u is None or tile_poly.area <= 0:
+        return 0.0
+    return float(u.intersection(tile_poly).area / tile_poly.area)
+
+
+def pair_geom_overlap_frac(grp_post: list[dict], grp_pre: list[dict], tile_poly) -> tuple[float, float, float]:
+    u_post = _items_geom_union(grp_post)
+    u_pre = _items_geom_union(grp_pre)
+    if u_post is None or u_pre is None or tile_poly.area <= 0:
+        return 0.0, 0.0, 0.0
+    post_cov = float(u_post.intersection(tile_poly).area / tile_poly.area)
+    pre_cov = float(u_pre.intersection(tile_poly).area / tile_poly.area)
+    pair_cov = float(u_post.intersection(u_pre).intersection(tile_poly).area / tile_poly.area)
+    return post_cov, pre_cov, pair_cov
+
+
 def select_best_rtc_pair(
     bbox_wgs84: list[float],
-    dt_before_str: str,
-    dt_event_str: str,
-) -> tuple[list[dict], list[dict]]:
-    """Select pre-event and post-event Sentinel-1 RTC slices from matching orbits when available."""
-    db = datetime.fromisoformat(dt_before_str[:10])
-    de = datetime.fromisoformat(dt_event_str[:10])
+    ref_datetime_str: str,
+    temporal_cfg: dict,
+) -> tuple[list[dict], list[dict], dict]:
+    """Select CEMS-reference-anchored post-event S1 RTC and strict same-orbit/pass repeat pre-event scene."""
+    ref_dt = _parse_utc(ref_datetime_str)
+    tile_poly = box(*bbox_wgs84)
+    min_cov = float(temporal_cfg.get("s1_min_bbox_coverage", 0.80))
+    partial_min_cov = 0.45
+    pre_min_d = float(temporal_cfg.get("s1_pre_interval_days_min", 5.5))
+    pre_max_d = float(temporal_cfg.get("s1_pre_interval_days_max", 24.5))
 
-    pre_start = (db - timedelta(days=20)).strftime("%Y-%m-%dT00:00:00Z")
-    pre_end = (db + timedelta(days=4)).strftime("%Y-%m-%dT23:59:59Z")
-    post_start = (de - timedelta(days=3)).strftime("%Y-%m-%dT00:00:00Z")
-    post_end = (de + timedelta(days=16)).strftime("%Y-%m-%dT23:59:59Z")
+    post_start = (ref_dt - timedelta(days=10)).strftime("%Y-%m-%dT00:00:00Z")
+    post_end = (ref_dt + timedelta(days=10)).strftime("%Y-%m-%dT23:59:59Z")
+    post_items = search_stac("sentinel-1-rtc", bbox_wgs84, f"{post_start}/{post_end}", limit=80)
+    if not post_items:
+        raise RuntimeError(f"Missing sentinel-1-rtc post items around ref={ref_datetime_str} bbox={bbox_wgs84}")
 
-    pre_items = search_stac("sentinel-1-rtc", bbox_wgs84, f"{pre_start}/{pre_end}", limit=30)
-    post_items = search_stac("sentinel-1-rtc", bbox_wgs84, f"{post_start}/{post_end}", limit=30)
-    if not pre_items or not post_items:
-        raise RuntimeError(f"Missing sentinel-1-rtc items for bbox={bbox_wgs84} pre={len(pre_items)} post={len(post_items)}")
+    post_groups: dict[tuple[str, int | None, str | None], list[dict]] = {}
+    for it in post_items:
+        p = it["properties"]
+        key = (p["datetime"][:13], p.get("sat:relative_orbit"), p.get("sat:orbit_state"))
+        post_groups.setdefault(key, []).append(it)
 
-    def group_by_date_orbit(items: list[dict], target_dt: datetime) -> list[tuple[float, list[dict]]]:
-        buckets: dict[tuple[str, int | None], list[dict]] = {}
-        for it in items:
-            day = it["properties"]["datetime"][:10]
-            orb = it["properties"].get("sat:relative_orbit")
-            buckets.setdefault((day, orb), []).append(it)
-        scored = []
-        for (day, _orb), grp in buckets.items():
-            cov = min(1.0, sum(bbox_overlap_frac(g["bbox"], bbox_wgs84) for g in grp))
-            dt_diff = abs((datetime.fromisoformat(day) - target_dt).days)
-            score = cov * 100.0 - dt_diff * 0.5
-            scored.append((score, grp))
-        scored.sort(key=lambda x: x[0], reverse=True)
-        return scored
+    candidates = []
+    for (_hour_key, orb_post, pass_post), grp_post in post_groups.items():
+        if orb_post is None or pass_post is None:
+            continue
+        post_cov_geom = geom_overlap_frac(grp_post, tile_poly)
+        if post_cov_geom < partial_min_cov:
+            continue
+        t_post = _parse_utc(grp_post[0]["properties"]["datetime"])
+        dt_signed_h = (t_post - ref_dt).total_seconds() / 3600.0
+        dt_abs_h = abs(dt_signed_h)
 
-    pre_groups = group_by_date_orbit(pre_items, db)
-    post_groups = group_by_date_orbit(post_items, de)
+        # Strict repeat-pass search in [pre_min_d, pre_max_d] prior to the selected post scene
+        pre_start = (t_post - timedelta(days=26)).strftime("%Y-%m-%dT00:00:00Z")
+        pre_end = (t_post - timedelta(days=5)).strftime("%Y-%m-%dT23:59:59Z")
+        pre_items = search_stac("sentinel-1-rtc", bbox_wgs84, f"{pre_start}/{pre_end}", limit=60)
+        pre_groups: dict[str, list[dict]] = {}
+        for pit in pre_items:
+            pp = pit["properties"]
+            if pp.get("sat:relative_orbit") != orb_post or pp.get("sat:orbit_state") != pass_post:
+                continue
+            t_pre = _parse_utc(pp["datetime"])
+            gap_d = (t_post - t_pre).total_seconds() / 86400.0
+            if pre_min_d <= gap_d <= pre_max_d:
+                pre_groups.setdefault(pp["datetime"][:13], []).append(pit)
 
-    best_pair = None
-    best_score = -1e9
-    for s_pre, g_pre in pre_groups[:6]:
-        orb_pre = g_pre[0]["properties"].get("sat:relative_orbit")
-        for s_post, g_post in post_groups[:6]:
-            orb_post = g_post[0]["properties"].get("sat:relative_orbit")
-            same_orb_bonus = 25.0 if (orb_pre is not None and orb_pre == orb_post) else 0.0
-            pair_score = s_pre + s_post + same_orb_bonus
-            if pair_score > best_score:
-                best_score = pair_score
-                best_pair = (g_pre, g_post)
-    assert best_pair is not None
-    return best_pair
+        best_pre = None
+        best_pre_rank = None
+        for grp_pre in pre_groups.values():
+            _, pre_cov_geom, pair_cov_geom = pair_geom_overlap_frac(grp_post, grp_pre, tile_poly)
+            if pair_cov_geom < partial_min_cov:
+                continue
+            t_pre = _parse_utc(grp_pre[0]["properties"]["datetime"])
+            gap_d = (t_post - t_pre).total_seconds() / 86400.0
+            rank = (1 if pair_cov_geom >= 0.98 else 0, round(pair_cov_geom, 3), -gap_d)
+            if best_pre_rank is None or rank > best_pre_rank:
+                best_pre_rank = rank
+                best_pre = (grp_pre, pre_cov_geom, pair_cov_geom, gap_d, t_pre)
+
+        if best_pre is None:
+            continue
+
+        grp_pre, pre_cov_geom, pair_cov_geom, gap_d, t_pre = best_pre
+        if pair_cov_geom >= min_cov and dt_abs_h <= 72.0:
+            sel_bucket = 0
+        elif pair_cov_geom >= partial_min_cov and dt_abs_h <= 72.0:
+            sel_bucket = 1
+        elif pair_cov_geom >= min_cov:
+            sel_bucket = 2
+        else:
+            sel_bucket = 3
+        candidates.append((sel_bucket, round(dt_abs_h, 2), -round(pair_cov_geom, 3), dt_signed_h, t_post, grp_post, post_cov_geom, t_pre, grp_pre, pre_cov_geom, pair_cov_geom, gap_d, orb_post, pass_post))
+
+    if not candidates:
+        raise RuntimeError(f"No same-orbit/pass repeat-pass sentinel-1-rtc pair found for ref={ref_datetime_str}")
+
+    candidates.sort(key=lambda x: (x[0], x[1], x[2]))
+    _bucket, dt_abs_h, _cov_neg, dt_signed_h, t_post, grp_post, post_cov, t_pre, grp_pre, pre_cov, pair_cov, gap_d, orb, o_state = candidates[0]
+
+    qualifies_24h = dt_abs_h <= 24.0
+    qualifies_48h = dt_abs_h <= 48.0
+    qualifies_72h = dt_abs_h <= 72.0
+    if qualifies_24h:
+        tier = "<=24h_primary"
+    elif qualifies_48h:
+        tier = "<=48h_sensitivity"
+    elif qualifies_72h:
+        tier = "<=72h_sensitivity"
+    else:
+        tier = ">72h_out_of_window_excluded"
+
+    timing = {
+        "reference_datetime_utc": ref_dt.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "s1_relative_orbit": int(orb),
+        "s1_orbit_state": str(o_state),
+        "s1_post_bbox_coverage": round(float(post_cov), 4),
+        "s1_pre_bbox_coverage": round(float(pre_cov), 4),
+        "s1_pair_geom_coverage": round(float(pair_cov), 4),
+        "s1_repeat_interval_days": round(float(gap_d), 2),
+        "delta_t_signed_hours": round(float(dt_signed_h), 2),
+        "delta_t_abs_hours": round(float(dt_abs_h), 2),
+        "qualifies_24h": bool(qualifies_24h),
+        "qualifies_48h": bool(qualifies_48h),
+        "qualifies_72h": bool(qualifies_72h),
+        "temporal_window_tier": tier,
+    }
+    return grp_pre, grp_post, timing
 
 
-def select_best_s2_group(bbox_wgs84: list[float], dt_event_str: str) -> list[dict]:
-    """Select the clearest Sentinel-2 L2A date-mosaic within [-3, +12] days of S1 event overpass."""
-    de = datetime.fromisoformat(dt_event_str[:10])
-    start = (de - timedelta(days=3)).strftime("%Y-%m-%dT00:00:00Z")
-    end = (de + timedelta(days=12)).strftime("%Y-%m-%dT23:59:59Z")
-    items = search_stac("sentinel-2-l2a", bbox_wgs84, f"{start}/{end}", limit=30)
+def select_best_s2_group(
+    bbox_wgs84: list[float],
+    t_inference_str: str,
+    lookback_days: float = 8.0,
+) -> tuple[list[dict], float | None]:
+    """Select clearest Sentinel-2 L2A mosaic strictly in [t_inf - lookback_days, t_inf] (0 <= t_inf - t_S2 <= 8d)."""
+    t_inf = _parse_utc(t_inference_str)
+    tile_poly = box(*bbox_wgs84)
+    start = (t_inf - timedelta(days=lookback_days + 1.0)).strftime("%Y-%m-%dT00:00:00Z")
+    end = t_inf.strftime("%Y-%m-%dT%H:%M:%SZ")
+    items = search_stac("sentinel-2-l2a", bbox_wgs84, f"{start}/{end}", limit=50)
     if not items:
-        return []
+        return [], None
 
     buckets: dict[str, list[dict]] = {}
     for it in items:
-        day = it["properties"]["datetime"][:10]
-        buckets.setdefault(day, []).append(it)
+        t_s2 = _parse_utc(it["properties"]["datetime"])
+        gap_days = (t_inf - t_s2).total_seconds() / 86400.0
+        if 0.0 <= gap_days <= lookback_days:
+            day = it["properties"]["datetime"][:10]
+            buckets.setdefault(day, []).append(it)
+
+    if not buckets:
+        return [], None
 
     scored = []
-    for day, grp in buckets.items():
-        cov = min(1.0, sum(bbox_overlap_frac(g["bbox"], bbox_wgs84) for g in grp))
+    for _day, grp in buckets.items():
+        cov = geom_overlap_frac(grp, tile_poly)
         cloud = float(np.mean([g["properties"].get("eo:cloud_cover", 100.0) for g in grp]))
-        dt_diff = abs((datetime.fromisoformat(day) - de).days)
-        score = cov * 100.0 - cloud * 0.8 - dt_diff * 0.5
-        scored.append((score, cloud, grp))
+        t_s2 = _parse_utc(grp[0]["properties"]["datetime"])
+        gap_days = (t_inf - t_s2).total_seconds() / 86400.0
+        gap_hours = (t_inf - t_s2).total_seconds() / 3600.0
+        score = cov * 100.0 - cloud * 0.8 - gap_days * 0.5
+        scored.append((score, gap_hours, grp))
     scored.sort(key=lambda x: x[0], reverse=True)
-    return scored[0][2] if scored else []
+    return scored[0][2], round(float(scored[0][1]), 2)
 
 
 def _http_get_with_retry(url: str, params: dict, timeout: int = 30) -> requests.Response:
@@ -224,12 +338,15 @@ def _http_get_with_retry(url: str, params: dict, timeout: int = 30) -> requests.
 def fetch_live_era5_rainfall(
     lat: float,
     lon: float,
-    event_date_str: str,
+    t_inference_str: str,
+    antecedent_hours: int = 72,
 ) -> dict:
-    """Query live ERA5 reanalysis daily precipitation + 1991-2020 same-month 3-day climatology."""
-    de = datetime.fromisoformat(event_date_str[:10])
-    start_evt = (de - timedelta(days=6)).strftime("%Y-%m-%d")
-    end_evt = de.strftime("%Y-%m-%d")
+    """Query strictly antecedent hourly ERA5 precipitation sum_{h=t-72}^{t-1} P_h + 1991-2020 climatology."""
+    t_inf = _parse_utc(t_inference_str)
+    t_inf_hour = t_inf.replace(minute=0, second=0, microsecond=0)
+    win_start = t_inf_hour - timedelta(hours=antecedent_hours)
+    start_evt = win_start.strftime("%Y-%m-%d")
+    end_evt = t_inf_hour.strftime("%Y-%m-%d")
 
     r_evt = _http_get_with_retry(
         OPEN_METEO_ARCHIVE,
@@ -238,18 +355,33 @@ def fetch_live_era5_rainfall(
             "longitude": round(lon, 4),
             "start_date": start_evt,
             "end_date": end_evt,
-            "daily": "precipitation_sum",
+            "hourly": "precipitation",
             "timezone": "UTC",
         },
         timeout=30,
     )
-    evt_daily = r_evt.json()["daily"]
-    vals = [0.0 if v is None else float(v) for v in evt_daily["precipitation_sum"]]
-    p72h_mm = float(sum(vals[-3:]))
-    peak_idx = int(np.argmax(vals))
-    hours_since_peak = float((len(vals) - 1 - peak_idx) * 24.0)
+    evt_hourly = r_evt.json()["hourly"]
+    pairs = [
+        (datetime.fromisoformat(ts).replace(tzinfo=timezone.utc), 0.0 if v is None else float(v))
+        for ts, v in zip(evt_hourly["time"], evt_hourly["precipitation"])
+    ]
+    strict_rows = [(ts, v) for ts, v in pairs if win_start <= ts < t_inf_hour]
+    if len(strict_rows) != antecedent_hours:
+        raise RuntimeError(
+            f"Expected {antecedent_hours} hourly ERA5 steps in [{win_start}, {t_inf_hour}), got {len(strict_rows)}"
+        )
 
-    # 30-year 1991-2020 same-calendar-month baseline for 3-day accumulations
+    vals_h = [v for _, v in strict_rows]
+    p72h_mm = float(sum(vals_h))
+    max_hr_mm = float(max(vals_h)) if vals_h else 0.0
+    if max_hr_mm > 0.0:
+        peak_idx = max(i for i, v in enumerate(vals_h) if v == max_hr_mm)
+        peak_ts = strict_rows[peak_idx][0]
+        hours_since_peak = max(1.0, (t_inf - peak_ts).total_seconds() / 3600.0)
+    else:
+        hours_since_peak = float(antecedent_hours)
+
+    # 30-year 1991-2020 same-calendar-month baseline for 3-day (72h) accumulations
     r_clim = _http_get_with_retry(
         OPEN_METEO_ARCHIVE,
         params={
@@ -266,7 +398,7 @@ def fetch_live_era5_rainfall(
     c_dates = c_daily["time"]
     c_vals = np.array([0.0 if v is None else float(v) for v in c_daily["precipitation_sum"]], dtype=np.float32)
 
-    target_month = de.month
+    target_month = t_inf.month
     roll3 = c_vals[:-2] + c_vals[1:-1] + c_vals[2:]
     month_mask = np.array([int(d[5:7]) == target_month for d in c_dates[2:]], dtype=bool)
     clim_3d = roll3[month_mask]
@@ -275,13 +407,14 @@ def fetch_live_era5_rainfall(
     z_rain = float((p72h_mm - clim_mean) / clim_std)
 
     return {
-        "source": "ERA5_OpenMeteo_Archive",
-        "start_date": start_evt,
-        "end_date": end_evt,
-        "daily_7d_mm": [round(x, 2) for x in vals],
+        "source": "Open-Meteo_Historical_Weather_API_ERA5_Hourly",
+        "window_start_utc": win_start.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "window_end_exclusive_utc": t_inf_hour.strftime("%Y-%m-%dT%H:%M:%SZ"),
+        "n_hours": int(len(strict_rows)),
         "p72h_mm": round(p72h_mm, 2),
-        "climatology_1991_2020_mean_3d_mm": round(clim_mean, 2),
-        "climatology_1991_2020_std_3d_mm": round(clim_std, 2),
+        "max_hourly_mm": round(max_hr_mm, 2),
+        "climatology_1991_2020_mean_72h_mm": round(clim_mean, 2),
+        "climatology_1991_2020_std_72h_mm": round(clim_std, 2),
         "z_rain": round(z_rain, 3),
         "hours_since_peak": round(hours_since_peak, 1),
     }
@@ -391,25 +524,44 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: bool = False) -> dict:
+def extract_event(
+    ev: dict,
+    cfg_global: FloodEvidenceConfig,
+    raw_cfg: dict,
+    cfg_sha256: str,
+    force: bool = False,
+) -> dict:
     act = ev["activation"]
     obs_shp = CEMS_REPO_DIR / act / f"{act}_observed_event_a.shp"
     assert obs_shp.exists(), f"Missing bundled CEMS observedEventA shapefile: {obs_shp}"
     out_path = OUT_BENCHMARK_DIR / f"{act}.npz"
 
+    grid_cfg = raw_cfg["grid_contract"]
+    obs_cfg = raw_cfg["observability"]
+    temp_cfg = raw_cfg["temporal_matching"]
+    size = int(grid_cfg["grid_shape"][0])
+    pixel_res_m = float(grid_cfg["pixel_resolution_m"])
+    det_th = float(cfg_global.default_detection_threshold)
+    obs_th = float(obs_cfg["resolvable_threshold_O"])
+
     if out_path.exists() and not force:
         d = np.load(out_path)
-        if "meta_json" in d and "schema_version" in d and str(d["schema_version"].item()) == "real_eo_5ch_utm10m_v3.0":
+        if (
+            "meta_json" in d
+            and "schema_version" in d
+            and str(d["schema_version"].item()) == "real_eo_5ch_utm10m_v3.1"
+        ):
             meta = json.loads(str(d["meta_json"].item()))
-            meta["resumed_from_cache"] = True
-            meta["npz_sha256"] = file_sha256(out_path)
-            print(
-                f"[CACHED] {act:<8} ({meta['utm_crs']}, {size}x{size}@10m) | regime={meta['classified_regime']:<23} | "
-                f"s2_clr={meta['s2_clear_fraction']:.3f} | rain72h={meta['rainfall']['p72h_mm']:>6.1f}mm | "
-                f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<7} | flood_px={meta['flood_pred_pixels']}",
-                flush=True,
-            )
-            return meta
+            if meta.get("operative_config_sha256") == cfg_sha256:
+                meta["resumed_from_cache"] = True
+                meta["npz_sha256"] = file_sha256(out_path)
+                print(
+                    f"[CACHED] {act:<8} ({meta['utm_crs']}, {size}x{size}@10m) | dt={meta['delta_t_signed_hours']:+.1f}h "
+                    f"[{meta['temporal_window_tier']}] | s2_clr={meta['s2_clear_fraction']:.3f} | "
+                    f"rain72h={meta['rainfall']['p72h_mm']:>6.1f}mm | flood_px={meta['flood_pred_pixels']}",
+                    flush=True,
+                )
+                return meta
 
     # 1. Unbiased pre-delineation AOI centroid window selection
     utm_crs, utm_bounds, bbox_wgs84, cen_lat, cen_lon = choose_unbiased_aoi_utm_grid(
@@ -418,8 +570,11 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     dst_tf = from_bounds(*utm_bounds, size, size)
     search_bbox = [bbox_wgs84[0] - 0.02, bbox_wgs84[1] - 0.02, bbox_wgs84[2] + 0.02, bbox_wgs84[3] + 0.02]
 
-    # 2. Channel A: Sentinel-1 RTC VV+VH
-    pre_grp, post_grp = select_best_rtc_pair(search_bbox, ev["s1_before_datetime"], ev["s1_event_datetime"])
+    # 2. Channel A: Sentinel-1 RTC VV+VH (anchored to CEMS reference_datetime, strict same relative-orbit + pass)
+    pre_grp, post_grp, s1_timing = select_best_rtc_pair(bbox_wgs84, ev["reference_datetime"], temp_cfg)
+    s1_event_dt = post_grp[0]["properties"]["datetime"]
+    s1_before_dt = pre_grp[0]["properties"]["datetime"]
+
     vv_before = mosaic_reproject(pre_grp, "vv", (size, size), dst_tf, utm_crs, valid_positive_only=True)
     vv_after = mosaic_reproject(post_grp, "vv", (size, size), dst_tf, utm_crs, valid_positive_only=True)
     vh_before = mosaic_reproject(pre_grp, "vh", (size, size), dst_tf, utm_crs, valid_positive_only=True)
@@ -442,9 +597,8 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
         jrc_occ, elev_m, slope_deg, centroid_lat=cen_lat, centroid_lon=cen_lon
     )
     cfg_regime = regime_res.recommended_config
-    cfg_regime.sar_input_units = "linear"
+    cfg_regime.sar_input_units = cfg_global.sar_input_units
     cfg_regime.pixel_resolution_m = pixel_res_m
-    cfg_global = FloodEvidenceConfig(fusion_strategy="gated_physics", sar_input_units="linear", pixel_resolution_m=pixel_res_m)
 
     # SAR evidence under global & regime configs
     vh_b_in = vh_before if np.isfinite(vh_before).any() else None
@@ -452,8 +606,10 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     sar_g, sar_v_g = compute_sar_water_evidence(vv_before, vv_after, vh_b_in, vh_e_in, config=cfg_global)
     sar_r, sar_v_r = compute_sar_water_evidence(vv_before, vv_after, vh_b_in, vh_e_in, config=cfg_regime)
 
-    # 6. Channel B: Sentinel-2 MSI L2A (B03, B08, B11, SCL strictly {4,5,6})
-    s2_grp = select_best_s2_group(search_bbox, ev["s1_event_datetime"])
+    # 6. Channel B: Sentinel-2 MSI L2A (causal 0 <= t_inf - t_S2 <= 8d; SCL strictly {4,5,6})
+    s2_grp, s1_s2_gap_h = select_best_s2_group(
+        bbox_wgs84, s1_event_dt, lookback_days=float(temp_cfg.get("s2_causal_lookback_days_max", 8.0))
+    )
     opt_g = opt_r = None
     opt_valid = np.zeros((size, size), dtype=bool)
     s2_clear_fraction = 0.0
@@ -475,8 +631,10 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
             print(f"  [WARN] {act} S2 optical fallback to SAR ({exc})", flush=True)
             opt_g = opt_r = None
 
-    # 7. Channel D: Live ERA5 reanalysis antecedent precipitation + 1991-2020 climatology
-    rain_info = fetch_live_era5_rainfall(cen_lat, cen_lon, ev["s1_event_datetime"])
+    # 7. Channel D: Live ERA5 hourly strictly antecedent precipitation + 1991-2020 climatology
+    rain_info = fetch_live_era5_rainfall(
+        cen_lat, cen_lon, s1_event_dt, antecedent_hours=int(temp_cfg.get("era5_antecedent_hours", 72))
+    )
     rain_sc_g = compute_rainfall_context(
         rain_info["p72h_mm"], rain_info["z_rain"], rain_info["hours_since_peak"], config=cfg_global
     )
@@ -488,7 +646,9 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     m_nov_g = np.where(jrc_valid, np.clip(1.0 - (jrc_occ / cfg_global.permanent_water_max_freq), 0.0, 1.0), 1.0).astype(np.float32)
     m_nov_r = np.where(jrc_valid, np.clip(1.0 - (jrc_occ / cfg_regime.permanent_water_max_freq), 0.0, 1.0), 1.0).astype(np.float32)
     if regime_res.regime == "COASTAL_ESTUARINE_TIDAL":
-        m_int, _ = compute_intertidal_suppression_mask(jrc_occ, elev_m, slope_deg, min_multiplier_floor=0.35)
+        m_int, _ = compute_intertidal_suppression_mask(
+            jrc_occ, elev_m, slope_deg, min_multiplier_floor=float(obs_cfg["intertidal_floor"])
+        )
         m_nov_r = (m_nov_r * m_int).astype(np.float32)
 
     terr_g, terr_vg = compute_terrain_plausibility(slope_deg, elev_m, config=cfg_global)
@@ -515,7 +675,10 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     candidate_score = ((1.0 - C) * det_global.flood_score + C * det_regime.flood_score).astype(np.float32)
 
     cfg_mode_a = FloodEvidenceConfig(
-        fusion_strategy="linear_blend", sar_input_units="linear", pixel_resolution_m=pixel_res_m
+        **{
+            **cfg_global.__dict__,
+            "fusion_strategy": "linear_blend",
+        }
     )
     mode_a = fuse_flood_evidence(
         sar_evidence=sar_g, sar_valid=sar_v_g,
@@ -549,26 +712,26 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
         elevation_m=elev_m,
         jrc_occurrence=jrc_occ,
         pixel_resolution_m=pixel_res_m,
+        slope_max_deg=float(obs_cfg["slope_max_deg"]),
+        relief_max_m=float(obs_cfg["relief_max_m"]),
     )
-    # Round floating-point evidence/observability scores to 4 decimals before float32 serialization
-    # and derive tri_state on those exact quantized arrays so saved .npz files have zero boundary drift.
     cand_q = np.round(candidate_score, 4).astype(np.float32)
     obs_q = np.round(obs_full, 4).astype(np.float32)
-    tristate = compute_tristate_flood_decision(
+    _ = compute_tristate_flood_decision(
         flood_score=cand_q,
         valid_mask=eo_valid,
         slope_deg=slope_deg,
         elevation_m=elev_m,
         jrc_occurrence=jrc_occ,
-        detection_threshold=0.20,
-        observability_threshold=0.50,
+        detection_threshold=det_th,
+        observability_threshold=obs_th,
         pixel_resolution_m=pixel_res_m,
         cems_reference_mask=ref_mask,
     )
 
     from scipy import ndimage as _ndi
-    res_q = (obs_q >= 0.50) & eo_valid
-    flood_q = res_q & (cand_q >= 0.20)
+    res_q = (obs_q >= obs_th) & eo_valid
+    flood_q = res_q & (cand_q >= det_th)
     if flood_q.any():
         flood_q = _ndi.binary_opening(flood_q, structure=np.ones((2, 2), dtype=bool)) & res_q
     dry_q = res_q & (~flood_q)
@@ -588,7 +751,10 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     meta = {
         "activation": act,
         "country": ev["country"],
+        "cohort_role": "development" if act in ("EMSR439", "EMSR629", "EMSR548") else "held_out_validation",
         "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
+        "operative_config_path": str(DEFAULT_OPERATIVE_CONFIG_PATH.relative_to(ROOT)),
+        "operative_config_sha256": cfg_sha256,
         "utm_crs": utm_crs,
         "utm_bounds_m": [round(float(x), 2) for x in utm_bounds],
         "pixel_resolution_m": pixel_res_m,
@@ -596,13 +762,18 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
         "bbox_wgs84": [round(float(x), 5) for x in bbox_wgs84],
         "classified_regime": regime_res.regime,
         "router_confidence": round(float(C), 4),
+        "reference_datetime": s1_timing["reference_datetime_utc"],
+        "reference_sensor": ev.get("reference_sensor", ""),
         "s1_rtc_before_items": [g["id"] for g in pre_grp],
-        "s1_rtc_before_datetime": pre_grp[0]["properties"]["datetime"],
+        "s1_rtc_before_datetime": s1_before_dt,
         "s1_rtc_event_items": [g["id"] for g in post_grp],
-        "s1_rtc_event_datetime": post_grp[0]["properties"]["datetime"],
+        "s1_rtc_event_datetime": s1_event_dt,
+        **s1_timing,
         "s2_l2a_items": [g["id"] for g in s2_grp],
         "s2_l2a_datetime": s2_grp[0]["properties"]["datetime"] if s2_grp else None,
+        "s1_s2_gap_hours": s1_s2_gap_h,
         "s2_clear_fraction": round(s2_clear_fraction, 4),
+        "s2_fallback_sar_only": bool(opt_g is None),
         "dem_items": [d["id"] for d in dem_items],
         "jrc_items": [j["id"] for j in jrc_items],
         "rainfall": rain_info,
@@ -627,7 +798,7 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     OUT_BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out_path,
-        schema_version=np.array("real_eo_5ch_utm10m_v3.0"),
+        schema_version=np.array("real_eo_5ch_utm10m_v3.1"),
         ref_mask=ref_mask.astype(np.uint8),
         candidate_score=cand_q,
         mode_a_score=np.round(mode_a.flood_score, 4).astype(np.float32),
@@ -656,9 +827,10 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
     meta["npz_sha256"] = file_sha256(out_path)
     size_mb = out_path.stat().st_size / 1e6
     print(
-        f"[OK] {act:<8} ({utm_crs}, {size}x{size}@10m, {size_mb:.1f}MB) | {regime_res.regime:<23} | "
+        f"[OK] {act:<8} ({utm_crs}, {size}x{size}@10m, {size_mb:.1f}MB) | dt={meta['delta_t_signed_hours']:+.1f}h "
+        f"orb={meta['s1_relative_orbit']} {meta['s1_orbit_state']} [{meta['temporal_window_tier']}] | "
         f"s2_clr={s2_clear_fraction:.3f} | rain72h={rain_info['p72h_mm']:>5.1f}mm (Z={rain_info['z_rain']:+.2f}) | "
-        f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<7} | flood_px={meta['flood_pred_pixels']}",
+        f"ref_px={meta['ref_flood_pixels']:<7} | flood_px={meta['flood_pred_pixels']}",
         flush=True,
     )
     return meta
@@ -666,17 +838,21 @@ def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: 
 
 def main() -> None:
     parser = argparse.ArgumentParser(description="Extract full 5-channel real EO UTM 10m stacks for Earth One Flood.")
-    parser.add_argument("--force", action="store_true", help="Re-download and re-extract even if v3.0 cache exists.")
+    parser.add_argument("--force", action="store_true", help="Re-download and re-extract even if v3.1 cache exists.")
     parser.add_argument("--only", nargs="+", default=None, help="Optional subset of activation IDs to run.")
     args = parser.parse_args()
 
+    cfg_global, raw_cfg, cfg_sha256 = load_operative_flood_config()
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     all_events = manifest["development_cohort"] + manifest["unseen_spatial_holdout_cohort"]
     if args.only:
         wanted = set(args.only)
         all_events = [ev for ev in all_events if ev["activation"] in wanted]
 
-    extracted_meta = [extract_event(ev, size=1536, pixel_res_m=10.0, force=args.force) for ev in all_events]
+    extracted_meta = [
+        extract_event(ev, cfg_global=cfg_global, raw_cfg=raw_cfg, cfg_sha256=cfg_sha256, force=args.force)
+        for ev in all_events
+    ]
 
     if args.only is None:
         fig3_payload = {}
@@ -692,24 +868,35 @@ def main() -> None:
             fig3_payload[f"{act}_utm_bounds_m"] = d["utm_bounds_m"]
 
         np.savez_compressed(FIG3_NPZ_PATH, **fig3_payload)
-        OUT_MANIFEST_PATH.write_text(
-            json.dumps(
-                {
-                    "schema": "earth_one_real_eo_5ch_utm10m_v3.0",
-                    "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
-                    "stac_endpoint": STAC_SEARCH_URL,
-                    "meteorology_endpoint": OPEN_METEO_ARCHIVE,
-                    "collections": ["sentinel-1-rtc", "sentinel-2-l2a", "cop-dem-glo-30", "jrc-gsw"],
-                    "grid_contract": "1536 x 1536 pixels at exact 10.0 m x 10.0 m local UTM (15.36 km x 15.36 km = 235.9296 km^2)",
-                    "fig3_bundle_sha256": file_sha256(FIG3_NPZ_PATH),
-                    "events": extracted_meta,
-                },
-                indent=2,
-            ),
-            encoding="utf-8",
-        )
+        fig3_sha = file_sha256(FIG3_NPZ_PATH)
+
+        try:
+            git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+        except Exception:
+            git_commit = "unknown"
+
+        payload_manifest = {
+            "schema": "earth_one_real_eo_5ch_utm10m_v3.1",
+            "extraction_script": "scripts/extract_real_eo_validation_stacks.py",
+            "git_commit_at_extraction": git_commit,
+            "operative_config_path": str(DEFAULT_OPERATIVE_CONFIG_PATH.relative_to(ROOT)),
+            "operative_config_sha256": cfg_sha256,
+            "legacy_frozen_v1_0_archive_preserved": "results/flood_v1.0/flood_engine_frozen_v1.0_manifest.json",
+            "legacy_cohort_512_archive_preserved": "results/flood_v1.0/frozen_cohort_manifest.json",
+            "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
+            "temporal_matching_policy": raw_cfg["temporal_matching"],
+            "grid_contract": raw_cfg["grid_contract"],
+            "stac_endpoint": STAC_SEARCH_URL,
+            "meteorology_endpoint": OPEN_METEO_ARCHIVE,
+            "collections": ["sentinel-1-rtc", "sentinel-2-l2a", "cop-dem-glo-30", "jrc-gsw"],
+            "fig3_bundle_sha256": fig3_sha,
+            "events": extracted_meta,
+        }
+        OUT_MANIFEST_PATH.write_text(json.dumps(payload_manifest, indent=2), encoding="utf-8")
+        VAL_MANIFEST_PATH.write_text(json.dumps(payload_manifest, indent=2), encoding="utf-8")
         print(f"\n[Saved] {FIG3_NPZ_PATH}")
         print(f"[Saved] {OUT_MANIFEST_PATH}")
+        print(f"[Saved] {VAL_MANIFEST_PATH}")
 
 
 if __name__ == "__main__":

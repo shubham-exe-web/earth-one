@@ -1,6 +1,6 @@
 # Earth One: Master Reproduction Guide
 
-This guide provides end-to-end instructions for reproducing all results, tables, benchmarks, and regression suites reported in the Earth One publications (*Pure and Applied Geophysics*).
+This guide provides end-to-end instructions for reproducing all Version 14 results, tables, benchmarks, and regression suites reported in the *Pure and Applied Geophysics* manuscript from genuine label-blind $1536 \times 1536$ UTM $10.0\text{ m}$ stacks.
 
 ---
 
@@ -15,75 +15,56 @@ source .venv/bin/activate
 pip install -e .
 ```
 
+All operative $10.0\text{ m}$ benchmark rules (`configs/flood/v2.3_operative_utm10m/operative_config.json`, SHA-256 `0135143bfc61a16a7729795a57e83aa051e3b7cae7b15256805214a841bcdebd`) are loaded consistently via `load_operative_flood_config()`, while historical `v1.0` freeze metadata (`configs/flood/frozen_v1.0/*`) remains preserved untouched.
+
 ---
 
-## 2. Automated Regression Test Suite (10 / 10 Passing)
-
-To verify complete repository and scientific integrity:
+## 2. Automated Regression Test Suite
 
 ```bash
-python -m pytest tests/test_physics_gates.py tests/test_abstention.py tests/test_raster_confusion_matrix.py
-```
-Expected output:
-```text
-tests/test_physics_gates.py .....          [ 50%]
-tests/test_abstention.py ...               [ 80%]
-tests/test_raster_confusion_matrix.py ..   [100%]
-============================== 10 passed in ~2.1s ===============================
+python -m pytest -q
 ```
 
 ---
 
-## 3. Flood Module Benchmark Execution & Table Reproduction
+## 3. Complete Flood Pipeline & Table Reproduction
 
-All experimental benchmarks and tables can be reproduced directly from the frozen benchmark tensors in `data/flood_benchmark_rasters/` and bundled CEMS vectors in `data/cems_reference_vectors/`:
+All metrics use a single unified exact Average Precision estimator (`sklearn.metrics.average_precision_score` / matched `64 x 64` block-histogram solver) and paired block-bootstrap resampling ($640\text{ m} \times 640\text{ m}$, $B = 2,000$):
 
 ```bash
-# 1. Extract real Planetary Computer STAC + Open-Meteo ERA5 stacks (label-blind 1536x1536 UTM 10.0 m)
+# 1. Extract / verify 1536x1536 UTM 10.0 m STAC + causal S2 + antecedent hourly Open-Meteo ERA5 stacks
 python scripts/extract_real_eo_validation_stacks.py
 
-# 2. Evaluate Table 4A real-EO baselines (Otsu, Change Detection, Mode A, Mode B) on unified 1536x1536 UTM grids
+# 2. Development cohort calibration sweep (Table S1 / Section 2.5)
+python scripts/calibrate_development_thresholds.py
+
+# 3. Executable Table 4A baselines (Otsu, SAR Change, Mode A, Mode B, Mode B + O >= 0.50; all 8 & <=24h primary)
 python scripts/evaluate_panel_a_baselines.py
 
-# 3. Evaluate Held-Out Multi-Regime Validation (Tables 2a, 2b, 4B, 4C, 5)
-# Dynamically loads 1536x1536 real-EO raster tensors and derives macro & concatenated pooled PR-AUC and dual skill ratios
-python scripts/evaluate_held_out_validation.py
-
-# 4. Leave-One-Observability-Component-Out (LOCO) Ablation (Table 4C)
-# Evaluates 5 component ablations and random retention control under matched coverage (47.26%)
+# 4. Matched-coverage (46.07%) leave-one-component-out (LOCO) ablation (Table 4C)
 python scripts/run_loco_ablation.py
 
-# 5. Complete 8-Event Statistical Reliability Audit, Empirical UTM Semivariogram, Correlation & Bootstrap (Tables 3, S4)
-# Computes 8-event (18,874,368 px, 4,608 blocks) pooled reliability audit, empirical semivariogram range, and 95% bootstrap CIs
+# 5. Held-out validation, temporal sensitivity windows, Table 2a, 2b, 4B (incl. Otsu controls), and Table 5
+python scripts/evaluate_held_out_validation.py
+
+# 6. Complete 8-event (18,874,368 px, 4,608 blocks) Table 3 audit, isotonic BSS, semivariogram & correlations
 python scripts/run_statistical_tests.py
 
-# 6. Regenerate Publication Figures 3, 4, 5, 6 and Supplementary Figures S2, S3
+# 7. Exact pixel-level tri-state tensor reconciliation check
+python scripts/evaluate_raster_masks.py
+
+# 8. Regenerate Figures 3, 4, 5, 6 and Supplementary Figures S2, S3
 python scripts/generate_reconciled_figures.py
 ```
 
 ---
 
-## 4. Cohort Partitioning & Experimental Architecture
+## 4. Cohort Partitioning & Authoritative V14 Summary (`18,874,368` Held-Out Pixels)
 
-The evaluation architecture is strictly partitioned into:
-- **Development Cohort ($N = 3$ activations; reference only):**
-  - EMSR439 (Bangladesh, Cyclone Amphan)
-  - EMSR629 (Pakistan, Indus Mega-Flood)
-  - EMSR548 (Italy, Catania Pluvial Flood)
-- **Held-Out Validation Pool ($N = 8$ activations; zero-shot evaluated):**
-  - EMSR348 (Mozambique, Cyclone Idai)
-  - EMSR468 (Italy, Tanaro Alpine Flood)
-  - EMSR517 (Germany, Moselle Valley Flash Flood)
-  - EMSR464 (Vietnam, Ha Tinh Monsoon Flood)
-  - EMSR357 (India, Mahanadi Delta Flood)
-  - EMSR445 (Ukraine, Prut River Flood)
-  - EMSR567 (Australia, Mary River Flood)
-  - EMSR286 (Colombia, Cauca River Flood)
+- **Development Cohort ($N = 3$; calibration & isotonic fit only):** `EMSR439` (Bangladesh, $\Delta t = -4.79\text{ h}$), `EMSR629` (Pakistan, $-6.32\text{ h}$), `EMSR548` (Italy Catania, $-17.30\text{ h}$).
+- **Held-Out Validation Pool ($N = 8$; zero-shot):** `EMSR348` (Mozambique, $-5.62\text{ h}$), `EMSR468` (Italy Tanaro, $-17.11\text{ h}$), `EMSR517` (Germany Moselle, $-5.40\text{ h}$), `EMSR464` (Vietnam, $-40.24\text{ h}$), `EMSR357` (India Mahanadi, $+54.34\text{ h}$), `EMSR445` (Ukraine Prut, $-4.16\text{ h}$), `EMSR567` (Australia Mary, $-109.96\text{ h}$ `$>72\text{ h}^*$` sensitivity flag), `EMSR286` (Colombia Cauca, $+67.33\text{ h}$).
 
-### Summary Metrics across 8 Held-Out Activations (`18,874,368` pixels, `1536 x 1536` UTM $10.0\text{ m}$):
-- **Full-Domain PR-AUC:** Macro $= 0.17064$ | Pooled $= 0.05026$ | Class Prevalence $= 2.01\%$
-  - Dual Skill Ratios: **Macro Event SR $= 25.99\times$** | **Pooled SR $= 2.50\times$**
-- **Resolvable Domain PR-AUC ($O \ge 0.50$, $47.26\%$ operating coverage):** Macro $= 0.20702$ ($\bar{\pi}_{\text{res}} = 3.44\%$) | Pooled $= 0.05532$ ($\pi_{\text{pool, res}} = 3.04\%$)
-  - Dual Skill Ratios: **Macro Event SR $= 13.11\times$** | **Pooled SR $= 1.82\times$**
-  - Relative PR-AUC Gain: **$+21.3\%$** (macro) / **$+10.1\%$** (pooled)
-- **False Alarm Footprint Reduction:** **$-6.9\%$** ($1,480,369 \rightarrow 1,378,331$ false-positive pixels; `91.5%` reduction vs additive Mode A's `17,414,988` FP).
+### Key Summary Numbers
+- **Full-Domain (`100%` coverage):** Macro AP $= 0.14379$ ($\overline{SR}_{\text{event}} = 28.80\times$) | Pooled AP $= 0.05083$ ($SR_{\text{pool}} = 2.53\times$, $\pi_{\text{pool}} = 2.01\%$) | FPs $= 1,542,068$.
+- **Resolvable Domain ($O \ge 0.50$, `46.07%` coverage, `8,695,125` px):** Macro AP $= \mathbf{0.17933}$ ($+24.7\%$, $\overline{SR}_{\text{event}} = 16.40\times$) | Pooled AP $= \mathbf{0.05623}$ ($+10.6\%$, $SR_{\text{pool}} = 1.82\times$, $\pi_{\text{pool}} = 3.09\%$) | Precision $= 7.73\%$, Recall $= 45.08\%$, $F_1 = 0.1319$, FPs $= 1,445,569$ (`-91.6%` vs. Mode A's `17,118,330` FP; `-78.4%` vs. unconstrained Otsu's `6,682,209` FP; `-56.8%` vs. Otsu+$O\ge 0.50$'s `3,348,005` FP) | Withheld flood $= 29.16\%$ (`110,562 / 379,163` px).
+- **Strict Primary $\le 24\text{ h}$ Window (`N = 4`: EMSR348, 468, 517, 445):** Macro AP $0.20941 \rightarrow \mathbf{0.22381}$ ($+6.9\%$), Pooled AP $0.16146 \rightarrow \mathbf{0.17819}$ (Precision $18.49\%$, Recall $57.50\%$, FPs $= 321,697$).

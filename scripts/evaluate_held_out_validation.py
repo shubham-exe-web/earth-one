@@ -16,17 +16,21 @@ import os
 import sys
 from pathlib import Path
 import numpy as np
-from sklearn.metrics import precision_recall_curve, auc
-
-try:
-    from scipy.integrate import trapezoid
-except ImportError:
-    from numpy import trapz as trapezoid
 
 ROOT = Path(__file__).resolve().parent.parent
 if str(ROOT) not in sys.path:
     sys.path.insert(0, str(ROOT))
+sys.path.insert(0, str(ROOT / "src"))
+
+from earth_one.flood import load_operative_flood_config
+from earth_one.flood_tristate import (
+    ap_array_from_histograms,
+    build_block_ap_histograms,
+    compute_exact_average_precision,
+)
+
 RASTER_DIR = ROOT / "data" / "flood_benchmark_rasters"
+MANIFEST_PATH = ROOT / "results" / "flood_v1.0" / "real_eo_extraction_manifest.json"
 OUTPUT_JSON = ROOT / "results" / "flood_v1.0" / "held_out_evaluation_summary.json"
 
 HELD_OUT_ACTIVATIONS = [
@@ -65,13 +69,22 @@ def load_raster(act):
     }
 
 
-def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_size=64, seed=42):
-    """Computes 95% spatial block bootstrap confidence interval for Delta PR-AUC and Confusion Metrics.
-    
-    Uses 64x64 pixel non-overlapping blocks (640m x 640m on a 10m grid).
-    Integrates empirical Precision-Recall curves via trapezoidal numerical quadrature
-    (scipy.integrate.trapezoid / numpy.trapz) anchored at canonical boundary endpoints
-    (Recall=0, Precision=1.0) and (Recall=1.0, Precision=Prevalence).
+def compute_fast_block_bootstrap_ci(
+    ref,
+    pred,
+    obs,
+    shape,
+    det_th=0.20,
+    obs_th=0.50,
+    n_boot=2000,
+    block_size=64,
+    seed=42,
+):
+    """Compute paired exact average_precision_score 95% CIs over 64x64 spatial blocks (640m x 640m).
+
+    Uses ONE unified PR-AUC estimator (`sklearn.metrics.average_precision_score`) for both point
+    estimates and every bootstrap replicate. Resamples the exact same spatial block draw for
+    full-domain and resolvable-domain AP and checks convergence at B=500, 1000, 2000.
     """
     rng = np.random.RandomState(seed)
     h, w = shape
@@ -82,33 +95,23 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_si
     pred_2d = pred.reshape(h, w)
     obs_2d = obs.reshape(h, w)
 
+    grid_y, grid_x = np.meshgrid(np.arange(h) // block_size, np.arange(w) // block_size, indexing="ij")
+    b_ids_full = (grid_y * bw + grid_x).ravel()
+
+    is_res_full = (obs.ravel() >= obs_th)
+    btp_full, bfp_full = build_block_ap_histograms(ref, pred, b_ids_full, n_blocks)
+    btp_res, bfp_res = build_block_ap_histograms(
+        ref[is_res_full], pred[is_res_full], b_ids_full[is_res_full], n_blocks
+    )
+
     ref_b = ref_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
     pred_b = pred_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
     obs_b = obs_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
 
-    threshs = np.linspace(0.01, 0.99, 50)
-
     is_pos_full = (ref_b == 1)
-    pos_full = np.sum(is_pos_full, axis=1)
-
-    is_res = (obs_b >= 0.50)
-    is_pos_res = (ref_b == 1) & is_res
-    pos_res = np.sum(is_pos_res, axis=1)
-
-    tp_full_grid = np.zeros((n_blocks, len(threshs)), dtype=np.int32)
-    fp_full_grid = np.zeros((n_blocks, len(threshs)), dtype=np.int32)
-    tp_res_grid = np.zeros((n_blocks, len(threshs)), dtype=np.int32)
-    fp_res_grid = np.zeros((n_blocks, len(threshs)), dtype=np.int32)
-
-    for t_idx, t in enumerate(threshs):
-        pred_pos = (pred_b >= t)
-        tp_full_grid[:, t_idx] = np.sum(pred_pos & is_pos_full, axis=1)
-        fp_full_grid[:, t_idx] = np.sum(pred_pos & (~is_pos_full), axis=1)
-        tp_res_grid[:, t_idx] = np.sum(pred_pos & is_pos_res, axis=1)
-        fp_res_grid[:, t_idx] = np.sum(pred_pos & (~is_pos_full) & is_res, axis=1)
-
-    # Confusion matrix counts at T_det = 0.20
-    pred_det_b = (pred_b >= 0.20)
+    is_res = (obs_b >= obs_th)
+    is_pos_res = is_pos_full & is_res
+    pred_det_b = (pred_b >= det_th)
     b_tp_cnt = np.sum(pred_det_b & is_pos_res, axis=1)
     b_fp_cnt = np.sum(pred_det_b & (~is_pos_full) & is_res, axis=1)
     b_fn_cnt = np.sum((~pred_det_b) & is_pos_res, axis=1)
@@ -116,42 +119,18 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_si
     boot_idx = rng.choice(n_blocks, size=(n_boot, n_blocks), replace=True)
     counts_mat = np.apply_along_axis(lambda row: np.bincount(row, minlength=n_blocks), 1, boot_idx).astype(np.int32)
 
-    boot_tp_full = counts_mat @ tp_full_grid
-    boot_fp_full = counts_mat @ fp_full_grid
-    boot_pos_full = (counts_mat @ pos_full)[:, None]
+    ap_full = ap_array_from_histograms(counts_mat, btp_full, bfp_full)
+    ap_res = ap_array_from_histograms(counts_mat, btp_res, bfp_res)
+    deltas = ap_res - ap_full
 
-    boot_tp_res = counts_mat @ tp_res_grid
-    boot_fp_res = counts_mat @ fp_res_grid
-    boot_pos_res = (counts_mat @ pos_res)[:, None]
-    boot_res_pix = counts_mat @ np.sum(is_res, axis=1).astype(np.int32)
-
-    rec_full = np.clip(boot_tp_full / np.maximum(boot_pos_full, 1), 0.0, 1.0)
-    prec_full = np.clip(boot_tp_full / np.maximum(boot_tp_full + boot_fp_full, 1), 0.0, 1.0)
-
-    rec_res = np.clip(boot_tp_res / np.maximum(boot_pos_res, 1), 0.0, 1.0)
-    prec_res = np.clip(boot_tp_res / np.maximum(boot_tp_res + boot_fp_res, 1), 0.0, 1.0)
-
-    n_total_px = len(ref)
-    auc_full = np.zeros(n_boot)
-    auc_res = np.zeros(n_boot)
-    for b in range(n_boot):
-        r_f = np.concatenate([[0.0], rec_full[b, ::-1], [1.0]])
-        p_f = np.concatenate([[1.0], prec_full[b, ::-1], [boot_pos_full[b, 0] / n_total_px]])
-        s_idx_f = np.argsort(r_f)
-        auc_full[b] = trapezoid(p_f[s_idx_f], r_f[s_idx_f])
-
-        if boot_pos_res[b, 0] > 0:
-            r_r = np.concatenate([[0.0], rec_res[b, ::-1], [1.0]])
-            res_pix = int(boot_res_pix[b])
-            p_r = np.concatenate([[1.0], prec_res[b, ::-1], [boot_pos_res[b, 0] / max(1, res_pix)]])
-            s_idx_r = np.argsort(r_r)
-            auc_res[b] = trapezoid(p_r[s_idx_r], r_r[s_idx_r])
-
-    deltas = auc_res - auc_full
     ci_lo = float(np.percentile(deltas, 2.5))
     ci_hi = float(np.percentile(deltas, 97.5))
+    delta_conv = {
+        str(k): [round(float(np.percentile(deltas[:k], 2.5)), 5), round(float(np.percentile(deltas[:k], 97.5)), 5)]
+        for k in (500, 1000, n_boot)
+        if k <= n_boot
+    }
 
-    # Confusion matrix bootstrap at T_det = 0.20
     sample_tp = counts_mat @ b_tp_cnt
     sample_fp = counts_mat @ b_fp_cnt
     sample_fn = counts_mat @ b_fn_cnt
@@ -168,6 +147,7 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_si
 
     return {
         "delta_ci": (ci_lo, ci_hi),
+        "delta_ci_convergence": delta_conv,
         "prec_ci": ci(b_prec),
         "rec_ci": ci(b_rec),
         "f1_ci": ci(b_f1),
@@ -176,17 +156,101 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_si
     }
 
 
+def _compute_subset_summary(acts_list, loaded_rasters, det_th=0.20, obs_th=0.50):
+    """Compute exact macro/pooled AP, MeanEvSR, PoolSR, and confusion stats for an event subset."""
+    ev_rows = []
+    for a in acts_list:
+        r = loaded_rasters[a]
+        ref, pred, obs, w = r["ref"], r["pred"], r["obs"], r["weight"]
+        is_pos = (ref == 1)
+        is_res = (obs >= obs_th)
+        f_prev = float(np.mean(is_pos))
+        r_prev = float(np.mean(is_pos[is_res])) if np.any(is_res) else 0.0
+        ap_f = compute_exact_average_precision(ref, pred, sample_weight=w)
+        ap_r = compute_exact_average_precision(ref[is_res], pred[is_res], sample_weight=w[is_res]) if np.any(is_res) else 0.0
+        det = (pred >= det_th) & is_res
+        tp = int(np.sum(det & is_pos))
+        fp = int(np.sum(det & (~is_pos)))
+        fn_res = int(np.sum((~det) & is_pos & is_res))
+        fn_unres = int(np.sum(is_pos & (~is_res)))
+        ev_rows.append({
+            "act": a, "ap_f": ap_f, "ap_r": ap_r, "f_prev": f_prev, "r_prev": r_prev,
+            "sr_f": ap_f / f_prev if f_prev > 0 else 0.0,
+            "sr_r": ap_r / r_prev if r_prev > 0 else 0.0,
+            "tp": tp, "fp": fp, "fn_res": fn_res, "fn_unres": fn_unres,
+            "n_res": int(np.sum(is_res)), "n_tot": len(ref),
+        })
+
+    cf_r = np.concatenate([loaded_rasters[a]["ref"] for a in acts_list])
+    cf_p = np.concatenate([loaded_rasters[a]["pred"] for a in acts_list])
+    cf_w = np.concatenate([loaded_rasters[a]["weight"] for a in acts_list])
+    pool_ap_f = compute_exact_average_precision(cf_r, cf_p, sample_weight=cf_w)
+    pool_prev_f = float(np.mean(cf_r == 1))
+
+    cr_r = np.concatenate([loaded_rasters[a]["ref"][loaded_rasters[a]["obs"] >= obs_th] for a in acts_list])
+    cr_p = np.concatenate([loaded_rasters[a]["pred"][loaded_rasters[a]["obs"] >= obs_th] for a in acts_list])
+    cr_w = np.concatenate([loaded_rasters[a]["weight"][loaded_rasters[a]["obs"] >= obs_th] for a in acts_list])
+    pool_ap_r = compute_exact_average_precision(cr_r, cr_p, sample_weight=cr_w)
+    pool_prev_r = float(np.mean(cr_r == 1))
+
+    mac_ap_f = float(np.mean([x["ap_f"] for x in ev_rows]))
+    mac_ap_r = float(np.mean([x["ap_r"] for x in ev_rows]))
+    tot_tp = sum(x["tp"] for x in ev_rows)
+    tot_fp = sum(x["fp"] for x in ev_rows)
+    tot_fn_r = sum(x["fn_res"] for x in ev_rows)
+    tot_fn_u = sum(x["fn_unres"] for x in ev_rows)
+    tot_res = sum(x["n_res"] for x in ev_rows)
+    tot_n = sum(x["n_tot"] for x in ev_rows)
+    prec = tot_tp / (tot_tp + tot_fp) if (tot_tp + tot_fp) > 0 else 0.0
+    rec = tot_tp / (tot_tp + tot_fn_r) if (tot_tp + tot_fn_r) > 0 else 0.0
+    return {
+        "n_events": len(acts_list),
+        "activations": list(acts_list),
+        "total_pixels": tot_n,
+        "resolvable_pixels": tot_res,
+        "coverage_pct": round(tot_res / tot_n * 100.0, 2) if tot_n > 0 else 0.0,
+        "macro_ap_full": round(mac_ap_f, 5),
+        "macro_ap_res": round(mac_ap_r, 5),
+        "relative_macro_gain_pct": round((mac_ap_r - mac_ap_f) / mac_ap_f * 100.0, 2) if mac_ap_f > 0 else 0.0,
+        "mean_event_sr_full": round(float(np.mean([x["sr_f"] for x in ev_rows])), 2),
+        "mean_event_sr_res": round(float(np.mean([x["sr_r"] for x in ev_rows])), 2),
+        "pooled_ap_full": round(pool_ap_f, 5),
+        "pooled_ap_res": round(pool_ap_r, 5),
+        "pooled_prev_full": round(pool_prev_f, 5),
+        "pooled_prev_res": round(pool_prev_r, 5),
+        "pooled_sr_full": round(pool_ap_f / pool_prev_f, 2) if pool_prev_f > 0 else 0.0,
+        "pooled_sr_res": round(pool_ap_r / pool_prev_r, 2) if pool_prev_r > 0 else 0.0,
+        "precision": round(prec, 4),
+        "recall": round(rec, 4),
+        "tp": tot_tp,
+        "fp": tot_fp,
+        "withheld_ref_pct": round(tot_fn_u / (tot_tp + tot_fn_r + tot_fn_u) * 100.0, 2) if (tot_tp + tot_fn_r + tot_fn_u) > 0 else 0.0,
+    }
+
+
 def main():
-    print("=" * 128)
+    cfg_op, raw_cfg, cfg_sha256 = load_operative_flood_config()
+    det_th = float(cfg_op.default_detection_threshold)
+    obs_th = float(raw_cfg["observability"]["resolvable_threshold_O"])
+    eval_cfg = raw_cfg["evaluation"]
+    n_boot = int(eval_cfg.get("bootstrap_replicates", 2000))
+    block_size = int(eval_cfg.get("block_bootstrap_size_px", 64))
+    seed = int(eval_cfg.get("bootstrap_seed", 42))
+
+    manifest_timing = {}
+    if MANIFEST_PATH.exists():
+        m_json = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
+        manifest_timing = {e["activation"]: e for e in m_json.get("events", [])}
+
+    print("=" * 134)
     print("  EARTH ONE FLOOD: DYNAMIC RASTER-DRIVEN HELD-OUT VALIDATION & BENCHMARK EVALUATOR")
-    print("  Release Architecture: v2.3.0-publication | Spatial Block Bootstrap: 64x64 pixels (640m x 640m, B = 1000)")
-    print("=" * 128)
+    print(f"  Protocol: {raw_cfg['version']} | Estimator: average_precision_score | Spatial Block Bootstrap: {block_size}x{block_size} px ({block_size*10}m, B={n_boot})")
+    print("=" * 134)
     print(f"Raster Data Directory: {RASTER_DIR}")
 
     event_records = []
     loaded_rasters = {}
 
-    # Evaluate Held-Out Cohort dynamically from raster tensors
     for act, country, era in HELD_OUT_ACTIVATIONS:
         r = load_raster(act)
         loaded_rasters[act] = r
@@ -197,8 +261,7 @@ def main():
         ref_pos_count = int(np.sum(is_pos))
         full_prev = ref_pos_count / n_pixels
 
-        # Tri-state filtering (O >= 0.50)
-        is_res = (obs >= 0.50)
+        is_res = (obs >= obs_th)
         is_unres = ~is_res
         n_res = int(np.sum(is_res))
         n_unres = int(np.sum(is_unres))
@@ -207,8 +270,7 @@ def main():
         res_prev = res_ref_pos / n_res if n_res > 0 else 0.0
         ref_in_unres = int(np.sum(is_pos & is_unres))
 
-        # Binary confusion matrix at T_det = 0.20
-        is_pred_pos = (pred >= 0.20)
+        is_pred_pos = (pred >= det_th)
         tp = int(np.sum(is_pred_pos & is_pos & is_res))
         fp = int(np.sum(is_pred_pos & (~is_pos) & is_res))
         fn_res = int(np.sum((~is_pred_pos) & is_pos & is_res))
@@ -223,25 +285,30 @@ def main():
         iou = tp / (tp + fp + fn_res) if (tp + fp + fn_res) > 0 else 0.0
         area_bias = (tp + fp) / (tp + fn_res) if (tp + fn_res) > 0 else 0.0
 
-        # Compute PR-AUC dynamically from raster tensors
-        p_full, r_full, _ = precision_recall_curve(ref, pred, sample_weight=weight)
-        pr_full = float(auc(r_full, p_full))
-
-        p_res, r_res, _ = precision_recall_curve(ref[is_res], pred[is_res], sample_weight=weight[is_res])
-        pr_res = float(auc(r_res, p_res))
+        pr_full = compute_exact_average_precision(ref, pred, sample_weight=weight)
+        pr_res = compute_exact_average_precision(ref[is_res], pred[is_res], sample_weight=weight[is_res]) if n_res > 0 else 0.0
 
         delta_pr = pr_res - pr_full
         sr_full = pr_full / full_prev if full_prev > 0 else 0.0
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
-        # Run 1000-resample spatial block bootstrap (64x64 pixels = 640m x 640m)
-        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, shape=r["shape"], n_boot=1000, block_size=64)
+        boot_ci = compute_fast_block_bootstrap_ci(
+            ref, pred, obs, shape=r["shape"], det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
+        )
+        t_info = manifest_timing.get(act, {})
 
         event_records.append({
             "act": act, "country": country, "era": era,
+            "temporal_window_tier": t_info.get("temporal_window_tier", "unknown"),
+            "delta_t_signed_hours": t_info.get("delta_t_signed_hours"),
+            "delta_t_abs_hours": t_info.get("delta_t_abs_hours"),
+            "qualifies_24h": t_info.get("qualifies_24h", True),
+            "qualifies_48h": t_info.get("qualifies_48h", True),
+            "qualifies_72h": t_info.get("qualifies_72h", True),
             "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full,
             "n_res": n_res, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res,
             "delta_pr": delta_pr, "ci_lo": boot_ci["delta_ci"][0], "ci_hi": boot_ci["delta_ci"][1],
+            "delta_ci_convergence": boot_ci["delta_ci_convergence"],
             "tp": tp, "fp": fp, "fn_res": fn_res, "tn_res": tn_res,
             "fn_unres": fn_unres, "tn_unres": tn_unres,
             "fn_total": fn_res + fn_unres, "tn_total": tn_res + tn_unres,
@@ -252,13 +319,15 @@ def main():
         })
 
     # --- TABLE 2a: EVENT RANKING & DUAL SKILL RATIOS ---
-    print("\n--- TABLE 2a: EVENT RANKING, PREVALENCE & DUAL SKILL RATIOS (FULL VS RESOLVABLE) ---")
-    print(f"{'Activation':<10} {'Country':<16} {'Full Prev':<10} {'PR Full':<9} {'SR Full':<9} {'Res Pixels':<11} {'Res Prev':<10} {'PR Res':<9} {'SR Res':<8} {'Delta PR [95% CI]'}")
-    print("-" * 128)
+    print("\n--- TABLE 2a: EVENT RANKING, PREVALENCE & MEAN EVENT-LEVEL SKILL RATIO (FULL VS RESOLVABLE) ---")
+    print(f"{'Activation':<10} {'Country':<15} {'dt(h)':>6} {'FullPrev':<9} {'AP Full':<9} {'EvSR Full':<10} {'Res Pixels':<10} {'ResPrev':<9} {'AP Res':<9} {'EvSR Res':<9} {'Delta AP [95% CI]'}")
+    print("-" * 134)
     for e in event_records:
-        ci_str = f"{e['delta_pr']:+.4f} [{e['ci_lo']:+.3f}, {e['ci_hi']:+.3f}]"
-        print(f"{e['act']:<10} {e['country']:<16} {e['full_prev']*100:>6.2f}%    {e['pr_full']:<9.4f} {e['sr_full']:>5.2f}x   {e['n_res']:<11} {e['res_prev']*100:>6.2f}%    {e['pr_res']:<9.4f} {e['sr_res']:>5.2f}x   {ci_str}")
-    print("-" * 128)
+        dt_s = f"{e['delta_t_signed_hours']:>+5.1f}" if e["delta_t_signed_hours"] is not None else "  n/a"
+        flag = "" if e["qualifies_72h"] else " (>72h*)"
+        ci_str = f"{e['delta_pr']:+.5f} [{e['ci_lo']:+.4f}, {e['ci_hi']:+.4f}]"
+        print(f"{e['act']:<10} {e['country']:<15} {dt_s:>6} {e['full_prev']*100:>6.2f}%  {e['pr_full']:<9.5f} {e['sr_full']:>6.2f}x    {e['n_res']:<10} {e['res_prev']*100:>6.2f}%  {e['pr_res']:<9.5f} {e['sr_res']:>6.2f}x  {ci_str}{flag}")
+    print("-" * 134)
 
     macro_full_prev = float(np.mean([e["full_prev"] for e in event_records]))
     macro_full_pr = float(np.mean([e["pr_full"] for e in event_records]))
@@ -267,31 +336,41 @@ def main():
     cat_full_ref = np.concatenate([loaded_rasters[a]["ref"] for a, _, _ in HELD_OUT_ACTIVATIONS])
     cat_full_pred = np.concatenate([loaded_rasters[a]["pred"] for a, _, _ in HELD_OUT_ACTIVATIONS])
     cat_full_w = np.concatenate([loaded_rasters[a]["weight"] for a, _, _ in HELD_OUT_ACTIVATIONS])
-    p_pf, r_pf, _ = precision_recall_curve(cat_full_ref, cat_full_pred, sample_weight=cat_full_w)
-    pooled_full_pr = float(auc(r_pf, p_pf))
+    pooled_full_pr = compute_exact_average_precision(cat_full_ref, cat_full_pred, sample_weight=cat_full_w)
     pooled_full_prev = float(np.mean(cat_full_ref == 1))
     pooled_sr_full = pooled_full_pr / pooled_full_prev if pooled_full_prev > 0 else 0.0
 
-    macro_res_pixels = int(np.mean([e["n_res"] for e in event_records]))
     macro_res_prev = float(np.mean([e["res_prev"] for e in event_records]))
     macro_res_pr = float(np.mean([e["pr_res"] for e in event_records]))
     macro_sr_res = float(np.mean([e["sr_res"] for e in event_records]))
 
-    res_masks_8 = [(loaded_rasters[a]["obs"] >= 0.50) for a, _, _ in HELD_OUT_ACTIVATIONS]
+    res_masks_8 = [(loaded_rasters[a]["obs"] >= obs_th) for a, _, _ in HELD_OUT_ACTIVATIONS]
     cat_res_ref = np.concatenate([loaded_rasters[a]["ref"][m] for (a, _, _), m in zip(HELD_OUT_ACTIVATIONS, res_masks_8)])
     cat_res_pred = np.concatenate([loaded_rasters[a]["pred"][m] for (a, _, _), m in zip(HELD_OUT_ACTIVATIONS, res_masks_8)])
     cat_res_w = np.concatenate([loaded_rasters[a]["weight"][m] for (a, _, _), m in zip(HELD_OUT_ACTIVATIONS, res_masks_8)])
-    p_pr, r_pr, _ = precision_recall_curve(cat_res_ref, cat_res_pred, sample_weight=cat_res_w)
-    pooled_res_pr = float(auc(r_pr, p_pr))
+    pooled_res_pr = compute_exact_average_precision(cat_res_ref, cat_res_pred, sample_weight=cat_res_w)
     pooled_res_prev = float(np.mean(cat_res_ref == 1))
     pooled_sr_res = pooled_res_pr / pooled_res_prev if pooled_res_prev > 0 else 0.0
     macro_delta_pr = macro_res_pr - macro_full_pr
 
-    print(f"{'VALIDATION SUMMARY (N=8)':<27} {macro_full_prev*100:>6.2f}%    {macro_full_pr:<9.5f} {macro_sr_full:>5.2f}x (macro) / {pooled_sr_full:>4.2f}x (pool) |  {macro_res_prev*100:>6.2f}%    {macro_res_pr:<9.5f} {macro_sr_res:>5.2f}x (macro) / {pooled_sr_res:>4.2f}x (pool) |{macro_delta_pr:+.5f}")
+    print(f"{'VALIDATION SUMMARY (N=8)':<33} {macro_full_prev*100:>6.2f}%  {macro_full_pr:<9.5f} {macro_sr_full:>6.2f}x (MeanEv) / {pooled_sr_full:>4.2f}x (Pool) | {macro_res_prev*100:>5.2f}%  {macro_res_pr:<9.5f} {macro_sr_res:>6.2f}x (MeanEv) / {pooled_sr_res:>4.2f}x (Pool) | {macro_delta_pr:+.5f}")
     print("Dual Skill Ratios:")
-    print(f"  Full Domain:       Macro PR={macro_full_pr:.5f} (Macro SR={macro_sr_full:.2f}x) | Pooled PR={pooled_full_pr:.5f}, Prev={pooled_full_prev*100:.2f}% (Pooled SR={pooled_sr_full:.2f}x)")
-    print(f"  Resolvable Domain: Macro PR={macro_res_pr:.5f} (Macro SR={macro_sr_res:.2f}x) | Pooled PR={pooled_res_pr:.5f}, Prev={pooled_res_prev*100:.2f}% (Pooled SR={pooled_sr_res:.2f}x)")
-    print(f"  Relative PR-AUC Gain: Macro {(macro_res_pr - macro_full_pr) / macro_full_pr * 100:+.2f}% | Pooled {(pooled_res_pr - pooled_full_pr) / pooled_full_pr * 100:+.2f}%")
+    print(f"  Full Domain:       Macro AP={macro_full_pr:.5f} (MeanEvSR={macro_sr_full:.2f}x; direct AP_mac/mean_prev={macro_full_pr/macro_full_prev:.2f}x) | Pooled AP={pooled_full_pr:.5f}, Prev={pooled_full_prev*100:.2f}% (Pooled SR={pooled_sr_full:.2f}x)")
+    print(f"  Resolvable Domain: Macro AP={macro_res_pr:.5f} (MeanEvSR={macro_sr_res:.2f}x; direct AP_mac/mean_prev={macro_res_pr/macro_res_prev:.2f}x) | Pooled AP={pooled_res_pr:.5f}, Prev={pooled_res_prev*100:.2f}% (Pooled SR={pooled_sr_res:.2f}x)")
+    print(f"  Relative AP Gain:  Macro {(macro_res_pr - macro_full_pr) / macro_full_pr * 100:+.2f}% | Pooled {(pooled_res_pr - pooled_full_pr) / pooled_full_pr * 100:+.2f}%")
+
+    # Temporal-matching sensitivity cohorts
+    acts_24h = [e["act"] for e in event_records if e["qualifies_24h"]]
+    acts_48h = [e["act"] for e in event_records if e["qualifies_48h"]]
+    acts_72h = [e["act"] for e in event_records if e["qualifies_72h"]]
+    acts_all = [e["act"] for e in event_records]
+    temporal_cohorts = {}
+    print("\n--- TEMPORAL-MATCHING SENSITIVITY WINDOWS (STRICT SAME-ORBIT/PASS S1 RELATIVE TO CEMS REF) ---")
+    for label, subset in [("primary_24h", acts_24h), ("sensitivity_48h", acts_48h), ("sensitivity_72h", acts_72h), ("all_8_master", acts_all)]:
+        if subset:
+            s = _compute_subset_summary(subset, loaded_rasters, det_th=det_th, obs_th=obs_th)
+            temporal_cohorts[label] = s
+            print(f"  {label:<16} (N={s['n_events']}): MacroAP {s['macro_ap_full']:.5f}->{s['macro_ap_res']:.5f} ({s['relative_macro_gain_pct']:+.1f}%), PoolAP {s['pooled_ap_full']:.5f}->{s['pooled_ap_res']:.5f}, Cov={s['coverage_pct']:.2f}%, FP={s['fp']:,}, Prec={s['precision']*100:.2f}%")
 
     # Evaluate Development Cohort
     print("\n--- DEVELOPMENT COHORT (N=3; REFERENCE ONLY) ---")
@@ -303,29 +382,29 @@ def main():
         n_pixels = len(ref)
         is_pos = (ref == 1)
         full_prev = int(np.sum(is_pos)) / n_pixels
-        is_res = (obs >= 0.50)
+        is_res = (obs >= obs_th)
         n_res = int(np.sum(is_res))
         res_prev = int(np.sum(is_pos & is_res)) / n_res if n_res > 0 else 0.0
 
-        p_full, r_full, _ = precision_recall_curve(ref, pred, sample_weight=weight)
-        pr_full = float(auc(r_full, p_full))
-        p_res, r_res, _ = precision_recall_curve(ref[is_res], pred[is_res], sample_weight=weight[is_res])
-        pr_res = float(auc(r_res, p_res))
+        pr_full = compute_exact_average_precision(ref, pred, sample_weight=weight)
+        pr_res = compute_exact_average_precision(ref[is_res], pred[is_res], sample_weight=weight[is_res]) if n_res > 0 else 0.0
         delta_pr = pr_res - pr_full
         sr_full = pr_full / full_prev if full_prev > 0 else 0.0
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
-        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, shape=r["shape"], n_boot=1000, block_size=64)
-        ci_str = f"{delta_pr:+.4f} [{boot_ci['delta_ci'][0]:+.3f}, {boot_ci['delta_ci'][1]:+.3f}]"
-        print(f"{act:<10} {country:<16} {full_prev*100:>6.2f}%    {pr_full:<9.4f} {sr_full:>5.2f}x   {n_res:<11} {res_prev*100:>6.2f}%    {pr_res:<9.4f} {sr_res:>5.2f}x   {ci_str}")
+        boot_ci = compute_fast_block_bootstrap_ci(
+            ref, pred, obs, shape=r["shape"], det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
+        )
+        ci_str = f"{delta_pr:+.5f} [{boot_ci['delta_ci'][0]:+.4f}, {boot_ci['delta_ci'][1]:+.4f}]"
+        print(f"{act:<10} {country:<23} {full_prev*100:>6.2f}%  {pr_full:<9.5f} {sr_full:>6.2f}x    {n_res:<10} {res_prev*100:>6.2f}%  {pr_res:<9.5f} {sr_res:>6.2f}x  {ci_str}")
         dev_records.append({"act": act, "country": country, "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res})
 
     dev_macro_full_pr = np.mean([e["pr_full"] for e in dev_records])
     dev_macro_res_pr = np.mean([e["pr_res"] for e in dev_records])
-    print(f"{'DEVELOPMENT MEAN (N=3)':<27} {np.mean([e['full_prev'] for e in dev_records])*100:>6.2f}%    {dev_macro_full_pr:<9.5f} {np.mean([e['sr_full'] for e in dev_records]):>5.2f}x (macro)               |  {np.mean([e['res_prev'] for e in dev_records])*100:>6.2f}%    {dev_macro_res_pr:<9.5f} {np.mean([e['sr_res'] for e in dev_records]):>5.2f}x (macro)")
+    print(f"{'DEVELOPMENT MEAN (N=3)':<33} {np.mean([e['full_prev'] for e in dev_records])*100:>6.2f}%  {dev_macro_full_pr:<9.5f} {np.mean([e['sr_full'] for e in dev_records]):>6.2f}x (MeanEv) | {np.mean([e['res_prev'] for e in dev_records])*100:>5.2f}%  {dev_macro_res_pr:<9.5f} {np.mean([e['sr_res'] for e in dev_records]):>6.2f}x (MeanEv)")
 
     # --- TABLE 2b: FULL-DOMAIN TRI-STATE OPERATIONAL CONFUSION MATRICES ---
-    print("\n--- TABLE 2b: OPERATIONAL TRI-STATE CONFUSION MATRICES (T_det = 0.20) ---")
+    print(f"\n--- TABLE 2b: OPERATIONAL TRI-STATE CONFUSION MATRICES (T_det = {det_th:.2f}, O >= {obs_th:.2f}) ---")
     print(f"{'Activation':<10} {'TP':<7} {'FP':<8} {'FN_res':<8} {'TN_res':<9} {'Precision [95% CI]':<26} {'Recall [95% CI]':<22} {'F1-Score':<10} {'IoU':<8} {'Area Bias'}")
     print("-" * 128)
     for e in event_records:
@@ -346,12 +425,12 @@ def main():
     tot_ref_unres = sum(e["ref_in_unres"] for e in event_records)
     tot_ref_pos = sum(e["ref_pos"] for e in event_records)
 
-    overall_prec = tot_tp / (tot_tp + tot_fp)
-    overall_rec = tot_tp / (tot_tp + tot_fn_res)
-    overall_f1 = (2 * overall_prec * overall_rec) / (overall_prec + overall_rec)
-    overall_iou = tot_tp / (tot_tp + tot_fp + tot_fn_res)
-    overall_res_bias = (tot_tp + tot_fp) / (tot_tp + tot_fn_res)
-    overall_full_bias = (tot_tp + tot_fp) / (tot_tp + tot_fn)
+    overall_prec = tot_tp / (tot_tp + tot_fp) if (tot_tp + tot_fp) > 0 else 0.0
+    overall_rec = tot_tp / (tot_tp + tot_fn_res) if (tot_tp + tot_fn_res) > 0 else 0.0
+    overall_f1 = (2 * overall_prec * overall_rec) / (overall_prec + overall_rec) if (overall_prec + overall_rec) > 0 else 0.0
+    overall_iou = tot_tp / (tot_tp + tot_fp + tot_fn_res) if (tot_tp + tot_fp + tot_fn_res) > 0 else 0.0
+    overall_res_bias = (tot_tp + tot_fp) / (tot_tp + tot_fn_res) if (tot_tp + tot_fn_res) > 0 else 0.0
+    overall_full_bias = (tot_tp + tot_fp) / (tot_tp + tot_fn) if (tot_tp + tot_fn) > 0 else 0.0
 
     print(f"{'TOTAL (8 Held-Out)':<10} {tot_tp:<7} {tot_fp:<8} {tot_fn_res:<8} {tot_tn_res:<9} {overall_prec*100:>5.2f}%                    {overall_rec*100:>5.2f}%                 {overall_f1:<10.4f} {overall_iou:<8.4f} {overall_res_bias:>5.2f}x")
     print("-" * 128)
@@ -362,8 +441,8 @@ def main():
     unres_cov_pct = tot_unres / tot_all_px * 100.0
 
     print("\nRECONCILED RESOLVABLE VS UNRESOLVED TOTALS:")
-    print(f"  Resolvable Domain (O >= 0.50): TP={tot_tp:,}, FP={tot_fp:,}, FN_res={tot_fn_res:,}, TN_res={tot_tn_res:,} (Sum = {tot_res_all:,} / {res_cov_pct:.2f}% coverage)")
-    print(f"  Unresolved Domain (O < 0.50):  FN_unres={tot_fn_unres:,}, TN_unres={tot_tn_unres:,} (Sum = {tot_unres:,} / {unres_cov_pct:.2f}% coverage)")
+    print(f"  Resolvable Domain (O >= {obs_th:.2f}): TP={tot_tp:,}, FP={tot_fp:,}, FN_res={tot_fn_res:,}, TN_res={tot_tn_res:,} (Sum = {tot_res_all:,} / {res_cov_pct:.2f}% coverage)")
+    print(f"  Unresolved Domain (O < {obs_th:.2f}):  FN_unres={tot_fn_unres:,}, TN_unres={tot_tn_unres:,} (Sum = {tot_unres:,} / {unres_cov_pct:.2f}% coverage)")
     print(f"  Withheld Reference Flood Extent: {tot_ref_unres:,} / {tot_ref_pos:,} pixels ({tot_ref_unres/tot_ref_pos*100:.2f}%)")
     print(f"  Full-Domain Reconciled Totals: TP={tot_tp:,}, FP={tot_fp:,}, FN={tot_fn:,}, TN={tot_tn:,} (Sum = {tot_all_px:,})")
 
@@ -377,15 +456,13 @@ def main():
         cf_r = np.concatenate([loaded_rasters[a]["ref"] for a in acts])
         cf_p = np.concatenate([loaded_rasters[a]["pred"] for a in acts])
         cf_w = np.concatenate([loaded_rasters[a]["weight"] for a in acts])
-        pf, rf, _ = precision_recall_curve(cf_r, cf_p, sample_weight=cf_w)
-        p_pr_f = float(auc(rf, pf))
+        p_pr_f = compute_exact_average_precision(cf_r, cf_p, sample_weight=cf_w)
         p_prev_f = float(np.mean(cf_r == 1))
 
-        cr_r = np.concatenate([loaded_rasters[a]["ref"][loaded_rasters[a]["obs"] >= 0.50] for a in acts])
-        cr_p = np.concatenate([loaded_rasters[a]["pred"][loaded_rasters[a]["obs"] >= 0.50] for a in acts])
-        cr_w = np.concatenate([loaded_rasters[a]["weight"][loaded_rasters[a]["obs"] >= 0.50] for a in acts])
-        pr, rr, _ = precision_recall_curve(cr_r, cr_p, sample_weight=cr_w)
-        p_pr_r = float(auc(rr, pr))
+        cr_r = np.concatenate([loaded_rasters[a]["ref"][loaded_rasters[a]["obs"] >= obs_th] for a in acts])
+        cr_p = np.concatenate([loaded_rasters[a]["pred"][loaded_rasters[a]["obs"] >= obs_th] for a in acts])
+        cr_w = np.concatenate([loaded_rasters[a]["weight"][loaded_rasters[a]["obs"] >= obs_th] for a in acts])
+        p_pr_r = compute_exact_average_precision(cr_r, cr_p, sample_weight=cr_w)
         p_prev_r = float(np.mean(cr_r == 1))
         return p_pr_f, p_prev_f, (p_pr_f / p_prev_f if p_prev_f > 0 else 0.0), p_pr_r, p_prev_r, (p_pr_r / p_prev_r if p_prev_r > 0 else 0.0)
 
@@ -405,52 +482,61 @@ def main():
     hist_macro_sr_res = float(np.mean([e["sr_res"] for e in historical]))
     hist_pool_pr_full, hist_pool_prev_full, hist_pool_sr_full, hist_pool_pr_res, hist_pool_prev_res, hist_pool_sr_res = pooled_metrics_for_subset(historical)
 
-    print(f"{'Cohort':<26} {'N':<3} {'PoolPrev':<9} {'PoolPR':<8} {'MacroPR':<8} {'PoolSR':<8} {'MacroSR':<8} {'ResPrev':<8} {'ResPoolPR':<10} {'ResMacPR':<9} {'ResPoolSR':<10} {'ResMacSR':<9} {'MacroGain'}")
-    print("-" * 136)
-    print(f"{'Modern Era (2020-2022)':<26} {len(modern):<3} {mod_pool_prev_full*100:>5.2f}%    {mod_pool_pr_full:<8.5f} {mod_full_pr:<8.5f} {mod_pool_sr_full:>5.2f}x   {mod_macro_sr_full:>5.2f}x   {mod_pool_prev_res*100:>5.2f}%   {mod_pool_pr_res:<10.5f} {mod_res_pr:<9.5f} {mod_pool_sr_res:>5.2f}x     {mod_macro_sr_res:>5.2f}x    {(mod_res_pr-mod_full_pr)/mod_full_pr*100:+.1f}%")
-    print(f"{'Historical Era (2018-2019)':<26} {len(historical):<3} {hist_pool_prev_full*100:>5.2f}%    {hist_pool_pr_full:<8.5f} {hist_full_pr:<8.5f} {hist_pool_sr_full:>5.2f}x   {hist_macro_sr_full:>5.2f}x   {hist_pool_prev_res*100:>5.2f}%   {hist_pool_pr_res:<10.5f} {hist_res_pr:<9.5f} {hist_pool_sr_res:>5.2f}x     {hist_macro_sr_res:>5.2f}x    {(hist_res_pr-hist_full_pr)/hist_full_pr*100:+.1f}%")
-    print(f"{'Full Held-Out Cohort':<26} {len(event_records):<3} {pooled_full_prev*100:>5.2f}%    {pooled_full_pr:<8.5f} {macro_full_pr:<8.5f} {pooled_sr_full:>5.2f}x   {macro_sr_full:>5.2f}x   {pooled_res_prev*100:>5.2f}%   {pooled_res_pr:<10.5f} {macro_res_pr:<9.5f} {pooled_sr_res:>5.2f}x     {macro_sr_res:>5.2f}x    {(macro_res_pr-macro_full_pr)/macro_full_pr*100:+.1f}%")
+    print(f"{'Cohort':<26} {'N':<3} {'PoolPrev':<9} {'PoolAP':<8} {'MacroAP':<8} {'PoolSR':<8} {'MeanEvSR':<9} {'ResPrev':<8} {'ResPoolAP':<10} {'ResMacAP':<9} {'ResPoolSR':<10} {'ResEvSR':<9} {'MacroGain'}")
+    print("-" * 138)
+    print(f"{'Modern Era (2020-2022)':<26} {len(modern):<3} {mod_pool_prev_full*100:>5.2f}%    {mod_pool_pr_full:<8.5f} {mod_full_pr:<8.5f} {mod_pool_sr_full:>5.2f}x   {mod_macro_sr_full:>5.2f}x    {mod_pool_prev_res*100:>5.2f}%   {mod_pool_pr_res:<10.5f} {mod_res_pr:<9.5f} {mod_pool_sr_res:>5.2f}x     {mod_macro_sr_res:>5.2f}x   {(mod_res_pr-mod_full_pr)/mod_full_pr*100:+.1f}%")
+    print(f"{'Historical Era (2018-2019)':<26} {len(historical):<3} {hist_pool_prev_full*100:>5.2f}%    {hist_pool_pr_full:<8.5f} {hist_full_pr:<8.5f} {hist_pool_sr_full:>5.2f}x   {hist_macro_sr_full:>5.2f}x    {hist_pool_prev_res*100:>5.2f}%   {hist_pool_pr_res:<10.5f} {hist_res_pr:<9.5f} {hist_pool_sr_res:>5.2f}x     {hist_macro_sr_res:>5.2f}x   {(hist_res_pr-hist_full_pr)/hist_full_pr*100:+.1f}%")
+    print(f"{'Full Held-Out Cohort':<26} {len(event_records):<3} {pooled_full_prev*100:>5.2f}%    {pooled_full_pr:<8.5f} {macro_full_pr:<8.5f} {pooled_sr_full:>5.2f}x   {macro_sr_full:>5.2f}x    {pooled_res_prev*100:>5.2f}%   {pooled_res_pr:<10.5f} {macro_res_pr:<9.5f} {pooled_sr_res:>5.2f}x     {macro_sr_res:>5.2f}x   {(macro_res_pr-macro_full_pr)/macro_full_pr*100:+.1f}%")
 
-    # --- TABLE 4: REAL-EO MULTI-MODAL BENCHMARK BASELINES (4A), SINGLE-FACTOR CONTROLS (4B), LOCO ABLATION (4C) ---
+    # --- TABLE 4: REAL-EO MULTI-MODAL BENCHMARK BASELINES (4A), SINGLE-FACTOR & OTSU CONTROLS (4B), LOCO ABLATION (4C) ---
     print(f"\n--- TABLE 4A: REAL-EO MULTI-MODAL BASELINES (LOCAL UTM 10m GRIDS, {tot_all_px:,} PX) ---")
-    print("  Source: Planetary Computer Sentinel-1 RTC + Sentinel-2 L2A + GLO-30 DEM + JRC GSW + Live ERA5 climatology")
-    print(f"{'Method / Configuration':<44} {'MacroPR':<9} {'PoolPR':<9} {'SR_pool':<9} {'SR_macro':<9} {'FP Pixels':<11} {'Area Bias':<10} {'Notes'}")
-    print("-" * 136)
+    print("  Source: Planetary Computer Sentinel-1 RTC + Sentinel-2 L2A + GLO-30 DEM + JRC GSW + Live ERA5 hourly climatology")
+    print(f"{'Method / Configuration':<44} {'MacroAP':<9} {'PoolAP':<9} {'SR_pool':<9} {'MeanEvSR':<9} {'FP Pixels':<11} {'Area Bias':<10} {'Notes'}")
+    print("-" * 138)
     panel_a_json_path = ROOT / "results" / "flood_v1.0" / "panel_a_baselines.json"
     panel_a_summary = []
     if panel_a_json_path.exists():
         with open(panel_a_json_path, "r", encoding="utf-8") as f:
             for m_row in json.load(f).get("methods", []):
+                ev_sr = m_row.get("mean_event_skill_ratio", m_row.get("sr_macro", 0.0))
                 print(
                     f"{m_row['name']:<44} {m_row['macro_pr_auc']:<9.5f} {m_row['pooled_pr_auc']:<9.5f} "
-                    f"{m_row['sr_pool']:>5.2f}x   {m_row['sr_macro']:>5.2f}x   {m_row['fp_pixels']:<11,} {m_row['area_bias']:>5.2f}x     {m_row['note']}"
+                    f"{m_row['sr_pool']:>5.2f}x   {ev_sr:>5.2f}x    {m_row['fp_pixels']:<11,} {m_row['area_bias']:>5.2f}x     {m_row['note']}"
                 )
                 panel_a_summary.append(m_row)
 
-    print(f"\n--- TABLE 4B: MATCHED-COVERAGE SINGLE-FACTOR CONTROLS ({tot_all_px:,} -> {tot_res_all:,} PX) ---")
-    unres_cand_fp = sum(int(np.sum((loaded_rasters[a]["pred"] >= 0.20) & (loaded_rasters[a]["ref"] == 0))) for a, _, _ in HELD_OUT_ACTIVATIONS)
-    unres_cand_tp = sum(int(np.sum((loaded_rasters[a]["pred"] >= 0.20) & (loaded_rasters[a]["ref"] == 1))) for a, _, _ in HELD_OUT_ACTIVATIONS)
+    print(f"\n--- TABLE 4B: MATCHED-COVERAGE SINGLE-FACTOR & OTSU CONTROLS ({tot_all_px:,} -> {tot_res_all:,} PX) ---")
+    unres_cand_fp = sum(int(np.sum((loaded_rasters[a]["pred"] >= det_th) & (loaded_rasters[a]["ref"] == 0))) for a, _, _ in HELD_OUT_ACTIVATIONS)
+    unres_cand_tp = sum(int(np.sum((loaded_rasters[a]["pred"] >= det_th) & (loaded_rasters[a]["ref"] == 1))) for a, _, _ in HELD_OUT_ACTIVATIONS)
     unres_area_bias = (unres_cand_tp + unres_cand_fp) / tot_ref_pos
-    print(f"  Unconstrained Frozen Benchmark Reference (O >= 0.00): MacroPR={macro_full_pr:.5f}, PoolPR={pooled_full_pr:.5f}, SR_pool={pooled_sr_full:.2f}x, SR_macro={macro_sr_full:.2f}x, FP={unres_cand_fp:,}, Bias={unres_area_bias:.2f}x")
-    print(f"{'Method / Configuration':<36} {'PR-AUC':<9} {'PoolPR':<9} {'SR_pool':<9} {'SR_macro':<9} {'FP Pixels':<11} {'Area Bias':<10} {'Notes'}")
-    print("-" * 136)
+    print(f"  Unconstrained Frozen Benchmark Reference (O >= 0.00): MacroAP={macro_full_pr:.5f}, PoolAP={pooled_full_pr:.5f}, SR_pool={pooled_sr_full:.2f}x, MeanEvSR={macro_sr_full:.2f}x, FP={unres_cand_fp:,}, Bias={unres_area_bias:.2f}x")
+    print(f"{'Method / Configuration':<36} {'MacroAP':<9} {'PoolAP':<9} {'SR_pool':<9} {'MeanEvSR':<9} {'Prec':<8} {'Rec':<8} {'FP Pixels':<11} {'Area Bias':<10} {'Notes'}")
+    print("-" * 150)
 
     from scripts.run_loco_ablation import load_all_events, evaluate_configuration
     loco_events = load_all_events()
     panel_b_specs = [
-        ("Candidate + Random Retention", None, True, "Uniform per-event matched random control"),
-        ("Candidate + Geometric Relief Mask", lambda ev: ev["geom"], False, "SAR layover / shadow mask only (G_geom)"),
-        ("Candidate + Slope-Only Filter", lambda ev: ev["slope"], False, "DEM slope gate only (T_terrain)"),
-        ("Candidate + Permanent Water Mask", lambda ev: ev["water"], False, "Intertidal / permanent water only (W_water)"),
-        ("Candidate + Scale Degradation Mask", lambda ev: ev["scale"], False, "Sub-pixel scale filter only (S_scale)"),
-        ("Candidate + Validity Mask Only", lambda ev: ev["valid"], False, "Telemetry & cloud validity only (D_validity)"),
-        ("Candidate + Confidence Ranking", lambda ev: ev["pred"], False, "Candidate score quantile thresholding"),
-        ("Full Observability Engine", lambda ev: ev["obs_full"], False, "Complete five-factor physical gates (O >= 0.50)"),
+        ("Candidate + Random Retention", None, True, "pred", False, "Uniform per-event matched random control"),
+        ("Candidate + Geometric Relief Mask", lambda ev: ev["geom"], False, "pred", False, "SAR layover / shadow mask only (G_geom)"),
+        ("Candidate + Slope-Only Filter", lambda ev: ev["slope"], False, "pred", False, "DEM slope gate only (T_terrain)"),
+        ("Candidate + Permanent Water Mask", lambda ev: ev["water"], False, "pred", False, "Intertidal / permanent water only (W_water)"),
+        ("Candidate + Scale Degradation Mask", lambda ev: ev["scale"], False, "pred", False, "Sub-pixel scale filter only (S_scale)"),
+        ("Candidate + Validity Mask Only", lambda ev: ev["valid"], False, "pred", False, "Telemetry & cloud validity only (D_validity)"),
+        ("Candidate + Confidence Ranking", lambda ev: ev["pred"], False, "pred", False, "Candidate score quantile thresholding"),
+        ("Otsu Score Top-k Retention", lambda ev: ev["otsu_score"], False, "otsu_score", True, "Matched pixel count ranked by S1 Otsu score"),
+        ("Otsu + Observability Mask (O>=0.50)", None, False, "otsu_score", True, "S1 Otsu evaluated on exact O >= 0.50 mask"),
+        ("Full Observability Engine", lambda ev: ev["obs_full"], False, "pred", False, "Complete five-factor physical gates (O >= 0.50)"),
     ]
     panel_b_summary = []
-    for name, fn, is_rand, note in panel_b_specs:
-        res_b = evaluate_configuration(loco_events, fn, is_random=is_rand, seed=42)
-        print(f"{name:<36} {res_b['macro_pr_auc']:<9.5f} {res_b['pooled_pr_auc']:<9.5f} {res_b['pooled_skill_ratio']:>5.2f}x   {res_b['macro_skill_ratio']:>5.2f}x   {res_b['false_positive_pixels']:<11} {res_b['area_bias']:>5.2f}x     {note}")
+    for name, fn, is_rand, sc_key, use_otsu_bin, note in panel_b_specs:
+        res_b = evaluate_configuration(
+            loco_events, fn, is_random=is_rand, seed=seed, score_key=sc_key, det_th=det_th, obs_th=obs_th, use_otsu_binary=use_otsu_bin
+        )
+        print(
+            f"{name:<36} {res_b['macro_pr_auc']:<9.5f} {res_b['pooled_pr_auc']:<9.5f} {res_b['pooled_skill_ratio']:>5.2f}x   "
+            f"{res_b['macro_skill_ratio']:>5.2f}x    {res_b['precision']*100:>5.2f}%  {res_b['recall']*100:>5.2f}%  "
+            f"{res_b['false_positive_pixels']:<11,} {res_b['area_bias']:>5.2f}x     {note}"
+        )
         panel_b_summary.append({
             "name": name,
             "macro_pr_auc": round(res_b["macro_pr_auc"], 5),
@@ -459,14 +545,19 @@ def main():
             "pooled_prevalence": round(res_b["pooled_prevalence"], 5),
             "sr_pool": round(res_b["pooled_skill_ratio"], 2),
             "sr_macro": round(res_b["macro_skill_ratio"], 2),
+            "mean_event_skill_ratio": round(res_b["macro_skill_ratio"], 2),
+            "precision": round(res_b["precision"], 4),
+            "recall": round(res_b["recall"], 4),
             "fp_pixels": res_b["false_positive_pixels"],
+            "tp_pixels": res_b["true_positive_pixels"],
+            "fn_pixels": res_b["false_negative_pixels"],
             "area_bias": round(res_b["area_bias"], 2),
             "note": note,
         })
 
     print("\nPanel C: Leave-One-Observability-Component-Out Dynamic Ablation:")
-    print(f"{'Ablated Configuration':<38} {'MacroPR':<9} {'PoolPR':<9} {'SR_pool':<9} {'SR_macro':<9} {'FP Pixels':<11} {'FP Inflation vs Full Engine'}")
-    print("-" * 136)
+    print(f"{'Ablated Configuration':<38} {'MacroAP':<9} {'PoolAP':<9} {'SR_pool':<9} {'MeanEvSR':<9} {'FP Pixels':<11} {'FP Inflation vs Full Engine'}")
+    print("-" * 138)
 
     ablation_json_path = ROOT / "results" / "flood_v1.0" / "ablation_results.json"
     panel_c_summary = []
@@ -492,10 +583,15 @@ def main():
 
     # Save Authoritative JSON Summary
     summary = {
-        "protocol_version": "v2.3.0-publication",
+        "protocol_version": raw_cfg["version"],
+        "operative_config_sha256": cfg_sha256,
+        "pr_auc_estimator": "sklearn.metrics.average_precision_score",
+        "bootstrap_replicates": n_boot,
         "held_out_cohort_size": len(event_records),
         "total_held_out_pixels": tot_all_px,
+        "temporal_matching_sensitivity": temporal_cohorts,
         "table_2a_events": event_records,
+        "dev_cohort_events": dev_records,
         "macro_metrics": {
             "full_domain_macro_pr_auc": macro_full_pr,
             "full_domain_macro_prev": macro_full_prev,

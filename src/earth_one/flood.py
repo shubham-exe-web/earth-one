@@ -92,6 +92,31 @@ class FloodDetectionResult:
     provenance: dict[str, Any]
 
 
+DEFAULT_OPERATIVE_CONFIG_PATH = (
+    Path(__file__).resolve().parent.parent.parent
+    / "configs"
+    / "flood"
+    / "v2.3_operative_utm10m"
+    / "operative_config.json"
+)
+
+
+def load_operative_flood_config(
+    config_path: str | Path | None = None,
+) -> tuple[FloodEvidenceConfig, dict[str, Any], str]:
+    """Load the operative Flood configuration JSON, returning (FloodEvidenceConfig, raw_dict, sha256)."""
+    path = Path(config_path) if config_path is not None else DEFAULT_OPERATIVE_CONFIG_PATH
+    if not path.exists():
+        raise FileNotFoundError(f"Operative flood config not found: {path}")
+    raw_bytes = path.read_bytes()
+    cfg_sha256 = hashlib.sha256(raw_bytes).hexdigest()
+    raw = json.loads(raw_bytes.decode("utf-8"))
+    ef = raw.get("evidence_fusion", {})
+    valid_fields = set(FloodEvidenceConfig.__dataclass_fields__.keys())
+    kwargs = {k: v for k, v in ef.items() if k in valid_fields}
+    return FloodEvidenceConfig(**kwargs), raw, cfg_sha256
+
+
 def compute_sar_water_evidence(
     vv_before: np.ndarray,
     vv_event: np.ndarray,

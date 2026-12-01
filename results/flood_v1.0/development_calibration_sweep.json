@@ -1,70 +1,75 @@
 {
-  "protocol_version": "v2.3.0-publication",
+  "protocol_version": "v2.3.1-publication",
+  "operative_config_sha256": "0135143bfc61a16a7729795a57e83aa051e3b7cae7b15256805214a841bcdebd",
   "description": "Exhaustive 2D parameter sweep on real-EO 1536x1536 development cohort for detection and observability threshold calibration",
   "cohort": [
     "EMSR439",
     "EMSR629",
     "EMSR548"
   ],
+  "operative_frozen_thresholds": {
+    "detection_threshold": 0.2,
+    "observability_threshold": 0.5
+  },
   "empirical_max_macro_f1_point": {
-    "detection_threshold": 0.3,
+    "detection_threshold": 0.25,
     "observability_threshold": 0.7,
-    "macro_f1": 0.3055,
-    "pooled_f1": 0.8009,
-    "total_false_positive_pixels": 178248,
-    "fp_reduction_vs_raw_percent": 59.36,
-    "fp_reduction_vs_o020_percent": 59.34,
-    "bss_below_threshold": 0.1109,
-    "bss_above_threshold": 0.5336,
+    "macro_f1": 0.277,
+    "pooled_f1": 0.7546,
+    "total_false_positive_pixels": 244057,
+    "fp_reduction_vs_raw_percent": 37.91,
+    "fp_reduction_vs_o020_percent": 37.87,
+    "bss_below_threshold": 0.0814,
+    "bss_above_threshold": 0.465,
     "event_metrics": {
       "EMSR439": {
         "precision": 0.0,
         "recall": 0.0,
         "f1": 0.0,
-        "fp": 36
+        "fp": 52
       },
       "EMSR629": {
-        "precision": 0.8362,
-        "recall": 0.7863,
-        "f1": 0.8105,
-        "fp": 159407
+        "precision": 0.7757,
+        "recall": 0.7523,
+        "f1": 0.7639,
+        "fp": 225054
       },
       "EMSR548": {
-        "precision": 0.0655,
-        "recall": 0.2777,
-        "f1": 0.1061,
-        "fp": 18805
+        "precision": 0.0417,
+        "recall": 0.1737,
+        "f1": 0.0673,
+        "fp": 18951
       }
     }
   },
   "operating_knee_point": {
     "detection_threshold": 0.2,
     "observability_threshold": 0.5,
-    "macro_f1": 0.2853,
-    "pooled_f1": 0.7769,
-    "total_false_positive_pixels": 415930,
-    "fp_reduction_vs_raw_percent": 5.18,
-    "fp_reduction_vs_o020_percent": 5.12,
-    "bss_below_threshold": 0.0698,
-    "bss_above_threshold": 0.5365,
+    "macro_f1": 0.2705,
+    "pooled_f1": 0.745,
+    "total_false_positive_pixels": 374094,
+    "fp_reduction_vs_raw_percent": 4.82,
+    "fp_reduction_vs_o020_percent": 4.77,
+    "bss_below_threshold": 0.0415,
+    "bss_above_threshold": 0.4694,
     "event_metrics": {
       "EMSR439": {
-        "precision": 0.011,
-        "recall": 0.0016,
-        "f1": 0.0028,
-        "fp": 359
+        "precision": 0.0,
+        "recall": 0.0,
+        "f1": 0.0,
+        "fp": 213
       },
       "EMSR629": {
-        "precision": 0.7218,
-        "recall": 0.8909,
-        "f1": 0.7975,
-        "fp": 358801
+        "precision": 0.7152,
+        "recall": 0.8092,
+        "f1": 0.7593,
+        "fp": 336875
       },
       "EMSR548": {
-        "precision": 0.0302,
-        "recall": 0.3493,
-        "f1": 0.0556,
-        "fp": 56770
+        "precision": 0.0296,
+        "recall": 0.2228,
+        "f1": 0.0522,
+        "fp": 37006
       }
     }
   },
@@ -72,1470 +77,1408 @@
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.0,
-      "macro_f1": 0.26,
-      "pooled_f1": 0.6885,
-      "total_false_positive_pixels": 867782,
-      "fp_reduction_vs_raw_percent": -97.84,
-      "fp_reduction_vs_o020_percent": -97.95,
+      "macro_f1": 0.2556,
+      "pooled_f1": 0.6936,
+      "total_false_positive_pixels": 734566,
+      "fp_reduction_vs_raw_percent": -86.88,
+      "fp_reduction_vs_o020_percent": -86.99,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0112,
-          "recall": 0.0462,
-          "f1": 0.018,
-          "fp": 11039
+          "precision": 0.0048,
+          "recall": 0.0133,
+          "f1": 0.0071,
+          "fp": 7467
         },
         "EMSR629": {
-          "precision": 0.5951,
-          "recall": 0.9591,
-          "f1": 0.7344,
-          "fp": 687465
+          "precision": 0.6102,
+          "recall": 0.9036,
+          "f1": 0.7285,
+          "fp": 607998
         },
         "EMSR548": {
-          "precision": 0.0143,
-          "recall": 0.4316,
-          "f1": 0.0277,
-          "fp": 169278
+          "precision": 0.0163,
+          "recall": 0.3472,
+          "f1": 0.0312,
+          "fp": 119101
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2601,
-      "pooled_f1": 0.6885,
-      "total_false_positive_pixels": 867756,
-      "fp_reduction_vs_raw_percent": -97.83,
-      "fp_reduction_vs_o020_percent": -97.95,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "macro_f1": 0.2556,
+      "pooled_f1": 0.6937,
+      "total_false_positive_pixels": 734543,
+      "fp_reduction_vs_raw_percent": -86.88,
+      "fp_reduction_vs_o020_percent": -86.99,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0112,
-          "recall": 0.0462,
-          "f1": 0.018,
-          "fp": 11039
+          "precision": 0.0048,
+          "recall": 0.0133,
+          "f1": 0.0071,
+          "fp": 7467
         },
         "EMSR629": {
-          "precision": 0.5951,
-          "recall": 0.9591,
-          "f1": 0.7345,
-          "fp": 687440
+          "precision": 0.6102,
+          "recall": 0.9036,
+          "f1": 0.7285,
+          "fp": 607976
         },
         "EMSR548": {
-          "precision": 0.0143,
-          "recall": 0.4331,
-          "f1": 0.0277,
-          "fp": 169277
+          "precision": 0.0163,
+          "recall": 0.3484,
+          "f1": 0.0312,
+          "fp": 119100
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2602,
-      "pooled_f1": 0.6886,
-      "total_false_positive_pixels": 867139,
-      "fp_reduction_vs_raw_percent": -97.69,
-      "fp_reduction_vs_o020_percent": -97.81,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "macro_f1": 0.2557,
+      "pooled_f1": 0.6938,
+      "total_false_positive_pixels": 733934,
+      "fp_reduction_vs_raw_percent": -86.72,
+      "fp_reduction_vs_o020_percent": -86.83,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0114,
-          "recall": 0.0462,
-          "f1": 0.0183,
-          "fp": 10851
+          "precision": 0.0049,
+          "recall": 0.0133,
+          "f1": 0.0072,
+          "fp": 7238
         },
         "EMSR629": {
-          "precision": 0.5952,
-          "recall": 0.9591,
-          "f1": 0.7346,
-          "fp": 687020
+          "precision": 0.6103,
+          "recall": 0.9036,
+          "f1": 0.7286,
+          "fp": 607603
         },
         "EMSR548": {
-          "precision": 0.0143,
-          "recall": 0.4354,
-          "f1": 0.0277,
-          "fp": 169268
+          "precision": 0.0163,
+          "recall": 0.3503,
+          "f1": 0.0312,
+          "fp": 119093
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.3,
-      "macro_f1": 0.2607,
-      "pooled_f1": 0.6897,
-      "total_false_positive_pixels": 862452,
-      "fp_reduction_vs_raw_percent": -96.62,
-      "fp_reduction_vs_o020_percent": -96.74,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.2551,
+      "pooled_f1": 0.6949,
+      "total_false_positive_pixels": 729745,
+      "fp_reduction_vs_raw_percent": -85.66,
+      "fp_reduction_vs_o020_percent": -85.77,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0129,
-          "recall": 0.0393,
-          "f1": 0.0194,
-          "fp": 7904
+          "precision": 0.004,
+          "recall": 0.0069,
+          "f1": 0.0051,
+          "fp": 4450
         },
         "EMSR629": {
-          "precision": 0.5957,
-          "recall": 0.9592,
-          "f1": 0.7349,
-          "fp": 685392
+          "precision": 0.6108,
+          "recall": 0.9037,
+          "f1": 0.7289,
+          "fp": 606274
         },
         "EMSR548": {
-          "precision": 0.0143,
-          "recall": 0.4396,
-          "f1": 0.0276,
-          "fp": 169156
+          "precision": 0.0163,
+          "recall": 0.3542,
+          "f1": 0.0312,
+          "fp": 119021
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.4,
-      "macro_f1": 0.265,
-      "pooled_f1": 0.6982,
-      "total_false_positive_pixels": 823250,
-      "fp_reduction_vs_raw_percent": -87.68,
-      "fp_reduction_vs_o020_percent": -87.79,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2572,
+      "pooled_f1": 0.7019,
+      "total_false_positive_pixels": 700595,
+      "fp_reduction_vs_raw_percent": -78.24,
+      "fp_reduction_vs_o020_percent": -78.35,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0206,
-          "recall": 0.0402,
-          "f1": 0.0272,
-          "fp": 4801
+          "precision": 0.0056,
+          "recall": 0.0068,
+          "f1": 0.0061,
+          "fp": 3021
         },
         "EMSR629": {
-          "precision": 0.6001,
-          "recall": 0.9596,
-          "f1": 0.7384,
-          "fp": 669561
+          "precision": 0.6154,
+          "recall": 0.9047,
+          "f1": 0.7325,
+          "fp": 592125
         },
         "EMSR548": {
-          "precision": 0.0152,
-          "recall": 0.4407,
-          "f1": 0.0294,
-          "fp": 148888
+          "precision": 0.0174,
+          "recall": 0.357,
+          "f1": 0.0331,
+          "fp": 105449
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.5,
-      "macro_f1": 0.266,
-      "pooled_f1": 0.7024,
-      "total_false_positive_pixels": 804698,
-      "fp_reduction_vs_raw_percent": -83.45,
-      "fp_reduction_vs_o020_percent": -83.56,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
+      "macro_f1": 0.2582,
+      "pooled_f1": 0.7053,
+      "total_false_positive_pixels": 687111,
+      "fp_reduction_vs_raw_percent": -74.81,
+      "fp_reduction_vs_o020_percent": -74.91,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0207,
-          "recall": 0.0402,
-          "f1": 0.0273,
-          "fp": 4789
+          "precision": 0.0056,
+          "recall": 0.0068,
+          "f1": 0.0061,
+          "fp": 3003
         },
         "EMSR629": {
-          "precision": 0.6024,
-          "recall": 0.9597,
-          "f1": 0.7402,
-          "fp": 661943
+          "precision": 0.6177,
+          "recall": 0.9051,
+          "f1": 0.7342,
+          "fp": 585543
         },
         "EMSR548": {
-          "precision": 0.0159,
-          "recall": 0.4397,
-          "f1": 0.0306,
-          "fp": 137966
+          "precision": 0.0179,
+          "recall": 0.3552,
+          "f1": 0.0341,
+          "fp": 98565
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.6,
-      "macro_f1": 0.2683,
-      "pooled_f1": 0.7099,
-      "total_false_positive_pixels": 771570,
-      "fp_reduction_vs_raw_percent": -75.9,
-      "fp_reduction_vs_o020_percent": -76.01,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2603,
+      "pooled_f1": 0.7115,
+      "total_false_positive_pixels": 662229,
+      "fp_reduction_vs_raw_percent": -68.48,
+      "fp_reduction_vs_o020_percent": -68.58,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0209,
-          "recall": 0.0402,
-          "f1": 0.0275,
-          "fp": 4731
+          "precision": 0.0058,
+          "recall": 0.0068,
+          "f1": 0.0062,
+          "fp": 2925
         },
         "EMSR629": {
-          "precision": 0.6065,
-          "recall": 0.96,
-          "f1": 0.7433,
-          "fp": 648365
+          "precision": 0.6218,
+          "recall": 0.9058,
+          "f1": 0.7374,
+          "fp": 573432
         },
         "EMSR548": {
-          "precision": 0.0177,
-          "recall": 0.4388,
-          "f1": 0.034,
-          "fp": 118474
+          "precision": 0.0196,
+          "recall": 0.3529,
+          "f1": 0.0371,
+          "fp": 85872
         }
       }
     },
     {
       "detection_threshold": 0.1,
       "observability_threshold": 0.7,
-      "macro_f1": 0.2708,
-      "pooled_f1": 0.7166,
-      "total_false_positive_pixels": 741323,
-      "fp_reduction_vs_raw_percent": -69.01,
-      "fp_reduction_vs_o020_percent": -69.11,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2626,
+      "pooled_f1": 0.7174,
+      "total_false_positive_pixels": 638296,
+      "fp_reduction_vs_raw_percent": -62.39,
+      "fp_reduction_vs_o020_percent": -62.49,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0217,
-          "recall": 0.0402,
-          "f1": 0.0281,
-          "fp": 4563
+          "precision": 0.0062,
+          "recall": 0.0068,
+          "f1": 0.0065,
+          "fp": 2737
         },
         "EMSR629": {
-          "precision": 0.6116,
-          "recall": 0.9603,
-          "f1": 0.7473,
-          "fp": 630992
-        },
-        "EMSR548": {
-          "precision": 0.0194,
-          "recall": 0.4396,
-          "f1": 0.0371,
-          "fp": 105768
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.15,
-      "observability_threshold": 0.0,
-      "macro_f1": 0.2735,
-      "pooled_f1": 0.7373,
-      "total_false_positive_pixels": 618818,
-      "fp_reduction_vs_raw_percent": -41.08,
-      "fp_reduction_vs_o020_percent": -41.16,
-      "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.012,
-          "recall": 0.0126,
-          "f1": 0.0123,
-          "fp": 2797
-        },
-        "EMSR629": {
-          "precision": 0.6574,
-          "recall": 0.9294,
-          "f1": 0.7701,
-          "fp": 510155
-        },
-        "EMSR548": {
-          "precision": 0.02,
-          "recall": 0.3797,
-          "f1": 0.038,
-          "fp": 105866
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.15,
-      "observability_threshold": 0.1,
-      "macro_f1": 0.2735,
-      "pooled_f1": 0.7373,
-      "total_false_positive_pixels": 618808,
-      "fp_reduction_vs_raw_percent": -41.07,
-      "fp_reduction_vs_o020_percent": -41.16,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.012,
-          "recall": 0.0126,
-          "f1": 0.0123,
-          "fp": 2797
-        },
-        "EMSR629": {
-          "precision": 0.6574,
-          "recall": 0.9294,
-          "f1": 0.7701,
-          "fp": 510145
-        },
-        "EMSR548": {
-          "precision": 0.02,
-          "recall": 0.3811,
-          "f1": 0.038,
-          "fp": 105866
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.15,
-      "observability_threshold": 0.2,
-      "macro_f1": 0.2736,
-      "pooled_f1": 0.7374,
-      "total_false_positive_pixels": 618410,
-      "fp_reduction_vs_raw_percent": -40.98,
-      "fp_reduction_vs_o020_percent": -41.07,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.0126,
-          "recall": 0.0126,
-          "f1": 0.0126,
-          "fp": 2670
-        },
-        "EMSR629": {
-          "precision": 0.6575,
-          "recall": 0.9295,
-          "f1": 0.7702,
-          "fp": 509879
-        },
-        "EMSR548": {
-          "precision": 0.02,
-          "recall": 0.3831,
-          "f1": 0.038,
-          "fp": 105861
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.15,
-      "observability_threshold": 0.3,
-      "macro_f1": 0.273,
-      "pooled_f1": 0.7381,
-      "total_false_positive_pixels": 615817,
-      "fp_reduction_vs_raw_percent": -40.39,
-      "fp_reduction_vs_o020_percent": -40.48,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.0161,
-          "recall": 0.0076,
-          "f1": 0.0104,
-          "fp": 1219
-        },
-        "EMSR629": {
-          "precision": 0.6579,
-          "recall": 0.9296,
-          "f1": 0.7705,
-          "fp": 508759
-        },
-        "EMSR548": {
-          "precision": 0.02,
-          "recall": 0.3872,
-          "f1": 0.038,
-          "fp": 105839
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.15,
-      "observability_threshold": 0.4,
-      "macro_f1": 0.2749,
-      "pooled_f1": 0.744,
-      "total_false_positive_pixels": 593066,
-      "fp_reduction_vs_raw_percent": -35.21,
-      "fp_reduction_vs_o020_percent": -35.29,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.0176,
-          "recall": 0.008,
-          "f1": 0.011,
-          "fp": 1119
-        },
-        "EMSR629": {
-          "precision": 0.6619,
-          "recall": 0.9302,
-          "f1": 0.7734,
-          "fp": 497671
+          "precision": 0.627,
+          "recall": 0.9067,
+          "f1": 0.7414,
+          "fp": 558075
         },
         "EMSR548": {
           "precision": 0.0212,
-          "recall": 0.3913,
-          "f1": 0.0402,
-          "fp": 94276
+          "recall": 0.3537,
+          "f1": 0.04,
+          "fp": 77484
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.15,
+      "observability_threshold": 0.0,
+      "macro_f1": 0.2626,
+      "pooled_f1": 0.7206,
+      "total_false_positive_pixels": 544063,
+      "fp_reduction_vs_raw_percent": -38.42,
+      "fp_reduction_vs_o020_percent": -38.5,
+      "bss_below_threshold": 0.0,
+      "bss_above_threshold": 0.4824,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0051,
+          "recall": 0.0037,
+          "f1": 0.0043,
+          "fp": 1963
+        },
+        "EMSR629": {
+          "precision": 0.657,
+          "recall": 0.8572,
+          "f1": 0.7439,
+          "fp": 471483
+        },
+        "EMSR548": {
+          "precision": 0.0214,
+          "recall": 0.2716,
+          "f1": 0.0397,
+          "fp": 70617
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.15,
+      "observability_threshold": 0.1,
+      "macro_f1": 0.2626,
+      "pooled_f1": 0.7207,
+      "total_false_positive_pixels": 544049,
+      "fp_reduction_vs_raw_percent": -38.41,
+      "fp_reduction_vs_o020_percent": -38.5,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0051,
+          "recall": 0.0037,
+          "f1": 0.0043,
+          "fp": 1963
+        },
+        "EMSR629": {
+          "precision": 0.657,
+          "recall": 0.8573,
+          "f1": 0.7439,
+          "fp": 471470
+        },
+        "EMSR548": {
+          "precision": 0.0214,
+          "recall": 0.2726,
+          "f1": 0.0397,
+          "fp": 70616
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.15,
+      "observability_threshold": 0.2,
+      "macro_f1": 0.2627,
+      "pooled_f1": 0.7208,
+      "total_false_positive_pixels": 543688,
+      "fp_reduction_vs_raw_percent": -38.32,
+      "fp_reduction_vs_o020_percent": -38.4,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0054,
+          "recall": 0.0037,
+          "f1": 0.0044,
+          "fp": 1836
+        },
+        "EMSR629": {
+          "precision": 0.6571,
+          "recall": 0.8573,
+          "f1": 0.744,
+          "fp": 471239
+        },
+        "EMSR548": {
+          "precision": 0.0214,
+          "recall": 0.274,
+          "f1": 0.0397,
+          "fp": 70613
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.15,
+      "observability_threshold": 0.3,
+      "macro_f1": 0.2613,
+      "pooled_f1": 0.7214,
+      "total_false_positive_pixels": 541541,
+      "fp_reduction_vs_raw_percent": -37.78,
+      "fp_reduction_vs_o020_percent": -37.86,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 647
+        },
+        "EMSR629": {
+          "precision": 0.6575,
+          "recall": 0.8575,
+          "f1": 0.7443,
+          "fp": 470299
+        },
+        "EMSR548": {
+          "precision": 0.0214,
+          "recall": 0.2771,
+          "f1": 0.0397,
+          "fp": 70595
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.15,
+      "observability_threshold": 0.4,
+      "macro_f1": 0.2632,
+      "pooled_f1": 0.7266,
+      "total_false_positive_pixels": 523379,
+      "fp_reduction_vs_raw_percent": -33.16,
+      "fp_reduction_vs_o020_percent": -33.23,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 631
+        },
+        "EMSR629": {
+          "precision": 0.6618,
+          "recall": 0.8585,
+          "f1": 0.7474,
+          "fp": 459448
+        },
+        "EMSR548": {
+          "precision": 0.0227,
+          "recall": 0.282,
+          "f1": 0.0421,
+          "fp": 63300
         }
       }
     },
     {
       "detection_threshold": 0.15,
       "observability_threshold": 0.5,
-      "macro_f1": 0.2758,
-      "pooled_f1": 0.747,
-      "total_false_positive_pixels": 581900,
-      "fp_reduction_vs_raw_percent": -32.66,
-      "fp_reduction_vs_o020_percent": -32.74,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
+      "macro_f1": 0.2639,
+      "pooled_f1": 0.7291,
+      "total_false_positive_pixels": 514799,
+      "fp_reduction_vs_raw_percent": -30.97,
+      "fp_reduction_vs_o020_percent": -31.05,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0177,
-          "recall": 0.008,
-          "f1": 0.011,
-          "fp": 1111
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 620
         },
         "EMSR629": {
           "precision": 0.664,
-          "recall": 0.9304,
-          "f1": 0.7749,
-          "fp": 492149
+          "recall": 0.859,
+          "f1": 0.749,
+          "fp": 454212
         },
         "EMSR548": {
-          "precision": 0.0219,
-          "recall": 0.3913,
-          "f1": 0.0414,
-          "fp": 88640
+          "precision": 0.0232,
+          "recall": 0.2809,
+          "f1": 0.0428,
+          "fp": 59967
         }
       }
     },
     {
       "detection_threshold": 0.15,
       "observability_threshold": 0.6,
-      "macro_f1": 0.2781,
-      "pooled_f1": 0.7528,
-      "total_false_positive_pixels": 560223,
-      "fp_reduction_vs_raw_percent": -27.72,
-      "fp_reduction_vs_o020_percent": -27.79,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2661,
+      "pooled_f1": 0.7339,
+      "total_false_positive_pixels": 498283,
+      "fp_reduction_vs_raw_percent": -26.77,
+      "fp_reduction_vs_o020_percent": -26.85,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0182,
-          "recall": 0.008,
-          "f1": 0.0111,
-          "fp": 1076
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 584
         },
         "EMSR629": {
-          "precision": 0.6678,
-          "recall": 0.931,
-          "f1": 0.7777,
-          "fp": 482115
+          "precision": 0.6681,
+          "recall": 0.8599,
+          "f1": 0.752,
+          "fp": 444594
         },
         "EMSR548": {
-          "precision": 0.0241,
-          "recall": 0.3915,
-          "f1": 0.0455,
-          "fp": 77032
+          "precision": 0.0252,
+          "recall": 0.2818,
+          "f1": 0.0462,
+          "fp": 53105
         }
       }
     },
     {
       "detection_threshold": 0.15,
       "observability_threshold": 0.7,
-      "macro_f1": 0.2806,
-      "pooled_f1": 0.7584,
-      "total_false_positive_pixels": 539201,
-      "fp_reduction_vs_raw_percent": -22.93,
-      "fp_reduction_vs_o020_percent": -23.0,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2683,
+      "pooled_f1": 0.7387,
+      "total_false_positive_pixels": 481441,
+      "fp_reduction_vs_raw_percent": -22.49,
+      "fp_reduction_vs_o020_percent": -22.56,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0203,
-          "recall": 0.008,
-          "f1": 0.0114,
-          "fp": 963
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 474
         },
         "EMSR629": {
-          "precision": 0.6727,
-          "recall": 0.9316,
-          "f1": 0.7812,
-          "fp": 469011
+          "precision": 0.6732,
+          "recall": 0.861,
+          "f1": 0.7556,
+          "fp": 432529
         },
         "EMSR548": {
-          "precision": 0.0262,
-          "recall": 0.3928,
-          "f1": 0.0492,
-          "fp": 69227
+          "precision": 0.027,
+          "recall": 0.2832,
+          "f1": 0.0493,
+          "fp": 48438
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.0,
-      "macro_f1": 0.2792,
-      "pooled_f1": 0.7584,
-      "total_false_positive_pixels": 505341,
-      "fp_reduction_vs_raw_percent": -15.21,
-      "fp_reduction_vs_o020_percent": -15.28,
+      "macro_f1": 0.2663,
+      "pooled_f1": 0.7322,
+      "total_false_positive_pixels": 450852,
+      "fp_reduction_vs_raw_percent": -14.7,
+      "fp_reduction_vs_o020_percent": -14.77,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0084,
-          "recall": 0.0052,
-          "f1": 0.0064,
-          "fp": 1660
+          "precision": 0.0043,
+          "recall": 0.0018,
+          "f1": 0.0026,
+          "fp": 1158
         },
         "EMSR629": {
-          "precision": 0.6928,
-          "recall": 0.9069,
-          "f1": 0.7855,
-          "fp": 423633
+          "precision": 0.6869,
+          "recall": 0.8281,
+          "f1": 0.7509,
+          "fp": 397641
         },
         "EMSR548": {
-          "precision": 0.0244,
-          "recall": 0.3525,
-          "f1": 0.0457,
-          "fp": 80048
+          "precision": 0.0251,
+          "recall": 0.2356,
+          "f1": 0.0454,
+          "fp": 52053
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2792,
-      "pooled_f1": 0.7584,
-      "total_false_positive_pixels": 505335,
-      "fp_reduction_vs_raw_percent": -15.21,
-      "fp_reduction_vs_o020_percent": -15.27,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "macro_f1": 0.2663,
+      "pooled_f1": 0.7322,
+      "total_false_positive_pixels": 450845,
+      "fp_reduction_vs_raw_percent": -14.7,
+      "fp_reduction_vs_o020_percent": -14.77,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0084,
-          "recall": 0.0052,
-          "f1": 0.0064,
-          "fp": 1660
+          "precision": 0.0043,
+          "recall": 0.0018,
+          "f1": 0.0026,
+          "fp": 1158
         },
         "EMSR629": {
-          "precision": 0.6928,
-          "recall": 0.9069,
-          "f1": 0.7855,
-          "fp": 423627
+          "precision": 0.6869,
+          "recall": 0.8281,
+          "f1": 0.7509,
+          "fp": 397635
         },
         "EMSR548": {
-          "precision": 0.0244,
-          "recall": 0.3537,
-          "f1": 0.0457,
-          "fp": 80048
+          "precision": 0.0251,
+          "recall": 0.2364,
+          "f1": 0.0454,
+          "fp": 52052
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2793,
-      "pooled_f1": 0.7586,
-      "total_false_positive_pixels": 505027,
-      "fp_reduction_vs_raw_percent": -15.14,
-      "fp_reduction_vs_o020_percent": -15.2,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "macro_f1": 0.2663,
+      "pooled_f1": 0.7323,
+      "total_false_positive_pixels": 450562,
+      "fp_reduction_vs_raw_percent": -14.63,
+      "fp_reduction_vs_o020_percent": -14.7,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0089,
-          "recall": 0.0052,
-          "f1": 0.0065,
-          "fp": 1559
+          "precision": 0.0047,
+          "recall": 0.0018,
+          "f1": 0.0026,
+          "fp": 1063
         },
         "EMSR629": {
-          "precision": 0.6929,
-          "recall": 0.9069,
-          "f1": 0.7856,
-          "fp": 423423
+          "precision": 0.687,
+          "recall": 0.8282,
+          "f1": 0.751,
+          "fp": 397450
         },
         "EMSR548": {
-          "precision": 0.0244,
-          "recall": 0.3556,
-          "f1": 0.0457,
-          "fp": 80045
+          "precision": 0.0251,
+          "recall": 0.2377,
+          "f1": 0.0454,
+          "fp": 52049
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.3,
-      "macro_f1": 0.2782,
-      "pooled_f1": 0.7591,
-      "total_false_positive_pixels": 503162,
-      "fp_reduction_vs_raw_percent": -14.71,
-      "fp_reduction_vs_o020_percent": -14.78,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.2656,
+      "pooled_f1": 0.7329,
+      "total_false_positive_pixels": 449057,
+      "fp_reduction_vs_raw_percent": -14.25,
+      "fp_reduction_vs_o020_percent": -14.31,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0086,
-          "recall": 0.0019,
-          "f1": 0.0031,
-          "fp": 578
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 315
         },
         "EMSR629": {
-          "precision": 0.6932,
-          "recall": 0.907,
-          "f1": 0.7859,
-          "fp": 422550
+          "precision": 0.6873,
+          "recall": 0.8283,
+          "f1": 0.7513,
+          "fp": 396703
         },
         "EMSR548": {
-          "precision": 0.0244,
-          "recall": 0.3595,
-          "f1": 0.0457,
-          "fp": 80034
+          "precision": 0.0251,
+          "recall": 0.2405,
+          "f1": 0.0455,
+          "fp": 52039
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.4,
-      "macro_f1": 0.28,
-      "pooled_f1": 0.764,
-      "total_false_positive_pixels": 486097,
-      "fp_reduction_vs_raw_percent": -10.82,
-      "fp_reduction_vs_o020_percent": -10.89,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2675,
+      "pooled_f1": 0.7373,
+      "total_false_positive_pixels": 434787,
+      "fp_reduction_vs_raw_percent": -10.62,
+      "fp_reduction_vs_o020_percent": -10.68,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0087,
-          "recall": 0.002,
-          "f1": 0.0032,
-          "fp": 567
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 315
         },
         "EMSR629": {
-          "precision": 0.6967,
-          "recall": 0.9078,
-          "f1": 0.7884,
-          "fp": 413832
+          "precision": 0.6915,
+          "recall": 0.8295,
+          "f1": 0.7542,
+          "fp": 387563
         },
         "EMSR548": {
-          "precision": 0.0259,
-          "recall": 0.3648,
-          "f1": 0.0483,
-          "fp": 71698
+          "precision": 0.0267,
+          "recall": 0.2464,
+          "f1": 0.0482,
+          "fp": 46909
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.5,
-      "macro_f1": 0.2808,
-      "pooled_f1": 0.7665,
-      "total_false_positive_pixels": 477652,
-      "fp_reduction_vs_raw_percent": -8.89,
-      "fp_reduction_vs_o020_percent": -8.96,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
+      "macro_f1": 0.2681,
+      "pooled_f1": 0.7394,
+      "total_false_positive_pixels": 428218,
+      "fp_reduction_vs_raw_percent": -8.94,
+      "fp_reduction_vs_o020_percent": -9.01,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0088,
-          "recall": 0.002,
-          "f1": 0.0032,
-          "fp": 560
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 307
         },
         "EMSR629": {
-          "precision": 0.6987,
-          "recall": 0.9082,
-          "f1": 0.7898,
-          "fp": 409230
+          "precision": 0.6936,
+          "recall": 0.83,
+          "f1": 0.7557,
+          "fp": 383112
         },
         "EMSR548": {
-          "precision": 0.0265,
-          "recall": 0.3653,
-          "f1": 0.0495,
-          "fp": 67862
+          "precision": 0.027,
+          "recall": 0.2456,
+          "f1": 0.0486,
+          "fp": 44799
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.6,
-      "macro_f1": 0.2832,
-      "pooled_f1": 0.7715,
-      "total_false_positive_pixels": 461045,
-      "fp_reduction_vs_raw_percent": -5.11,
-      "fp_reduction_vs_o020_percent": -5.17,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2702,
+      "pooled_f1": 0.7435,
+      "total_false_positive_pixels": 415253,
+      "fp_reduction_vs_raw_percent": -5.65,
+      "fp_reduction_vs_o020_percent": -5.71,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0093,
-          "recall": 0.002,
-          "f1": 0.0033,
-          "fp": 531
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 284
         },
         "EMSR629": {
-          "precision": 0.7022,
-          "recall": 0.9088,
-          "f1": 0.7923,
-          "fp": 401079
+          "precision": 0.6976,
+          "recall": 0.8309,
+          "f1": 0.7584,
+          "fp": 374932
         },
         "EMSR548": {
           "precision": 0.0291,
-          "recall": 0.3662,
-          "f1": 0.0539,
-          "fp": 59435
+          "recall": 0.247,
+          "f1": 0.0521,
+          "fp": 40037
         }
       }
     },
     {
       "detection_threshold": 0.18,
       "observability_threshold": 0.7,
-      "macro_f1": 0.2857,
-      "pooled_f1": 0.7764,
-      "total_false_positive_pixels": 444161,
-      "fp_reduction_vs_raw_percent": -1.26,
-      "fp_reduction_vs_o020_percent": -1.32,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2724,
+      "pooled_f1": 0.7479,
+      "total_false_positive_pixels": 401691,
+      "fp_reduction_vs_raw_percent": -2.2,
+      "fp_reduction_vs_o020_percent": -2.26,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0112,
-          "recall": 0.002,
-          "f1": 0.0034,
-          "fp": 442
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 210
         },
         "EMSR629": {
-          "precision": 0.707,
-          "recall": 0.9096,
-          "f1": 0.7956,
-          "fp": 390091
+          "precision": 0.7024,
+          "recall": 0.8322,
+          "f1": 0.7618,
+          "fp": 364741
         },
         "EMSR548": {
-          "precision": 0.0316,
-          "recall": 0.368,
-          "f1": 0.0581,
-          "fp": 53628
+          "precision": 0.0311,
+          "recall": 0.2486,
+          "f1": 0.0554,
+          "fp": 36740
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.0,
-      "macro_f1": 0.2831,
-      "pooled_f1": 0.7698,
-      "total_false_positive_pixels": 438638,
+      "macro_f1": 0.2684,
+      "pooled_f1": 0.7384,
+      "total_false_positive_pixels": 393059,
       "fp_reduction_vs_raw_percent": 0.0,
       "fp_reduction_vs_o020_percent": -0.06,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0066,
-          "recall": 0.003,
-          "f1": 0.0041,
-          "fp": 1200
+          "precision": 0.0036,
+          "recall": 0.0011,
+          "f1": 0.0017,
+          "fp": 840
         },
         "EMSR629": {
-          "precision": 0.7163,
-          "recall": 0.8894,
-          "f1": 0.7935,
-          "fp": 371014
+          "precision": 0.7087,
+          "recall": 0.8073,
+          "f1": 0.7548,
+          "fp": 349552
         },
         "EMSR548": {
-          "precision": 0.0279,
-          "recall": 0.3354,
-          "f1": 0.0516,
-          "fp": 66424
+          "precision": 0.0275,
+          "recall": 0.2124,
+          "f1": 0.0487,
+          "fp": 42667
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2831,
-      "pooled_f1": 0.7698,
-      "total_false_positive_pixels": 438634,
+      "macro_f1": 0.2684,
+      "pooled_f1": 0.7384,
+      "total_false_positive_pixels": 393052,
       "fp_reduction_vs_raw_percent": 0.0,
       "fp_reduction_vs_o020_percent": -0.06,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0066,
-          "recall": 0.003,
-          "f1": 0.0041,
-          "fp": 1200
+          "precision": 0.0036,
+          "recall": 0.0011,
+          "f1": 0.0017,
+          "fp": 840
         },
         "EMSR629": {
-          "precision": 0.7163,
-          "recall": 0.8894,
-          "f1": 0.7935,
-          "fp": 371010
+          "precision": 0.7087,
+          "recall": 0.8073,
+          "f1": 0.7548,
+          "fp": 349546
         },
         "EMSR548": {
-          "precision": 0.0279,
-          "recall": 0.3366,
-          "f1": 0.0516,
-          "fp": 66424
+          "precision": 0.0275,
+          "recall": 0.2131,
+          "f1": 0.0488,
+          "fp": 42666
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2831,
-      "pooled_f1": 0.7699,
-      "total_false_positive_pixels": 438377,
+      "macro_f1": 0.2685,
+      "pooled_f1": 0.7385,
+      "total_false_positive_pixels": 392828,
       "fp_reduction_vs_raw_percent": 0.06,
       "fp_reduction_vs_o020_percent": 0.0,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0071,
-          "recall": 0.003,
-          "f1": 0.0042,
-          "fp": 1116
+          "precision": 0.0039,
+          "recall": 0.0011,
+          "f1": 0.0017,
+          "fp": 776
         },
         "EMSR629": {
-          "precision": 0.7164,
-          "recall": 0.8895,
-          "f1": 0.7936,
-          "fp": 370839
+          "precision": 0.7088,
+          "recall": 0.8073,
+          "f1": 0.7548,
+          "fp": 349389
         },
         "EMSR548": {
-          "precision": 0.0279,
-          "recall": 0.3384,
-          "f1": 0.0516,
-          "fp": 66422
+          "precision": 0.0275,
+          "recall": 0.2143,
+          "f1": 0.0488,
+          "fp": 42663
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.3,
-      "macro_f1": 0.2827,
-      "pooled_f1": 0.7704,
-      "total_false_positive_pixels": 436894,
-      "fp_reduction_vs_raw_percent": 0.4,
-      "fp_reduction_vs_o020_percent": 0.34,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.268,
+      "pooled_f1": 0.739,
+      "total_false_positive_pixels": 391599,
+      "fp_reduction_vs_raw_percent": 0.37,
+      "fp_reduction_vs_o020_percent": 0.31,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0108,
-          "recall": 0.0015,
-          "f1": 0.0027,
-          "fp": 367
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 219
         },
         "EMSR629": {
-          "precision": 0.7167,
-          "recall": 0.8896,
-          "f1": 0.7939,
-          "fp": 370110
+          "precision": 0.7091,
+          "recall": 0.8075,
+          "f1": 0.7551,
+          "fp": 348727
         },
         "EMSR548": {
-          "precision": 0.0279,
-          "recall": 0.3423,
-          "f1": 0.0516,
-          "fp": 66417
+          "precision": 0.0275,
+          "recall": 0.2168,
+          "f1": 0.0489,
+          "fp": 42653
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.4,
-      "macro_f1": 0.2845,
-      "pooled_f1": 0.7747,
-      "total_false_positive_pixels": 422833,
-      "fp_reduction_vs_raw_percent": 3.6,
-      "fp_reduction_vs_o020_percent": 3.55,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2699,
+      "pooled_f1": 0.7431,
+      "total_false_positive_pixels": 379536,
+      "fp_reduction_vs_raw_percent": 3.44,
+      "fp_reduction_vs_o020_percent": 3.38,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0108,
-          "recall": 0.0016,
-          "f1": 0.0028,
-          "fp": 365
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 219
         },
         "EMSR629": {
-          "precision": 0.7199,
-          "recall": 0.8905,
-          "f1": 0.7962,
-          "fp": 362803
+          "precision": 0.7131,
+          "recall": 0.8087,
+          "f1": 0.7579,
+          "fp": 340758
+        },
+        "EMSR548": {
+          "precision": 0.0293,
+          "recall": 0.2232,
+          "f1": 0.0518,
+          "fp": 38559
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.2,
+      "observability_threshold": 0.5,
+      "macro_f1": 0.2705,
+      "pooled_f1": 0.745,
+      "total_false_positive_pixels": 374094,
+      "fp_reduction_vs_raw_percent": 4.82,
+      "fp_reduction_vs_o020_percent": 4.77,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 213
+        },
+        "EMSR629": {
+          "precision": 0.7152,
+          "recall": 0.8092,
+          "f1": 0.7593,
+          "fp": 336875
         },
         "EMSR548": {
           "precision": 0.0296,
-          "recall": 0.3482,
-          "f1": 0.0545,
-          "fp": 59665
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.2,
-      "observability_threshold": 0.5,
-      "macro_f1": 0.2853,
-      "pooled_f1": 0.7769,
-      "total_false_positive_pixels": 415930,
-      "fp_reduction_vs_raw_percent": 5.18,
-      "fp_reduction_vs_o020_percent": 5.12,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.011,
-          "recall": 0.0016,
-          "f1": 0.0028,
-          "fp": 359
-        },
-        "EMSR629": {
-          "precision": 0.7218,
-          "recall": 0.8909,
-          "f1": 0.7975,
-          "fp": 358801
-        },
-        "EMSR548": {
-          "precision": 0.0302,
-          "recall": 0.3493,
-          "f1": 0.0556,
-          "fp": 56770
+          "recall": 0.2228,
+          "f1": 0.0522,
+          "fp": 37006
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.6,
-      "macro_f1": 0.2877,
-      "pooled_f1": 0.7813,
-      "total_false_positive_pixels": 402036,
-      "fp_reduction_vs_raw_percent": 8.34,
-      "fp_reduction_vs_o020_percent": 8.29,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2725,
+      "pooled_f1": 0.7487,
+      "total_false_positive_pixels": 363122,
+      "fp_reduction_vs_raw_percent": 7.62,
+      "fp_reduction_vs_o020_percent": 7.56,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0117,
-          "recall": 0.0016,
-          "f1": 0.0028,
-          "fp": 338
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 198
         },
         "EMSR629": {
-          "precision": 0.7252,
-          "recall": 0.8917,
-          "f1": 0.7998,
-          "fp": 351701
+          "precision": 0.719,
+          "recall": 0.8102,
+          "f1": 0.7619,
+          "fp": 329631
         },
         "EMSR548": {
-          "precision": 0.033,
-          "recall": 0.351,
-          "f1": 0.0604,
-          "fp": 49997
+          "precision": 0.0318,
+          "recall": 0.2244,
+          "f1": 0.0556,
+          "fp": 33293
         }
       }
     },
     {
       "detection_threshold": 0.2,
       "observability_threshold": 0.7,
-      "macro_f1": 0.2903,
-      "pooled_f1": 0.7858,
-      "total_false_positive_pixels": 387581,
-      "fp_reduction_vs_raw_percent": 11.64,
-      "fp_reduction_vs_o020_percent": 11.59,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2747,
+      "pooled_f1": 0.7527,
+      "total_false_positive_pixels": 351521,
+      "fp_reduction_vs_raw_percent": 10.57,
+      "fp_reduction_vs_o020_percent": 10.52,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0148,
-          "recall": 0.0016,
-          "f1": 0.0029,
-          "fp": 266
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 136
         },
         "EMSR629": {
-          "precision": 0.7297,
-          "recall": 0.8926,
-          "f1": 0.803,
-          "fp": 342076
+          "precision": 0.7236,
+          "recall": 0.8116,
+          "f1": 0.7651,
+          "fp": 320737
         },
         "EMSR548": {
-          "precision": 0.0358,
-          "recall": 0.3533,
-          "f1": 0.065,
-          "fp": 45239
+          "precision": 0.0339,
+          "recall": 0.2261,
+          "f1": 0.0589,
+          "fp": 30648
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.0,
-      "macro_f1": 0.2864,
-      "pooled_f1": 0.7788,
-      "total_false_positive_pixels": 379073,
-      "fp_reduction_vs_raw_percent": 13.58,
-      "fp_reduction_vs_o020_percent": 13.53,
+      "macro_f1": 0.2694,
+      "pooled_f1": 0.7413,
+      "total_false_positive_pixels": 344351,
+      "fp_reduction_vs_raw_percent": 12.39,
+      "fp_reduction_vs_o020_percent": 12.34,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0033,
-          "recall": 0.0011,
-          "f1": 0.0017,
-          "fp": 916
+          "precision": 0.0032,
+          "recall": 0.0007,
+          "f1": 0.0012,
+          "fp": 623
         },
         "EMSR629": {
-          "precision": 0.7396,
-          "recall": 0.8705,
-          "f1": 0.7997,
-          "fp": 322807
+          "precision": 0.7282,
+          "recall": 0.7851,
+          "f1": 0.7556,
+          "fp": 308666
         },
         "EMSR548": {
-          "precision": 0.0317,
-          "recall": 0.3186,
-          "f1": 0.0577,
-          "fp": 55350
+          "precision": 0.0297,
+          "recall": 0.189,
+          "f1": 0.0514,
+          "fp": 35062
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2864,
-      "pooled_f1": 0.7788,
-      "total_false_positive_pixels": 379070,
-      "fp_reduction_vs_raw_percent": 13.58,
-      "fp_reduction_vs_o020_percent": 13.53,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "macro_f1": 0.2694,
+      "pooled_f1": 0.7413,
+      "total_false_positive_pixels": 344344,
+      "fp_reduction_vs_raw_percent": 12.39,
+      "fp_reduction_vs_o020_percent": 12.34,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
-          "precision": 0.0033,
-          "recall": 0.0011,
-          "f1": 0.0017,
-          "fp": 916
+          "precision": 0.0032,
+          "recall": 0.0007,
+          "f1": 0.0012,
+          "fp": 623
         },
         "EMSR629": {
-          "precision": 0.7396,
-          "recall": 0.8705,
-          "f1": 0.7998,
-          "fp": 322804
+          "precision": 0.7282,
+          "recall": 0.7851,
+          "f1": 0.7556,
+          "fp": 308660
         },
         "EMSR548": {
-          "precision": 0.0317,
-          "recall": 0.3197,
-          "f1": 0.0577,
-          "fp": 55350
+          "precision": 0.0297,
+          "recall": 0.1897,
+          "f1": 0.0514,
+          "fp": 35061
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2864,
-      "pooled_f1": 0.7789,
-      "total_false_positive_pixels": 378863,
-      "fp_reduction_vs_raw_percent": 13.63,
-      "fp_reduction_vs_o020_percent": 13.58,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "macro_f1": 0.2695,
+      "pooled_f1": 0.7414,
+      "total_false_positive_pixels": 344162,
+      "fp_reduction_vs_raw_percent": 12.44,
+      "fp_reduction_vs_o020_percent": 12.39,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0035,
-          "recall": 0.0011,
-          "f1": 0.0017,
-          "fp": 847
+          "recall": 0.0007,
+          "f1": 0.0012,
+          "fp": 573
         },
         "EMSR629": {
-          "precision": 0.7397,
-          "recall": 0.8706,
-          "f1": 0.7998,
-          "fp": 322667
+          "precision": 0.7283,
+          "recall": 0.7852,
+          "f1": 0.7557,
+          "fp": 308530
         },
         "EMSR548": {
-          "precision": 0.0317,
-          "recall": 0.3214,
-          "f1": 0.0577,
-          "fp": 55349
+          "precision": 0.0298,
+          "recall": 0.1907,
+          "f1": 0.0515,
+          "fp": 35059
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.3,
-      "macro_f1": 0.2859,
-      "pooled_f1": 0.7793,
-      "total_false_positive_pixels": 377644,
-      "fp_reduction_vs_raw_percent": 13.91,
-      "fp_reduction_vs_o020_percent": 13.85,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.2692,
+      "pooled_f1": 0.7418,
+      "total_false_positive_pixels": 343159,
+      "fp_reduction_vs_raw_percent": 12.7,
+      "fp_reduction_vs_o020_percent": 12.64,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 257
+          "fp": 156
         },
         "EMSR629": {
-          "precision": 0.74,
-          "recall": 0.8707,
-          "f1": 0.8001,
-          "fp": 322042
+          "precision": 0.7286,
+          "recall": 0.7854,
+          "f1": 0.7559,
+          "fp": 307953
         },
         "EMSR548": {
-          "precision": 0.0317,
-          "recall": 0.3251,
-          "f1": 0.0577,
-          "fp": 55345
+          "precision": 0.0298,
+          "recall": 0.193,
+          "f1": 0.0516,
+          "fp": 35050
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.4,
-      "macro_f1": 0.2877,
-      "pooled_f1": 0.7832,
-      "total_false_positive_pixels": 366080,
-      "fp_reduction_vs_raw_percent": 16.54,
-      "fp_reduction_vs_o020_percent": 16.49,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2711,
+      "pooled_f1": 0.7455,
+      "total_false_positive_pixels": 332888,
+      "fp_reduction_vs_raw_percent": 15.31,
+      "fp_reduction_vs_o020_percent": 15.26,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 257
+          "fp": 156
         },
         "EMSR629": {
-          "precision": 0.7429,
-          "recall": 0.8718,
-          "f1": 0.8022,
-          "fp": 315960
+          "precision": 0.7324,
+          "recall": 0.7866,
+          "f1": 0.7586,
+          "fp": 300959
         },
         "EMSR548": {
-          "precision": 0.0335,
-          "recall": 0.3315,
-          "f1": 0.0609,
-          "fp": 49863
+          "precision": 0.0317,
+          "recall": 0.1993,
+          "f1": 0.0547,
+          "fp": 31773
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.5,
-      "macro_f1": 0.2885,
-      "pooled_f1": 0.7851,
-      "total_false_positive_pixels": 360424,
-      "fp_reduction_vs_raw_percent": 17.83,
-      "fp_reduction_vs_o020_percent": 17.78,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
+      "macro_f1": 0.2715,
+      "pooled_f1": 0.7472,
+      "total_false_positive_pixels": 328380,
+      "fp_reduction_vs_raw_percent": 16.46,
+      "fp_reduction_vs_o020_percent": 16.41,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 253
+          "fp": 153
         },
         "EMSR629": {
-          "precision": 0.7447,
-          "recall": 0.8722,
-          "f1": 0.8034,
-          "fp": 312494
+          "precision": 0.7344,
+          "recall": 0.7872,
+          "f1": 0.7599,
+          "fp": 297561
         },
         "EMSR548": {
-          "precision": 0.0342,
-          "recall": 0.3331,
-          "f1": 0.062,
-          "fp": 47677
+          "precision": 0.0317,
+          "recall": 0.1983,
+          "f1": 0.0547,
+          "fp": 30666
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.6,
-      "macro_f1": 0.2908,
-      "pooled_f1": 0.7891,
-      "total_false_positive_pixels": 348823,
-      "fp_reduction_vs_raw_percent": 20.48,
-      "fp_reduction_vs_o020_percent": 20.43,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2734,
+      "pooled_f1": 0.7506,
+      "total_false_positive_pixels": 319136,
+      "fp_reduction_vs_raw_percent": 18.81,
+      "fp_reduction_vs_o020_percent": 18.76,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 237
+          "fp": 142
         },
         "EMSR629": {
-          "precision": 0.7479,
-          "recall": 0.873,
-          "f1": 0.8056,
-          "fp": 306321
+          "precision": 0.7381,
+          "recall": 0.7882,
+          "f1": 0.7623,
+          "fp": 291171
         },
         "EMSR548": {
-          "precision": 0.0371,
-          "recall": 0.335,
-          "f1": 0.0669,
-          "fp": 42265
+          "precision": 0.0339,
+          "recall": 0.2004,
+          "f1": 0.0579,
+          "fp": 27823
         }
       }
     },
     {
       "detection_threshold": 0.22,
       "observability_threshold": 0.7,
-      "macro_f1": 0.2935,
-      "pooled_f1": 0.7932,
-      "total_false_positive_pixels": 336461,
-      "fp_reduction_vs_raw_percent": 23.29,
-      "fp_reduction_vs_o020_percent": 23.25,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2754,
+      "pooled_f1": 0.7542,
+      "total_false_positive_pixels": 309216,
+      "fp_reduction_vs_raw_percent": 21.33,
+      "fp_reduction_vs_o020_percent": 21.28,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 174
+          "fp": 92
         },
         "EMSR629": {
-          "precision": 0.7522,
-          "recall": 0.8741,
-          "f1": 0.8086,
-          "fp": 297920
+          "precision": 0.7425,
+          "recall": 0.7897,
+          "f1": 0.7653,
+          "fp": 283415
         },
         "EMSR548": {
-          "precision": 0.0402,
-          "recall": 0.3383,
-          "f1": 0.0719,
-          "fp": 38367
+          "precision": 0.0359,
+          "recall": 0.2017,
+          "f1": 0.061,
+          "fp": 25709
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.0,
-      "macro_f1": 0.2909,
-      "pooled_f1": 0.7877,
-      "total_false_positive_pixels": 300970,
-      "fp_reduction_vs_raw_percent": 31.39,
-      "fp_reduction_vs_o020_percent": 31.34,
+      "macro_f1": 0.271,
+      "pooled_f1": 0.7437,
+      "total_false_positive_pixels": 270007,
+      "fp_reduction_vs_raw_percent": 31.31,
+      "fp_reduction_vs_o020_percent": 31.27,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 592
+          "fp": 369
         },
         "EMSR629": {
-          "precision": 0.7739,
-          "recall": 0.8391,
-          "f1": 0.8052,
-          "fp": 258237
+          "precision": 0.763,
+          "recall": 0.7476,
+          "f1": 0.7552,
+          "fp": 244567
         },
         "EMSR548": {
-          "precision": 0.0381,
-          "recall": 0.2938,
-          "f1": 0.0675,
-          "fp": 42141
+          "precision": 0.0352,
+          "recall": 0.1609,
+          "f1": 0.0578,
+          "fp": 25071
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2909,
-      "pooled_f1": 0.7878,
-      "total_false_positive_pixels": 300970,
-      "fp_reduction_vs_raw_percent": 31.39,
-      "fp_reduction_vs_o020_percent": 31.34,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "macro_f1": 0.271,
+      "pooled_f1": 0.7437,
+      "total_false_positive_pixels": 270004,
+      "fp_reduction_vs_raw_percent": 31.31,
+      "fp_reduction_vs_o020_percent": 31.27,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 592
+          "fp": 369
         },
         "EMSR629": {
-          "precision": 0.7739,
-          "recall": 0.8391,
-          "f1": 0.8052,
-          "fp": 258237
+          "precision": 0.763,
+          "recall": 0.7476,
+          "f1": 0.7552,
+          "fp": 244565
         },
         "EMSR548": {
-          "precision": 0.0381,
-          "recall": 0.2948,
-          "f1": 0.0675,
-          "fp": 42141
+          "precision": 0.0352,
+          "recall": 0.1614,
+          "f1": 0.0578,
+          "fp": 25070
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2909,
-      "pooled_f1": 0.7878,
-      "total_false_positive_pixels": 300825,
-      "fp_reduction_vs_raw_percent": 31.42,
-      "fp_reduction_vs_o020_percent": 31.38,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "macro_f1": 0.2711,
+      "pooled_f1": 0.7438,
+      "total_false_positive_pixels": 269875,
+      "fp_reduction_vs_raw_percent": 31.34,
+      "fp_reduction_vs_o020_percent": 31.3,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 540
+          "fp": 342
         },
         "EMSR629": {
-          "precision": 0.7739,
-          "recall": 0.8391,
-          "f1": 0.8052,
-          "fp": 258145
+          "precision": 0.7631,
+          "recall": 0.7477,
+          "f1": 0.7553,
+          "fp": 244464
         },
         "EMSR548": {
-          "precision": 0.0381,
-          "recall": 0.2964,
-          "f1": 0.0676,
-          "fp": 42140
+          "precision": 0.0352,
+          "recall": 0.1623,
+          "f1": 0.0579,
+          "fp": 25069
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.3,
-      "macro_f1": 0.291,
-      "pooled_f1": 0.7882,
-      "total_false_positive_pixels": 299946,
-      "fp_reduction_vs_raw_percent": 31.62,
-      "fp_reduction_vs_o020_percent": 31.58,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.2712,
+      "pooled_f1": 0.7442,
+      "total_false_positive_pixels": 269163,
+      "fp_reduction_vs_raw_percent": 31.52,
+      "fp_reduction_vs_o020_percent": 31.48,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 152
+          "fp": 92
         },
         "EMSR629": {
-          "precision": 0.7742,
-          "recall": 0.8393,
-          "f1": 0.8055,
-          "fp": 257656
+          "precision": 0.7634,
+          "recall": 0.7479,
+          "f1": 0.7556,
+          "fp": 244011
         },
         "EMSR548": {
-          "precision": 0.0381,
-          "recall": 0.2999,
-          "f1": 0.0677,
-          "fp": 42138
+          "precision": 0.0352,
+          "recall": 0.1642,
+          "f1": 0.058,
+          "fp": 25060
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.4,
-      "macro_f1": 0.2929,
-      "pooled_f1": 0.7916,
-      "total_false_positive_pixels": 291243,
-      "fp_reduction_vs_raw_percent": 33.6,
-      "fp_reduction_vs_o020_percent": 33.56,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2729,
+      "pooled_f1": 0.7473,
+      "total_false_positive_pixels": 261755,
+      "fp_reduction_vs_raw_percent": 33.41,
+      "fp_reduction_vs_o020_percent": 33.37,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 152
+          "fp": 92
         },
         "EMSR629": {
-          "precision": 0.7767,
-          "recall": 0.8405,
-          "f1": 0.8074,
-          "fp": 253016
+          "precision": 0.7667,
+          "recall": 0.7492,
+          "f1": 0.7578,
+          "fp": 238776
         },
         "EMSR548": {
-          "precision": 0.0404,
-          "recall": 0.3068,
-          "f1": 0.0713,
-          "fp": 38075
+          "precision": 0.0372,
+          "recall": 0.1694,
+          "f1": 0.061,
+          "fp": 22887
         }
       }
     },
     {
       "detection_threshold": 0.25,
       "observability_threshold": 0.5,
-      "macro_f1": 0.2935,
-      "pooled_f1": 0.7931,
-      "total_false_positive_pixels": 287112,
-      "fp_reduction_vs_raw_percent": 34.54,
-      "fp_reduction_vs_o020_percent": 34.51,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
-          "fp": 150
-        },
-        "EMSR629": {
-          "precision": 0.7783,
-          "recall": 0.841,
-          "f1": 0.8085,
-          "fp": 250316
-        },
-        "EMSR548": {
-          "precision": 0.0409,
-          "recall": 0.3084,
-          "f1": 0.0722,
-          "fp": 36646
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.25,
-      "observability_threshold": 0.6,
-      "macro_f1": 0.2959,
-      "pooled_f1": 0.7965,
-      "total_false_positive_pixels": 278342,
-      "fp_reduction_vs_raw_percent": 36.54,
-      "fp_reduction_vs_o020_percent": 36.51,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
-      "event_metrics": {
-        "EMSR439": {
-          "precision": 0.0,
-          "recall": 0.0,
-          "f1": 0.0,
-          "fp": 137
-        },
-        "EMSR629": {
-          "precision": 0.7812,
-          "recall": 0.842,
-          "f1": 0.8105,
-          "fp": 245436
-        },
-        "EMSR548": {
-          "precision": 0.0441,
-          "recall": 0.3105,
-          "f1": 0.0772,
-          "fp": 32769
-        }
-      }
-    },
-    {
-      "detection_threshold": 0.25,
-      "observability_threshold": 0.7,
-      "macro_f1": 0.2986,
-      "pooled_f1": 0.8001,
-      "total_false_positive_pixels": 268674,
-      "fp_reduction_vs_raw_percent": 38.75,
-      "fp_reduction_vs_o020_percent": 38.71,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2733,
+      "pooled_f1": 0.7486,
+      "total_false_positive_pixels": 258484,
+      "fp_reduction_vs_raw_percent": 34.24,
+      "fp_reduction_vs_o020_percent": 34.2,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
@@ -1544,264 +1487,326 @@
           "fp": 90
         },
         "EMSR629": {
-          "precision": 0.7852,
-          "recall": 0.8433,
-          "f1": 0.8132,
-          "fp": 238746
+          "precision": 0.7684,
+          "recall": 0.7497,
+          "f1": 0.759,
+          "fp": 236192
         },
         "EMSR548": {
-          "precision": 0.0476,
-          "recall": 0.3139,
-          "f1": 0.0827,
-          "fp": 29838
+          "precision": 0.0371,
+          "recall": 0.1689,
+          "f1": 0.0608,
+          "fp": 22202
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.25,
+      "observability_threshold": 0.6,
+      "macro_f1": 0.2751,
+      "pooled_f1": 0.7514,
+      "total_false_positive_pixels": 251662,
+      "fp_reduction_vs_raw_percent": 35.97,
+      "fp_reduction_vs_o020_percent": 35.94,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 85
+        },
+        "EMSR629": {
+          "precision": 0.7717,
+          "recall": 0.7508,
+          "f1": 0.7611,
+          "fp": 231186
+        },
+        "EMSR548": {
+          "precision": 0.0394,
+          "recall": 0.1718,
+          "f1": 0.0641,
+          "fp": 20391
+        }
+      }
+    },
+    {
+      "detection_threshold": 0.25,
+      "observability_threshold": 0.7,
+      "macro_f1": 0.277,
+      "pooled_f1": 0.7546,
+      "total_false_positive_pixels": 244057,
+      "fp_reduction_vs_raw_percent": 37.91,
+      "fp_reduction_vs_o020_percent": 37.87,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
+      "event_metrics": {
+        "EMSR439": {
+          "precision": 0.0,
+          "recall": 0.0,
+          "f1": 0.0,
+          "fp": 52
+        },
+        "EMSR629": {
+          "precision": 0.7757,
+          "recall": 0.7523,
+          "f1": 0.7639,
+          "fp": 225054
+        },
+        "EMSR548": {
+          "precision": 0.0417,
+          "recall": 0.1737,
+          "f1": 0.0673,
+          "fp": 18951
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.0,
-      "macro_f1": 0.2978,
-      "pooled_f1": 0.7913,
-      "total_false_positive_pixels": 197701,
-      "fp_reduction_vs_raw_percent": 54.93,
-      "fp_reduction_vs_o020_percent": 54.9,
+      "macro_f1": 0.2686,
+      "pooled_f1": 0.7285,
+      "total_false_positive_pixels": 187050,
+      "fp_reduction_vs_raw_percent": 52.41,
+      "fp_reduction_vs_o020_percent": 52.38,
       "bss_below_threshold": 0.0,
-      "bss_above_threshold": 0.5469,
+      "bss_above_threshold": 0.4824,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 281
+          "fp": 168
         },
         "EMSR629": {
-          "precision": 0.8271,
-          "recall": 0.7814,
-          "f1": 0.8036,
-          "fp": 172005
+          "precision": 0.8052,
+          "recall": 0.6786,
+          "f1": 0.7365,
+          "fp": 172938
         },
         "EMSR548": {
-          "precision": 0.0544,
-          "recall": 0.257,
-          "f1": 0.0898,
-          "fp": 25415
+          "precision": 0.0481,
+          "recall": 0.1239,
+          "f1": 0.0693,
+          "fp": 13944
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.1,
-      "macro_f1": 0.2978,
-      "pooled_f1": 0.7913,
-      "total_false_positive_pixels": 197701,
-      "fp_reduction_vs_raw_percent": 54.93,
-      "fp_reduction_vs_o020_percent": 54.9,
-      "bss_below_threshold": 0.0356,
-      "bss_above_threshold": 0.5459,
+      "macro_f1": 0.2686,
+      "pooled_f1": 0.7285,
+      "total_false_positive_pixels": 187049,
+      "fp_reduction_vs_raw_percent": 52.41,
+      "fp_reduction_vs_o020_percent": 52.38,
+      "bss_below_threshold": 0.0254,
+      "bss_above_threshold": 0.4812,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 281
+          "fp": 168
         },
         "EMSR629": {
-          "precision": 0.8271,
-          "recall": 0.7814,
-          "f1": 0.8036,
-          "fp": 172005
+          "precision": 0.8052,
+          "recall": 0.6786,
+          "f1": 0.7365,
+          "fp": 172938
         },
         "EMSR548": {
-          "precision": 0.0544,
-          "recall": 0.2579,
-          "f1": 0.0898,
-          "fp": 25415
+          "precision": 0.0481,
+          "recall": 0.1244,
+          "f1": 0.0694,
+          "fp": 13943
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.2,
-      "macro_f1": 0.2979,
-      "pooled_f1": 0.7914,
-      "total_false_positive_pixels": 197625,
-      "fp_reduction_vs_raw_percent": 54.95,
-      "fp_reduction_vs_o020_percent": 54.92,
-      "bss_below_threshold": 0.0245,
-      "bss_above_threshold": 0.5454,
+      "macro_f1": 0.2687,
+      "pooled_f1": 0.7286,
+      "total_false_positive_pixels": 186984,
+      "fp_reduction_vs_raw_percent": 52.43,
+      "fp_reduction_vs_o020_percent": 52.4,
+      "bss_below_threshold": -0.0181,
+      "bss_above_threshold": 0.4806,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 258
+          "fp": 157
         },
         "EMSR629": {
-          "precision": 0.8272,
-          "recall": 0.7815,
-          "f1": 0.8037,
-          "fp": 171952
+          "precision": 0.8052,
+          "recall": 0.6787,
+          "f1": 0.7366,
+          "fp": 172885
         },
         "EMSR548": {
-          "precision": 0.0544,
-          "recall": 0.2593,
-          "f1": 0.0899,
-          "fp": 25415
+          "precision": 0.0481,
+          "recall": 0.125,
+          "f1": 0.0695,
+          "fp": 13942
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.3,
-      "macro_f1": 0.298,
-      "pooled_f1": 0.7918,
-      "total_false_positive_pixels": 197119,
-      "fp_reduction_vs_raw_percent": 55.06,
-      "fp_reduction_vs_o020_percent": 55.03,
-      "bss_below_threshold": -0.0294,
-      "bss_above_threshold": 0.5447,
+      "macro_f1": 0.2688,
+      "pooled_f1": 0.7289,
+      "total_false_positive_pixels": 186560,
+      "fp_reduction_vs_raw_percent": 52.54,
+      "fp_reduction_vs_o020_percent": 52.51,
+      "bss_below_threshold": -0.0648,
+      "bss_above_threshold": 0.4798,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 79
+          "fp": 44
         },
         "EMSR629": {
-          "precision": 0.8274,
-          "recall": 0.7817,
-          "f1": 0.8039,
-          "fp": 171625
+          "precision": 0.8055,
+          "recall": 0.6789,
+          "f1": 0.7368,
+          "fp": 172579
         },
         "EMSR548": {
-          "precision": 0.0544,
-          "recall": 0.2624,
-          "f1": 0.0901,
-          "fp": 25415
+          "precision": 0.0481,
+          "recall": 0.1265,
+          "f1": 0.0698,
+          "fp": 13937
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.4,
-      "macro_f1": 0.3001,
-      "pooled_f1": 0.7943,
-      "total_false_positive_pixels": 191955,
-      "fp_reduction_vs_raw_percent": 56.24,
-      "fp_reduction_vs_o020_percent": 56.21,
-      "bss_below_threshold": 0.0841,
-      "bss_above_threshold": 0.5384,
+      "macro_f1": 0.2706,
+      "pooled_f1": 0.7313,
+      "total_false_positive_pixels": 181925,
+      "fp_reduction_vs_raw_percent": 53.72,
+      "fp_reduction_vs_o020_percent": 53.69,
+      "bss_below_threshold": 0.0502,
+      "bss_above_threshold": 0.472,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 79
+          "fp": 44
         },
         "EMSR629": {
-          "precision": 0.8293,
-          "recall": 0.7831,
-          "f1": 0.8056,
-          "fp": 168754
+          "precision": 0.8083,
+          "recall": 0.6802,
+          "f1": 0.7387,
+          "fp": 168961
         },
         "EMSR548": {
-          "precision": 0.0574,
-          "recall": 0.27,
-          "f1": 0.0947,
-          "fp": 23122
+          "precision": 0.0506,
+          "recall": 0.132,
+          "f1": 0.0732,
+          "fp": 12920
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.5,
-      "macro_f1": 0.3006,
-      "pooled_f1": 0.7955,
-      "total_false_positive_pixels": 189490,
-      "fp_reduction_vs_raw_percent": 56.8,
-      "fp_reduction_vs_o020_percent": 56.77,
-      "bss_below_threshold": 0.0698,
-      "bss_above_threshold": 0.5365,
+      "macro_f1": 0.2708,
+      "pooled_f1": 0.7324,
+      "total_false_positive_pixels": 179788,
+      "fp_reduction_vs_raw_percent": 54.26,
+      "fp_reduction_vs_o020_percent": 54.23,
+      "bss_below_threshold": 0.0415,
+      "bss_above_threshold": 0.4694,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 77
+          "fp": 44
         },
         "EMSR629": {
-          "precision": 0.8307,
-          "recall": 0.7837,
-          "f1": 0.8065,
-          "fp": 166981
+          "precision": 0.8098,
+          "recall": 0.6808,
+          "f1": 0.7397,
+          "fp": 167140
         },
         "EMSR548": {
-          "precision": 0.0578,
-          "recall": 0.2718,
-          "f1": 0.0953,
-          "fp": 22432
+          "precision": 0.0503,
+          "recall": 0.1318,
+          "f1": 0.0728,
+          "fp": 12604
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.6,
-      "macro_f1": 0.3027,
-      "pooled_f1": 0.7979,
-      "total_false_positive_pixels": 184300,
-      "fp_reduction_vs_raw_percent": 57.98,
-      "fp_reduction_vs_o020_percent": 57.96,
-      "bss_below_threshold": 0.0708,
-      "bss_above_threshold": 0.534,
+      "macro_f1": 0.2722,
+      "pooled_f1": 0.7346,
+      "total_false_positive_pixels": 175507,
+      "fp_reduction_vs_raw_percent": 55.35,
+      "fp_reduction_vs_o020_percent": 55.32,
+      "bss_below_threshold": 0.0473,
+      "bss_above_threshold": 0.466,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 68
+          "fp": 42
         },
         "EMSR629": {
-          "precision": 0.833,
-          "recall": 0.7848,
-          "f1": 0.8082,
-          "fp": 163753
+          "precision": 0.8126,
+          "recall": 0.6818,
+          "f1": 0.7415,
+          "fp": 163638
         },
         "EMSR548": {
-          "precision": 0.0612,
-          "recall": 0.2741,
-          "f1": 0.1,
-          "fp": 20479
+          "precision": 0.0522,
+          "recall": 0.134,
+          "f1": 0.0752,
+          "fp": 11827
         }
       }
     },
     {
       "detection_threshold": 0.3,
       "observability_threshold": 0.7,
-      "macro_f1": 0.3055,
-      "pooled_f1": 0.8009,
-      "total_false_positive_pixels": 178248,
-      "fp_reduction_vs_raw_percent": 59.36,
-      "fp_reduction_vs_o020_percent": 59.34,
-      "bss_below_threshold": 0.1109,
-      "bss_above_threshold": 0.5336,
+      "macro_f1": 0.2739,
+      "pooled_f1": 0.7372,
+      "total_false_positive_pixels": 170515,
+      "fp_reduction_vs_raw_percent": 56.62,
+      "fp_reduction_vs_o020_percent": 56.59,
+      "bss_below_threshold": 0.0814,
+      "bss_above_threshold": 0.465,
       "event_metrics": {
         "EMSR439": {
           "precision": 0.0,
           "recall": 0.0,
           "f1": 0.0,
-          "fp": 36
+          "fp": 23
         },
         "EMSR629": {
-          "precision": 0.8362,
-          "recall": 0.7863,
-          "f1": 0.8105,
-          "fp": 159407
+          "precision": 0.8161,
+          "recall": 0.6834,
+          "f1": 0.7439,
+          "fp": 159304
         },
         "EMSR548": {
-          "precision": 0.0655,
-          "recall": 0.2777,
-          "f1": 0.1061,
-          "fp": 18805
+          "precision": 0.0545,
+          "recall": 0.1358,
+          "f1": 0.0778,
+          "fp": 11188
         }
       }
     }

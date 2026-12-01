@@ -32,7 +32,7 @@ from typing import Any
 
 import numpy as np
 from scipy import ndimage
-from sklearn.metrics import precision_recall_curve, auc
+from sklearn.metrics import auc, average_precision_score, precision_recall_curve
 
 
 @dataclass
@@ -235,3 +235,70 @@ def compute_tristate_flood_decision(
         components=comp,
         provenance_hash=prov_hash,
     )
+
+
+def compute_exact_average_precision(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    sample_weight: np.ndarray | None = None,
+) -> float:
+    """Single unified PR-AUC estimator: sklearn.metrics.average_precision_score."""
+    yt = np.asarray(y_true)
+    if yt.size == 0 or not np.any(yt == 1):
+        return 0.0
+    if sample_weight is not None:
+        return float(average_precision_score(yt, y_score, sample_weight=sample_weight))
+    return float(average_precision_score(yt, y_score))
+
+
+def build_block_ap_histograms(
+    y_true: np.ndarray,
+    y_score: np.ndarray,
+    block_ids: np.ndarray,
+    n_blocks: int,
+    sample_weight: np.ndarray | None = None,
+) -> tuple[np.ndarray, np.ndarray]:
+    """Build exact per-block (n_blocks, U) descending-score TP/FP histograms matching average_precision_score."""
+    yt = np.asarray(y_true, dtype=np.uint8)
+    ys = np.asarray(y_score, dtype=np.float32)
+    bids = np.asarray(block_ids, dtype=np.int64)
+    if sample_weight is None:
+        w = np.ones(yt.size, dtype=np.float64)
+    else:
+        w = np.asarray(sample_weight, dtype=np.float64)
+
+    uniq_asc = np.unique(ys)
+    u_len = uniq_asc.size
+    if u_len == 0:
+        return np.zeros((n_blocks, 0), dtype=np.float32), np.zeros((n_blocks, 0), dtype=np.float32)
+
+    idx_asc = np.searchsorted(uniq_asc, ys)
+    idx_desc = (u_len - 1) - idx_asc
+    flat_idx = bids * u_len + idx_desc
+
+    w_pos = np.where(yt == 1, w, 0.0)
+    w_neg = np.where(yt == 0, w, 0.0)
+    blk_tp = np.bincount(flat_idx, weights=w_pos, minlength=n_blocks * u_len).reshape(n_blocks, u_len).astype(np.float32)
+    blk_fp = np.bincount(flat_idx, weights=w_neg, minlength=n_blocks * u_len).reshape(n_blocks, u_len).astype(np.float32)
+    return blk_tp, blk_fp
+
+
+def ap_array_from_histograms(
+    counts_mat: np.ndarray,
+    blk_tp: np.ndarray,
+    blk_fp: np.ndarray,
+) -> np.ndarray:
+    """Compute exact step-wise Average Precision for every bootstrap count row in `counts_mat`."""
+    if blk_tp.shape[1] == 0:
+        return np.zeros(counts_mat.shape[0], dtype=np.float64)
+    c_f32 = counts_mat.astype(np.float32, copy=False)
+    b_tp = (c_f32 @ blk_tp).astype(np.float64)
+    b_fp = (c_f32 @ blk_fp).astype(np.float64)
+    cum_tp = np.cumsum(b_tp, axis=1)
+    cum_fp = np.cumsum(b_fp, axis=1)
+    p_tot = cum_tp[:, -1]
+    denom = cum_tp + cum_fp
+    with np.errstate(divide="ignore", invalid="ignore"):
+        prec = np.where(denom > 0.0, cum_tp / denom, 1.0)
+        ap = np.where(p_tot > 0.0, np.sum((b_tp / np.maximum(p_tot[:, None], 1e-12)) * prec, axis=1), 0.0)
+    return ap

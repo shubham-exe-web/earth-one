@@ -11,10 +11,15 @@ Outputs:
 """
 
 import json
+import sys
 from pathlib import Path
 import numpy as np
 
 ROOT = Path(__file__).resolve().parent.parent
+sys.path.insert(0, str(ROOT / "src"))
+
+from earth_one.flood import load_operative_flood_config
+
 RASTER_DIR = ROOT / "data" / "flood_benchmark_rasters"
 OUT_JSON = ROOT / "results" / "flood_v1.0" / "development_calibration_sweep.json"
 
@@ -37,6 +42,10 @@ def load_dev_rasters():
 
 
 def run_development_sweep():
+    cfg_op, raw_cfg, cfg_sha256 = load_operative_flood_config()
+    det_th_op = float(cfg_op.default_detection_threshold)
+    obs_th_op = float(raw_cfg["observability"]["resolvable_threshold_O"])
+
     print("=" * 100)
     print("  EARTH ONE FLOOD: DEVELOPMENT THRESHOLD CALIBRATION AND SENSITIVITY SWEEP")
     print("  Cohort: EMSR439 (Bangladesh), EMSR629 (Pakistan), EMSR548 (Italy Catania) | N = 3")
@@ -163,9 +172,11 @@ def run_development_sweep():
     print(f"  Brier Skill Score: Below O < 0.50 = {knee['bss_below_threshold']:.2f} | Above O >= 0.50 = {knee['bss_above_threshold']:.2f}")
 
     output_payload = {
-        "protocol_version": "v2.3.0-publication",
+        "protocol_version": raw_cfg["version"],
+        "operative_config_sha256": cfg_sha256,
         "description": "Exhaustive 2D parameter sweep on real-EO 1536x1536 development cohort for detection and observability threshold calibration",
         "cohort": DEV_EVENTS,
+        "operative_frozen_thresholds": {"detection_threshold": det_th_op, "observability_threshold": obs_th_op},
         "empirical_max_macro_f1_point": best_pt,
         "operating_knee_point": knee,
         "full_sweep_grid": sweep_records

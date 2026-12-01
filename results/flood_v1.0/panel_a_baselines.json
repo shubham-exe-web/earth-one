@@ -1,22 +1,27 @@
 {
-  "schema": "earth_one_panel_a_real_eo_utm10m_v3.0",
-  "sensor_modalities": "Sentinel-1 RTC (VV+VH) + Sentinel-2 L2A (SCL {4,5,6} MNDWI/NDWI) + Copernicus GLO-30 DEM + JRC GSW + Live Open-Meteo ERA5 climatology",
+  "schema": "earth_one_panel_a_real_eo_utm10m_v3.1",
+  "operative_config_sha256": "0135143bfc61a16a7729795a57e83aa051e3b7cae7b15256805214a841bcdebd",
+  "pr_auc_estimator": "sklearn.metrics.average_precision_score",
+  "sensor_modalities": "Sentinel-1 RTC (VV+VH) + Sentinel-2 L2A (SCL {4,5,6} MNDWI/NDWI) + Copernicus GLO-30 DEM + JRC GSW + Live Open-Meteo ERA5 hourly climatology",
   "grid_contract": "1536 x 1536 pixels at 10.0 m x 10.0 m in activation local UTM CRS centered on CEMS areaOfInterestA",
   "total_domain_pixels": 18874368,
   "source_stacks": "data/flood_benchmark_rasters",
   "methods": [
     {
       "name": "Single-Channel SAR Otsu (S1)",
-      "macro_pr_auc": 0.28163,
-      "pooled_pr_auc": 0.21418,
+      "macro_pr_auc": 0.08789,
+      "pooled_pr_auc": 0.0652,
       "pooled_prevalence": 0.02009,
-      "sr_pool": 10.66,
-      "sr_macro": 192.26,
-      "tp_pixels": 256197,
-      "fp_pixels": 7084885,
-      "fn_pixels": 122966,
+      "sr_pool": 3.25,
+      "sr_macro": 5.78,
+      "mean_event_skill_ratio": 5.78,
+      "precision": 0.039,
+      "recall": 0.7147,
+      "tp_pixels": 270996,
+      "fp_pixels": 6682209,
+      "fn_pixels": 108167,
       "evaluated_pixels": 18874368,
-      "area_bias": 19.36,
+      "area_bias": 18.34,
       "note": "Unconstrained S1 VV post-event Otsu threshold",
       "events": [
         {
@@ -25,10 +30,10 @@
           "n_pixels": 2359296,
           "ref_pos": 123660,
           "prevalence": 0.05241,
-          "pr_auc": 0.43638,
-          "skill_ratio": 8.33,
+          "pr_auc": 0.23507,
+          "skill_ratio": 4.48,
           "tp": 103035,
-          "fp": 442232,
+          "fp": 441583,
           "fn": 20625
         },
         {
@@ -37,8 +42,8 @@
           "n_pixels": 2359296,
           "ref_pos": 8973,
           "prevalence": 0.0038,
-          "pr_auc": 0.08399,
-          "skill_ratio": 22.08,
+          "pr_auc": 0.00734,
+          "skill_ratio": 1.93,
           "tp": 5086,
           "fp": 1042274,
           "fn": 3887
@@ -49,8 +54,8 @@
           "n_pixels": 2359296,
           "ref_pos": 614,
           "prevalence": 0.00026,
-          "pr_auc": 0.34677,
-          "skill_ratio": 1332.45,
+          "pr_auc": 0.00246,
+          "skill_ratio": 9.46,
           "tp": 595,
           "fp": 938696,
           "fn": 19
@@ -61,8 +66,8 @@
           "n_pixels": 2359296,
           "ref_pos": 10067,
           "prevalence": 0.00427,
-          "pr_auc": 0.26273,
-          "skill_ratio": 61.57,
+          "pr_auc": 0.00778,
+          "skill_ratio": 1.82,
           "tp": 8658,
           "fp": 1322310,
           "fn": 1409
@@ -73,8 +78,8 @@
           "n_pixels": 2359296,
           "ref_pos": 90804,
           "prevalence": 0.03849,
-          "pr_auc": 0.19277,
-          "skill_ratio": 5.01,
+          "pr_auc": 0.10536,
+          "skill_ratio": 2.74,
           "tp": 42252,
           "fp": 361312,
           "fn": 48552
@@ -85,11 +90,11 @@
           "n_pixels": 2359296,
           "ref_pos": 22805,
           "prevalence": 0.00967,
-          "pr_auc": 0.49247,
-          "skill_ratio": 50.95,
-          "tp": 22042,
-          "fp": 994299,
-          "fn": 763
+          "pr_auc": 0.16837,
+          "skill_ratio": 17.42,
+          "tp": 22484,
+          "fp": 774033,
+          "fn": 321
         },
         {
           "act": "EMSR567",
@@ -97,11 +102,11 @@
           "n_pixels": 2359296,
           "ref_pos": 108001,
           "prevalence": 0.04578,
-          "pr_auc": 0.10356,
-          "skill_ratio": 2.26,
-          "tp": 62919,
-          "fp": 1076865,
-          "fn": 45082
+          "pr_auc": 0.14548,
+          "skill_ratio": 3.18,
+          "tp": 77276,
+          "fp": 895104,
+          "fn": 30725
         },
         {
           "act": "EMSR286",
@@ -109,8 +114,8 @@
           "n_pixels": 2359296,
           "ref_pos": 14239,
           "prevalence": 0.00604,
-          "pr_auc": 0.3344,
-          "skill_ratio": 55.41,
+          "pr_auc": 0.03125,
+          "skill_ratio": 5.18,
           "tp": 11610,
           "fp": 906897,
           "fn": 2629
@@ -119,16 +124,19 @@
     },
     {
       "name": "SAR Amplitude Change Detection",
-      "macro_pr_auc": 0.13705,
-      "pooled_pr_auc": 0.04753,
+      "macro_pr_auc": 0.13855,
+      "pooled_pr_auc": 0.07474,
       "pooled_prevalence": 0.02009,
-      "sr_pool": 2.37,
-      "sr_macro": 25.9,
-      "tp_pixels": 171718,
-      "fp_pixels": 2770718,
-      "fn_pixels": 207445,
+      "sr_pool": 3.72,
+      "sr_macro": 23.64,
+      "mean_event_skill_ratio": 23.64,
+      "precision": 0.0664,
+      "recall": 0.5183,
+      "tp_pixels": 196535,
+      "fp_pixels": 2761267,
+      "fn_pixels": 182628,
       "evaluated_pixels": 18874368,
-      "area_bias": 7.76,
+      "area_bias": 7.8,
       "note": "Unconstrained dual-pol delta-sigma0 change score",
       "events": [
         {
@@ -137,8 +145,8 @@
           "n_pixels": 2359296,
           "ref_pos": 123660,
           "prevalence": 0.05241,
-          "pr_auc": 0.13607,
-          "skill_ratio": 2.6,
+          "pr_auc": 0.13488,
+          "skill_ratio": 2.57,
           "tp": 89660,
           "fp": 445671,
           "fn": 34000
@@ -149,8 +157,8 @@
           "n_pixels": 2359296,
           "ref_pos": 8973,
           "prevalence": 0.0038,
-          "pr_auc": 0.0168,
-          "skill_ratio": 4.42,
+          "pr_auc": 0.01646,
+          "skill_ratio": 4.33,
           "tp": 2434,
           "fp": 220071,
           "fn": 6539
@@ -161,8 +169,8 @@
           "n_pixels": 2359296,
           "ref_pos": 614,
           "prevalence": 0.00026,
-          "pr_auc": 0.02968,
-          "skill_ratio": 114.06,
+          "pr_auc": 0.02768,
+          "skill_ratio": 106.34,
           "tp": 443,
           "fp": 161377,
           "fn": 171
@@ -173,8 +181,8 @@
           "n_pixels": 2359296,
           "ref_pos": 10067,
           "prevalence": 0.00427,
-          "pr_auc": 0.01141,
-          "skill_ratio": 2.67,
+          "pr_auc": 0.00795,
+          "skill_ratio": 1.86,
           "tp": 7914,
           "fp": 1140441,
           "fn": 2153
@@ -185,8 +193,8 @@
           "n_pixels": 2359296,
           "ref_pos": 90804,
           "prevalence": 0.03849,
-          "pr_auc": 0.13185,
-          "skill_ratio": 3.43,
+          "pr_auc": 0.12131,
+          "skill_ratio": 3.15,
           "tp": 30703,
           "fp": 168022,
           "fn": 60101
@@ -197,11 +205,11 @@
           "n_pixels": 2359296,
           "ref_pos": 22805,
           "prevalence": 0.00967,
-          "pr_auc": 0.65484,
-          "skill_ratio": 67.75,
-          "tp": 20732,
-          "fp": 130936,
-          "fn": 2073
+          "pr_auc": 0.54441,
+          "skill_ratio": 56.32,
+          "tp": 22247,
+          "fp": 214749,
+          "fn": 558
         },
         {
           "act": "EMSR567",
@@ -209,11 +217,11 @@
           "n_pixels": 2359296,
           "ref_pos": 108001,
           "prevalence": 0.04578,
-          "pr_auc": 0.04831,
-          "skill_ratio": 1.06,
-          "tp": 10645,
-          "fp": 218107,
-          "fn": 97356
+          "pr_auc": 0.19364,
+          "skill_ratio": 4.23,
+          "tp": 33947,
+          "fp": 124843,
+          "fn": 74054
         },
         {
           "act": "EMSR286",
@@ -221,8 +229,8 @@
           "n_pixels": 2359296,
           "ref_pos": 14239,
           "prevalence": 0.00604,
-          "pr_auc": 0.06744,
-          "skill_ratio": 11.17,
+          "pr_auc": 0.06207,
+          "skill_ratio": 10.28,
           "tp": 9187,
           "fp": 286093,
           "fn": 5052
@@ -231,16 +239,19 @@
     },
     {
       "name": "Additive Linear Blending (Mode A)",
-      "macro_pr_auc": 0.17592,
-      "pooled_pr_auc": 0.04302,
+      "macro_pr_auc": 0.15686,
+      "pooled_pr_auc": 0.04218,
       "pooled_prevalence": 0.02009,
-      "sr_pool": 2.14,
-      "sr_macro": 26.67,
-      "tp_pixels": 346551,
-      "fp_pixels": 17414988,
-      "fn_pixels": 32612,
+      "sr_pool": 2.1,
+      "sr_macro": 30.76,
+      "mean_event_skill_ratio": 30.76,
+      "precision": 0.0197,
+      "recall": 0.908,
+      "tp_pixels": 344295,
+      "fp_pixels": 17118330,
+      "fn_pixels": 34868,
       "evaluated_pixels": 18874368,
-      "area_bias": 46.84,
+      "area_bias": 46.06,
       "note": "Weighted additive linear combination (slope penalty bypassed)",
       "events": [
         {
@@ -249,11 +260,11 @@
           "n_pixels": 2359296,
           "ref_pos": 123660,
           "prevalence": 0.05241,
-          "pr_auc": 0.10524,
-          "skill_ratio": 2.01,
-          "tp": 123646,
-          "fp": 2170802,
-          "fn": 14
+          "pr_auc": 0.16507,
+          "skill_ratio": 3.15,
+          "tp": 123627,
+          "fp": 2047298,
+          "fn": 33
         },
         {
           "act": "EMSR468",
@@ -261,8 +272,8 @@
           "n_pixels": 2359296,
           "ref_pos": 8973,
           "prevalence": 0.0038,
-          "pr_auc": 0.32549,
-          "skill_ratio": 85.58,
+          "pr_auc": 0.15568,
+          "skill_ratio": 40.93,
           "tp": 8973,
           "fp": 2350323,
           "fn": 0
@@ -273,10 +284,10 @@
           "n_pixels": 2359296,
           "ref_pos": 614,
           "prevalence": 0.00026,
-          "pr_auc": 0.00818,
-          "skill_ratio": 31.42,
+          "pr_auc": 0.03262,
+          "skill_ratio": 125.35,
           "tp": 614,
-          "fp": 2358386,
+          "fp": 2358452,
           "fn": 0
         },
         {
@@ -285,10 +296,10 @@
           "n_pixels": 2359296,
           "ref_pos": 10067,
           "prevalence": 0.00427,
-          "pr_auc": 0.01122,
-          "skill_ratio": 2.63,
+          "pr_auc": 0.00812,
+          "skill_ratio": 1.9,
           "tp": 10067,
-          "fp": 2349228,
+          "fp": 2349229,
           "fn": 0
         },
         {
@@ -297,11 +308,11 @@
           "n_pixels": 2359296,
           "ref_pos": 90804,
           "prevalence": 0.03849,
-          "pr_auc": 0.11318,
-          "skill_ratio": 2.94,
-          "tp": 58796,
-          "fp": 1257949,
-          "fn": 32008
+          "pr_auc": 0.12296,
+          "skill_ratio": 3.19,
+          "tp": 56231,
+          "fp": 1081434,
+          "fn": 34573
         },
         {
           "act": "EMSR445",
@@ -309,11 +320,11 @@
           "n_pixels": 2359296,
           "ref_pos": 22805,
           "prevalence": 0.00967,
-          "pr_auc": 0.68801,
-          "skill_ratio": 71.18,
-          "tp": 22794,
-          "fp": 2336034,
-          "fn": 11
+          "pr_auc": 0.50084,
+          "skill_ratio": 51.81,
+          "tp": 22789,
+          "fp": 2336102,
+          "fn": 16
         },
         {
           "act": "EMSR567",
@@ -321,10 +332,10 @@
           "n_pixels": 2359296,
           "ref_pos": 108001,
           "prevalence": 0.04578,
-          "pr_auc": 0.05751,
-          "skill_ratio": 1.26,
+          "pr_auc": 0.17342,
+          "skill_ratio": 3.79,
           "tp": 108001,
-          "fp": 2251284,
+          "fp": 2251256,
           "fn": 0
         },
         {
@@ -333,26 +344,29 @@
           "n_pixels": 2359296,
           "ref_pos": 14239,
           "prevalence": 0.00604,
-          "pr_auc": 0.09851,
-          "skill_ratio": 16.32,
-          "tp": 13660,
-          "fp": 2340982,
-          "fn": 579
+          "pr_auc": 0.09615,
+          "skill_ratio": 15.93,
+          "tp": 13993,
+          "fp": 2344236,
+          "fn": 246
         }
       ]
     },
     {
       "name": "Unconstrained Multi-Modal Fusion (Mode B)",
-      "macro_pr_auc": 0.17064,
-      "pooled_pr_auc": 0.05026,
+      "macro_pr_auc": 0.14379,
+      "pooled_pr_auc": 0.05083,
       "pooled_prevalence": 0.02009,
-      "sr_pool": 2.5,
-      "sr_macro": 25.99,
-      "tp_pixels": 103994,
-      "fp_pixels": 1480369,
-      "fn_pixels": 275169,
+      "sr_pool": 2.53,
+      "sr_macro": 28.8,
+      "mean_event_skill_ratio": 28.8,
+      "precision": 0.078,
+      "recall": 0.3441,
+      "tp_pixels": 130454,
+      "fp_pixels": 1542068,
+      "fn_pixels": 248709,
       "evaluated_pixels": 18874368,
-      "area_bias": 4.18,
+      "area_bias": 4.41,
       "note": "Gated 5-channel fusion without observability filtering (O >= 0.00)",
       "events": [
         {
@@ -361,11 +375,11 @@
           "n_pixels": 2359296,
           "ref_pos": 123660,
           "prevalence": 0.05241,
-          "pr_auc": 0.16229,
-          "skill_ratio": 3.1,
-          "tp": 37509,
-          "fp": 164380,
-          "fn": 86151
+          "pr_auc": 0.15911,
+          "skill_ratio": 3.04,
+          "tp": 53015,
+          "fp": 235853,
+          "fn": 70645
         },
         {
           "act": "EMSR468",
@@ -373,11 +387,11 @@
           "n_pixels": 2359296,
           "ref_pos": 8973,
           "prevalence": 0.0038,
-          "pr_auc": 0.27842,
-          "skill_ratio": 73.2,
-          "tp": 3431,
-          "fp": 6164,
-          "fn": 5542
+          "pr_auc": 0.12505,
+          "skill_ratio": 32.88,
+          "tp": 1413,
+          "fp": 5465,
+          "fn": 7560
         },
         {
           "act": "EMSR517",
@@ -385,11 +399,11 @@
           "n_pixels": 2359296,
           "ref_pos": 614,
           "prevalence": 0.00026,
-          "pr_auc": 0.01292,
-          "skill_ratio": 49.63,
-          "tp": 337,
-          "fp": 28461,
-          "fn": 277
+          "pr_auc": 0.03375,
+          "skill_ratio": 129.69,
+          "tp": 436,
+          "fp": 65763,
+          "fn": 178
         },
         {
           "act": "EMSR464",
@@ -397,11 +411,11 @@
           "n_pixels": 2359296,
           "ref_pos": 10067,
           "prevalence": 0.00427,
-          "pr_auc": 0.01134,
-          "skill_ratio": 2.66,
-          "tp": 7486,
-          "fp": 1013924,
-          "fn": 2581
+          "pr_auc": 0.00822,
+          "skill_ratio": 1.93,
+          "tp": 7540,
+          "fp": 1026099,
+          "fn": 2527
         },
         {
           "act": "EMSR357",
@@ -409,11 +423,11 @@
           "n_pixels": 2359296,
           "ref_pos": 90804,
           "prevalence": 0.03849,
-          "pr_auc": 0.13285,
-          "skill_ratio": 3.45,
-          "tp": 28887,
-          "fp": 143167,
-          "fn": 61917
+          "pr_auc": 0.12134,
+          "skill_ratio": 3.15,
+          "tp": 25381,
+          "fp": 116763,
+          "fn": 65423
         },
         {
           "act": "EMSR445",
@@ -421,11 +435,11 @@
           "n_pixels": 2359296,
           "ref_pos": 22805,
           "prevalence": 0.00967,
-          "pr_auc": 0.6966,
-          "skill_ratio": 72.07,
-          "tp": 19443,
-          "fp": 19177,
-          "fn": 3362
+          "pr_auc": 0.51972,
+          "skill_ratio": 53.77,
+          "tp": 21583,
+          "fp": 54065,
+          "fn": 1222
         },
         {
           "act": "EMSR567",
@@ -433,11 +447,11 @@
           "n_pixels": 2359296,
           "ref_pos": 108001,
           "prevalence": 0.04578,
-          "pr_auc": 0.05477,
-          "skill_ratio": 1.2,
-          "tp": 6321,
-          "fp": 98733,
-          "fn": 101680
+          "pr_auc": 0.16956,
+          "skill_ratio": 3.7,
+          "tp": 20488,
+          "fp": 30960,
+          "fn": 87513
         },
         {
           "act": "EMSR286",
@@ -445,39 +459,42 @@
           "n_pixels": 2359296,
           "ref_pos": 14239,
           "prevalence": 0.00604,
-          "pr_auc": 0.01597,
-          "skill_ratio": 2.65,
-          "tp": 580,
-          "fp": 6363,
-          "fn": 13659
+          "pr_auc": 0.01354,
+          "skill_ratio": 2.24,
+          "tp": 598,
+          "fp": 7100,
+          "fn": 13641
         }
       ]
     },
     {
       "name": "Mode B + Observability Filter (O >= 0.50)",
-      "macro_pr_auc": 0.20702,
-      "pooled_pr_auc": 0.05532,
-      "pooled_prevalence": 0.03037,
+      "macro_pr_auc": 0.17933,
+      "pooled_pr_auc": 0.05623,
+      "pooled_prevalence": 0.03089,
       "sr_pool": 1.82,
-      "sr_macro": 13.12,
-      "tp_pixels": 97909,
-      "fp_pixels": 1378331,
-      "fn_pixels": 173024,
-      "evaluated_pixels": 8920404,
-      "area_bias": 5.45,
+      "sr_macro": 16.4,
+      "mean_event_skill_ratio": 16.4,
+      "precision": 0.0773,
+      "recall": 0.4508,
+      "tp_pixels": 121072,
+      "fp_pixels": 1445569,
+      "fn_pixels": 147529,
+      "evaluated_pixels": 8695125,
+      "area_bias": 5.83,
       "note": "Gated 5-channel fusion evaluated strictly in resolvable domain",
       "events": [
         {
           "act": "EMSR348",
           "country": "Mozambique",
-          "n_pixels": 2049166,
-          "ref_pos": 100750,
-          "prevalence": 0.04917,
-          "pr_auc": 0.16054,
-          "skill_ratio": 3.27,
-          "tp": 35309,
-          "fp": 150470,
-          "fn": 65441
+          "n_pixels": 1956548,
+          "ref_pos": 100739,
+          "prevalence": 0.05149,
+          "pr_auc": 0.16005,
+          "skill_ratio": 3.11,
+          "tp": 51095,
+          "fp": 218636,
+          "fn": 49644
         },
         {
           "act": "EMSR468",
@@ -485,11 +502,11 @@
           "n_pixels": 77847,
           "ref_pos": 4215,
           "prevalence": 0.05414,
-          "pr_auc": 0.32135,
-          "skill_ratio": 5.94,
-          "tp": 1947,
-          "fp": 3939,
-          "fn": 2268
+          "pr_auc": 0.15365,
+          "skill_ratio": 2.84,
+          "tp": 764,
+          "fp": 3546,
+          "fn": 3451
         },
         {
           "act": "EMSR517",
@@ -497,11 +514,11 @@
           "n_pixels": 1002539,
           "ref_pos": 571,
           "prevalence": 0.00057,
-          "pr_auc": 0.01624,
-          "skill_ratio": 28.51,
-          "tp": 330,
-          "fp": 22670,
-          "fn": 241
+          "pr_auc": 0.04079,
+          "skill_ratio": 71.62,
+          "tp": 424,
+          "fp": 51535,
+          "fn": 147
         },
         {
           "act": "EMSR464",
@@ -509,23 +526,23 @@
           "n_pixels": 2061645,
           "ref_pos": 9326,
           "prevalence": 0.00452,
-          "pr_auc": 0.01174,
-          "skill_ratio": 2.6,
-          "tp": 7328,
-          "fp": 978470,
-          "fn": 1998
+          "pr_auc": 0.00838,
+          "skill_ratio": 1.85,
+          "tp": 7374,
+          "fp": 987985,
+          "fn": 1952
         },
         {
           "act": "EMSR357",
           "country": "India Mahanadi",
-          "n_pixels": 1024923,
-          "ref_pos": 57341,
-          "prevalence": 0.05595,
-          "pr_auc": 0.18547,
-          "skill_ratio": 3.32,
-          "tp": 28723,
-          "fp": 132855,
-          "fn": 28618
+          "n_pixels": 892262,
+          "ref_pos": 55020,
+          "prevalence": 0.06166,
+          "pr_auc": 0.18508,
+          "skill_ratio": 3.0,
+          "tp": 25251,
+          "fp": 108724,
+          "fn": 29769
         },
         {
           "act": "EMSR445",
@@ -533,11 +550,11 @@
           "n_pixels": 1588507,
           "ref_pos": 21343,
           "prevalence": 0.01344,
-          "pr_auc": 0.732,
-          "skill_ratio": 54.48,
-          "tp": 18727,
-          "fp": 16283,
-          "fn": 2616
+          "pr_auc": 0.54075,
+          "skill_ratio": 40.25,
+          "tp": 20668,
+          "fp": 47980,
+          "fn": 675
         },
         {
           "act": "EMSR567",
@@ -545,11 +562,11 @@
           "n_pixels": 1093570,
           "ref_pos": 76784,
           "prevalence": 0.07021,
-          "pr_auc": 0.07164,
-          "skill_ratio": 1.02,
-          "tp": 5029,
-          "fp": 68423,
-          "fn": 71755
+          "pr_auc": 0.18729,
+          "skill_ratio": 2.67,
+          "tp": 14964,
+          "fp": 21432,
+          "fn": 61820
         },
         {
           "act": "EMSR286",
@@ -557,11 +574,354 @@
           "n_pixels": 22207,
           "ref_pos": 603,
           "prevalence": 0.02715,
-          "pr_auc": 0.15721,
-          "skill_ratio": 5.79,
-          "tp": 516,
-          "fp": 5221,
-          "fn": 87
+          "pr_auc": 0.15863,
+          "skill_ratio": 5.84,
+          "tp": 532,
+          "fp": 5731,
+          "fn": 71
+        }
+      ]
+    }
+  ],
+  "primary_24h_activations": [
+    "EMSR348",
+    "EMSR468",
+    "EMSR517",
+    "EMSR445"
+  ],
+  "primary_24h_methods": [
+    {
+      "name": "Single-Channel SAR Otsu (S1)",
+      "macro_pr_auc": 0.10331,
+      "pooled_pr_auc": 0.11265,
+      "pooled_prevalence": 0.01654,
+      "sr_pool": 6.81,
+      "sr_macro": 8.32,
+      "mean_event_skill_ratio": 8.32,
+      "precision": 0.0394,
+      "recall": 0.8407,
+      "tp_pixels": 131200,
+      "fp_pixels": 3196586,
+      "fn_pixels": 24852,
+      "evaluated_pixels": 9437184,
+      "area_bias": 21.32,
+      "note": "Unconstrained S1 VV post-event Otsu threshold",
+      "events": [
+        {
+          "act": "EMSR348",
+          "country": "Mozambique",
+          "n_pixels": 2359296,
+          "ref_pos": 123660,
+          "prevalence": 0.05241,
+          "pr_auc": 0.23507,
+          "skill_ratio": 4.48,
+          "tp": 103035,
+          "fp": 441583,
+          "fn": 20625
+        },
+        {
+          "act": "EMSR468",
+          "country": "Italy Tanaro",
+          "n_pixels": 2359296,
+          "ref_pos": 8973,
+          "prevalence": 0.0038,
+          "pr_auc": 0.00734,
+          "skill_ratio": 1.93,
+          "tp": 5086,
+          "fp": 1042274,
+          "fn": 3887
+        },
+        {
+          "act": "EMSR517",
+          "country": "Germany Moselle",
+          "n_pixels": 2359296,
+          "ref_pos": 614,
+          "prevalence": 0.00026,
+          "pr_auc": 0.00246,
+          "skill_ratio": 9.46,
+          "tp": 595,
+          "fp": 938696,
+          "fn": 19
+        },
+        {
+          "act": "EMSR445",
+          "country": "Ukraine Prut",
+          "n_pixels": 2359296,
+          "ref_pos": 22805,
+          "prevalence": 0.00967,
+          "pr_auc": 0.16837,
+          "skill_ratio": 17.42,
+          "tp": 22484,
+          "fp": 774033,
+          "fn": 321
+        }
+      ]
+    },
+    {
+      "name": "SAR Amplitude Change Detection",
+      "macro_pr_auc": 0.18086,
+      "pooled_pr_auc": 0.17489,
+      "pooled_prevalence": 0.01654,
+      "sr_pool": 10.58,
+      "sr_macro": 42.39,
+      "mean_event_skill_ratio": 42.39,
+      "precision": 0.0992,
+      "recall": 0.7355,
+      "tp_pixels": 114784,
+      "fp_pixels": 1041868,
+      "fn_pixels": 41268,
+      "evaluated_pixels": 9437184,
+      "area_bias": 7.41,
+      "note": "Unconstrained dual-pol delta-sigma0 change score",
+      "events": [
+        {
+          "act": "EMSR348",
+          "country": "Mozambique",
+          "n_pixels": 2359296,
+          "ref_pos": 123660,
+          "prevalence": 0.05241,
+          "pr_auc": 0.13488,
+          "skill_ratio": 2.57,
+          "tp": 89660,
+          "fp": 445671,
+          "fn": 34000
+        },
+        {
+          "act": "EMSR468",
+          "country": "Italy Tanaro",
+          "n_pixels": 2359296,
+          "ref_pos": 8973,
+          "prevalence": 0.0038,
+          "pr_auc": 0.01646,
+          "skill_ratio": 4.33,
+          "tp": 2434,
+          "fp": 220071,
+          "fn": 6539
+        },
+        {
+          "act": "EMSR517",
+          "country": "Germany Moselle",
+          "n_pixels": 2359296,
+          "ref_pos": 614,
+          "prevalence": 0.00026,
+          "pr_auc": 0.02768,
+          "skill_ratio": 106.34,
+          "tp": 443,
+          "fp": 161377,
+          "fn": 171
+        },
+        {
+          "act": "EMSR445",
+          "country": "Ukraine Prut",
+          "n_pixels": 2359296,
+          "ref_pos": 22805,
+          "prevalence": 0.00967,
+          "pr_auc": 0.54441,
+          "skill_ratio": 56.32,
+          "tp": 22247,
+          "fp": 214749,
+          "fn": 558
+        }
+      ]
+    },
+    {
+      "name": "Additive Linear Blending (Mode A)",
+      "macro_pr_auc": 0.21355,
+      "pooled_pr_auc": 0.15344,
+      "pooled_prevalence": 0.01654,
+      "sr_pool": 9.28,
+      "sr_macro": 55.31,
+      "mean_event_skill_ratio": 55.31,
+      "precision": 0.0169,
+      "recall": 0.9997,
+      "tp_pixels": 156003,
+      "fp_pixels": 9092175,
+      "fn_pixels": 49,
+      "evaluated_pixels": 9437184,
+      "area_bias": 59.26,
+      "note": "Weighted additive linear combination (slope penalty bypassed)",
+      "events": [
+        {
+          "act": "EMSR348",
+          "country": "Mozambique",
+          "n_pixels": 2359296,
+          "ref_pos": 123660,
+          "prevalence": 0.05241,
+          "pr_auc": 0.16507,
+          "skill_ratio": 3.15,
+          "tp": 123627,
+          "fp": 2047298,
+          "fn": 33
+        },
+        {
+          "act": "EMSR468",
+          "country": "Italy Tanaro",
+          "n_pixels": 2359296,
+          "ref_pos": 8973,
+          "prevalence": 0.0038,
+          "pr_auc": 0.15568,
+          "skill_ratio": 40.93,
+          "tp": 8973,
+          "fp": 2350323,
+          "fn": 0
+        },
+        {
+          "act": "EMSR517",
+          "country": "Germany Moselle",
+          "n_pixels": 2359296,
+          "ref_pos": 614,
+          "prevalence": 0.00026,
+          "pr_auc": 0.03262,
+          "skill_ratio": 125.35,
+          "tp": 614,
+          "fp": 2358452,
+          "fn": 0
+        },
+        {
+          "act": "EMSR445",
+          "country": "Ukraine Prut",
+          "n_pixels": 2359296,
+          "ref_pos": 22805,
+          "prevalence": 0.00967,
+          "pr_auc": 0.50084,
+          "skill_ratio": 51.81,
+          "tp": 22789,
+          "fp": 2336102,
+          "fn": 16
+        }
+      ]
+    },
+    {
+      "name": "Unconstrained Multi-Modal Fusion (Mode B)",
+      "macro_pr_auc": 0.20941,
+      "pooled_pr_auc": 0.16146,
+      "pooled_prevalence": 0.01654,
+      "sr_pool": 9.76,
+      "sr_macro": 54.85,
+      "mean_event_skill_ratio": 54.85,
+      "precision": 0.1747,
+      "recall": 0.4899,
+      "tp_pixels": 76447,
+      "fp_pixels": 361146,
+      "fn_pixels": 79605,
+      "evaluated_pixels": 9437184,
+      "area_bias": 2.8,
+      "note": "Gated 5-channel fusion without observability filtering (O >= 0.00)",
+      "events": [
+        {
+          "act": "EMSR348",
+          "country": "Mozambique",
+          "n_pixels": 2359296,
+          "ref_pos": 123660,
+          "prevalence": 0.05241,
+          "pr_auc": 0.15911,
+          "skill_ratio": 3.04,
+          "tp": 53015,
+          "fp": 235853,
+          "fn": 70645
+        },
+        {
+          "act": "EMSR468",
+          "country": "Italy Tanaro",
+          "n_pixels": 2359296,
+          "ref_pos": 8973,
+          "prevalence": 0.0038,
+          "pr_auc": 0.12505,
+          "skill_ratio": 32.88,
+          "tp": 1413,
+          "fp": 5465,
+          "fn": 7560
+        },
+        {
+          "act": "EMSR517",
+          "country": "Germany Moselle",
+          "n_pixels": 2359296,
+          "ref_pos": 614,
+          "prevalence": 0.00026,
+          "pr_auc": 0.03375,
+          "skill_ratio": 129.69,
+          "tp": 436,
+          "fp": 65763,
+          "fn": 178
+        },
+        {
+          "act": "EMSR445",
+          "country": "Ukraine Prut",
+          "n_pixels": 2359296,
+          "ref_pos": 22805,
+          "prevalence": 0.00967,
+          "pr_auc": 0.51972,
+          "skill_ratio": 53.77,
+          "tp": 21583,
+          "fp": 54065,
+          "fn": 1222
+        }
+      ]
+    },
+    {
+      "name": "Mode B + Observability Filter (O >= 0.50)",
+      "macro_pr_auc": 0.22381,
+      "pooled_pr_auc": 0.17819,
+      "pooled_prevalence": 0.02743,
+      "sr_pool": 6.5,
+      "sr_macro": 29.46,
+      "mean_event_skill_ratio": 29.46,
+      "precision": 0.1849,
+      "recall": 0.575,
+      "tp_pixels": 72951,
+      "fp_pixels": 321697,
+      "fn_pixels": 53917,
+      "evaluated_pixels": 4625441,
+      "area_bias": 3.11,
+      "note": "Gated 5-channel fusion evaluated strictly in resolvable domain",
+      "events": [
+        {
+          "act": "EMSR348",
+          "country": "Mozambique",
+          "n_pixels": 1956548,
+          "ref_pos": 100739,
+          "prevalence": 0.05149,
+          "pr_auc": 0.16005,
+          "skill_ratio": 3.11,
+          "tp": 51095,
+          "fp": 218636,
+          "fn": 49644
+        },
+        {
+          "act": "EMSR468",
+          "country": "Italy Tanaro",
+          "n_pixels": 77847,
+          "ref_pos": 4215,
+          "prevalence": 0.05414,
+          "pr_auc": 0.15365,
+          "skill_ratio": 2.84,
+          "tp": 764,
+          "fp": 3546,
+          "fn": 3451
+        },
+        {
+          "act": "EMSR517",
+          "country": "Germany Moselle",
+          "n_pixels": 1002539,
+          "ref_pos": 571,
+          "prevalence": 0.00057,
+          "pr_auc": 0.04079,
+          "skill_ratio": 71.62,
+          "tp": 424,
+          "fp": 51535,
+          "fn": 147
+        },
+        {
+          "act": "EMSR445",
+          "country": "Ukraine Prut",
+          "n_pixels": 1588507,
+          "ref_pos": 21343,
+          "prevalence": 0.01344,
+          "pr_auc": 0.54075,
+          "skill_ratio": 40.25,
+          "tp": 20668,
+          "fp": 47980,
+          "fn": 675
         }
       ]
     }
