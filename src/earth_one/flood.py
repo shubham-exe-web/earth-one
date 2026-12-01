@@ -117,6 +117,14 @@ def load_operative_flood_config(
     return FloodEvidenceConfig(**kwargs), raw, cfg_sha256
 
 
+def load_regime_router_config(
+    config_path: str | Path | None = None,
+) -> dict[str, Any]:
+    """Load the regime_router section from the operative Flood configuration JSON."""
+    _, raw, _ = load_operative_flood_config(config_path)
+    return dict(raw.get("regime_router", {}))
+
+
 def compute_sar_water_evidence(
     vv_before: np.ndarray,
     vv_event: np.ndarray,

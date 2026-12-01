@@ -65,7 +65,84 @@
     "scl_valid_classes": [4, 5, 6],
     "era5_source": "Open-Meteo Historical Weather API (ERA5 hourly precipitation)",
     "era5_antecedent_hours": 72,
-    "era5_climatology_years": "1991-2020"
+    "era5_climatology_years": "1991-2020",
+    "era5_climatology_method": "rolling_3day_sum_of_daily_precipitation_sum"
+  },
+  "regime_router": {
+    "router_version": "0.2",
+    "min_confidence_floor": 0.60,
+    "regimes": {
+      "INLAND_RIVERINE_PLUVIAL": {
+        "weight_sar": 0.35,
+        "weight_optical": 0.25,
+        "weight_novelty": 0.20,
+        "weight_rain": 0.10,
+        "weight_terrain": 0.10,
+        "sar_delta_vv_thresh_db": -2.0,
+        "permanent_water_max_freq": 0.80,
+        "terrain_max_slope_deg": 6.0,
+        "terrain_cutoff_slope_deg": 12.0,
+        "apply_morphological_opening": true,
+        "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20
+      },
+      "COASTAL_ESTUARINE_TIDAL": {
+        "weight_sar": 0.32,
+        "weight_optical": 0.28,
+        "weight_novelty": 0.25,
+        "weight_rain": 0.08,
+        "weight_terrain": 0.07,
+        "sar_delta_vv_thresh_db": -2.2,
+        "permanent_water_max_freq": 0.75,
+        "terrain_max_slope_deg": 8.0,
+        "terrain_cutoff_slope_deg": 15.0,
+        "apply_morphological_opening": true,
+        "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20
+      },
+      "INLAND_RIVERINE_MEGA": {
+        "weight_sar": 0.40,
+        "weight_optical": 0.25,
+        "weight_novelty": 0.20,
+        "weight_rain": 0.10,
+        "weight_terrain": 0.05,
+        "sar_delta_vv_thresh_db": -2.0,
+        "permanent_water_max_freq": 0.80,
+        "terrain_max_slope_deg": 8.0,
+        "terrain_cutoff_slope_deg": 15.0,
+        "apply_morphological_opening": true,
+        "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20
+      },
+      "WETLAND_SEASONAL": {
+        "weight_sar": 0.30,
+        "weight_optical": 0.30,
+        "weight_novelty": 0.30,
+        "weight_rain": 0.05,
+        "weight_terrain": 0.05,
+        "sar_delta_vv_thresh_db": -2.0,
+        "permanent_water_max_freq": 0.60,
+        "terrain_max_slope_deg": 8.0,
+        "terrain_cutoff_slope_deg": 15.0,
+        "apply_morphological_opening": true,
+        "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20
+      },
+      "MIXED_UNCERTAIN": {
+        "weight_sar": 0.35,
+        "weight_optical": 0.25,
+        "weight_novelty": 0.20,
+        "weight_rain": 0.10,
+        "weight_terrain": 0.10,
+        "sar_delta_vv_thresh_db": -2.0,
+        "permanent_water_max_freq": 0.80,
+        "terrain_max_slope_deg": 8.0,
+        "terrain_cutoff_slope_deg": 15.0,
+        "apply_morphological_opening": true,
+        "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20
+      }
+    }
   },
   "evaluation": {
     "pr_auc_estimator": "sklearn.metrics.average_precision_score",

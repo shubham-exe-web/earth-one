@@ -1,18 +1,19 @@
-# Earth One Flood Module: Reproduction & Benchmark Execution Guide
+# Earth One Flood Module: Reproduction & Benchmark Execution Guide (`v2.3.1-publication`)
 
-This guide details how to reproduce all Version 14 benchmarks, manifests, statistical tests, and figures reported in *Pure and Applied Geophysics* directly from genuine five-channel $1536 \times 1536$ UTM $10.0\text{ m}$ Earth observation tensors.
+This guide details how to reproduce all `v2.3.1-publication` benchmarks, manifests, statistical tests, and figures reported in *Pure and Applied Geophysics* directly from genuine five-channel $1536 \times 1536$ UTM $10.0\text{ m}$ Earth observation tensors.
 
 ## 1. Quick Reproduction
 
 ```bash
 git clone https://github.com/shubham-exe-web/earth-one.git
 cd earth-one
+git checkout v2.3.1-publication
 pip install -e .
 
-# Verify unit & integration test suite
+# Verify automated test suite
 python -m pytest -q
 
-# Rebuild label-blind 1536x1536 UTM 10.0m stacks (Planetary Computer STAC + causal S2 + hourly Open-Meteo ERA5)
+# Rebuild label-blind 1536x1536 UTM 10.0m stacks (Planetary Computer STAC + exact transformed UTM polygon + causal S2 + hourly Open-Meteo ERA5)
 python scripts/extract_real_eo_validation_stacks.py
 
 # Calibration, Baselines (Table 4A), LOCO Ablation (46.07%, Table 4C), Held-Out Validation (Tables 2a/2b/4B/5), Stats (Table 3)
@@ -31,7 +32,7 @@ python scripts/generate_reconciled_figures.py
 
 ## 2. Authoritative Configuration & Output Manifests
 
-- **Operative 10 m Configuration:** `configs/flood/v2.3_operative_utm10m/operative_config.json` (SHA-256 `0135143b...`, preserving historical `configs/flood/frozen_v1.0/*` untouched).
+- **Operative 10 m Configuration (incl. `regime_router` v0.2 presets):** `configs/flood/v2.3_operative_utm10m/operative_config.json` (SHA-256 `6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8`, preserving historical `configs/flood/frozen_v1.0/*` untouched).
 - **Extraction & Validation Manifests:**
   - `results/flood_v1.0/real_eo_extraction_manifest.json`
   - `results/flood_v1.0/validation_manifest_1536_utm10m.json`

@@ -42,7 +42,7 @@ from rasterio.transform import from_bounds
 from rasterio.warp import Resampling, reproject, transform as rio_transform, transform_bounds, transform_geom
 import requests
 import shapefile
-from shapely.geometry import box, shape
+from shapely.geometry import box, mapping, shape
 from shapely.ops import unary_union
 
 ROOT = Path(__file__).resolve().parent.parent
@@ -172,10 +172,12 @@ def select_best_rtc_pair(
     bbox_wgs84: list[float],
     ref_datetime_str: str,
     temporal_cfg: dict,
+    tile_poly=None,
 ) -> tuple[list[dict], list[dict], dict]:
     """Select CEMS-reference-anchored post-event S1 RTC and strict same-orbit/pass repeat pre-event scene."""
     ref_dt = _parse_utc(ref_datetime_str)
-    tile_poly = box(*bbox_wgs84)
+    if tile_poly is None:
+        tile_poly = box(*bbox_wgs84)
     min_cov = float(temporal_cfg.get("s1_min_bbox_coverage", 0.80))
     partial_min_cov = 0.45
     pre_min_d = float(temporal_cfg.get("s1_pre_interval_days_min", 5.5))
@@ -285,10 +287,12 @@ def select_best_s2_group(
     bbox_wgs84: list[float],
     t_inference_str: str,
     lookback_days: float = 8.0,
+    tile_poly=None,
 ) -> tuple[list[dict], float | None]:
     """Select clearest Sentinel-2 L2A mosaic strictly in [t_inf - lookback_days, t_inf] (0 <= t_inf - t_S2 <= 8d)."""
     t_inf = _parse_utc(t_inference_str)
-    tile_poly = box(*bbox_wgs84)
+    if tile_poly is None:
+        tile_poly = box(*bbox_wgs84)
     start = (t_inf - timedelta(days=lookback_days + 1.0)).strftime("%Y-%m-%dT00:00:00Z")
     end = t_inf.strftime("%Y-%m-%dT%H:%M:%SZ")
     items = search_stac("sentinel-2-l2a", bbox_wgs84, f"{start}/{end}", limit=50)
@@ -413,6 +417,7 @@ def fetch_live_era5_rainfall(
         "n_hours": int(len(strict_rows)),
         "p72h_mm": round(p72h_mm, 2),
         "max_hourly_mm": round(max_hr_mm, 2),
+        "climatology_method": "rolling_3day_sum_of_daily_precipitation_sum_1991_2020",
         "climatology_1991_2020_mean_72h_mm": round(clim_mean, 2),
         "climatology_1991_2020_std_72h_mm": round(clim_std, 2),
         "z_rain": round(z_rain, 3),
@@ -563,15 +568,18 @@ def extract_event(
                 )
                 return meta
 
-    # 1. Unbiased pre-delineation AOI centroid window selection
+    # 1. Unbiased pre-delineation AOI centroid window selection & exact transformed UTM tile polygon
     utm_crs, utm_bounds, bbox_wgs84, cen_lat, cen_lon = choose_unbiased_aoi_utm_grid(
         act, size=size, pixel_res_m=pixel_res_m
     )
+    utm_poly_wgs84 = shape(transform_geom(utm_crs, "EPSG:4326", mapping(box(*utm_bounds))))
     dst_tf = from_bounds(*utm_bounds, size, size)
     search_bbox = [bbox_wgs84[0] - 0.02, bbox_wgs84[1] - 0.02, bbox_wgs84[2] + 0.02, bbox_wgs84[3] + 0.02]
 
     # 2. Channel A: Sentinel-1 RTC VV+VH (anchored to CEMS reference_datetime, strict same relative-orbit + pass)
-    pre_grp, post_grp, s1_timing = select_best_rtc_pair(bbox_wgs84, ev["reference_datetime"], temp_cfg)
+    pre_grp, post_grp, s1_timing = select_best_rtc_pair(
+        bbox_wgs84, ev["reference_datetime"], temp_cfg, tile_poly=utm_poly_wgs84
+    )
     s1_event_dt = post_grp[0]["properties"]["datetime"]
     s1_before_dt = pre_grp[0]["properties"]["datetime"]
 
@@ -608,7 +616,7 @@ def extract_event(
 
     # 6. Channel B: Sentinel-2 MSI L2A (causal 0 <= t_inf - t_S2 <= 8d; SCL strictly {4,5,6})
     s2_grp, s1_s2_gap_h = select_best_s2_group(
-        bbox_wgs84, s1_event_dt, lookback_days=float(temp_cfg.get("s2_causal_lookback_days_max", 8.0))
+        bbox_wgs84, s1_event_dt, lookback_days=float(temp_cfg.get("s2_causal_lookback_days_max", 8.0)), tile_poly=utm_poly_wgs84
     )
     opt_g = opt_r = None
     opt_valid = np.zeros((size, size), dtype=bool)

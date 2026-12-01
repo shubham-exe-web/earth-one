@@ -19,8 +19,50 @@ from typing import Any
 
 import numpy as np
 
-from .flood import FloodEvidenceConfig
+from .flood import FloodEvidenceConfig, load_regime_router_config
 from .coastal_context import compute_intertidal_suppression_mask, CoastalContextProfile
+
+
+_FALLBACK_REGIME_DEFAULTS: dict[str, dict[str, Any]] = {
+    "INLAND_RIVERINE_PLUVIAL": {
+        "weight_sar": 0.35, "weight_optical": 0.25, "weight_novelty": 0.20,
+        "weight_rain": 0.10, "weight_terrain": 0.10,
+        "terrain_max_slope_deg": 6.0, "terrain_cutoff_slope_deg": 12.0,
+        "apply_morphological_opening": True, "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20,
+    },
+    "COASTAL_ESTUARINE_TIDAL": {
+        "weight_sar": 0.32, "weight_optical": 0.28, "weight_novelty": 0.25,
+        "weight_rain": 0.08, "weight_terrain": 0.07,
+        "sar_delta_vv_thresh_db": -2.2, "permanent_water_max_freq": 0.75,
+        "apply_morphological_opening": True, "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20,
+    },
+    "INLAND_RIVERINE_MEGA": {
+        "weight_sar": 0.40, "weight_optical": 0.25, "weight_novelty": 0.20,
+        "weight_rain": 0.10, "weight_terrain": 0.05,
+        "sar_delta_vv_thresh_db": -2.0, "permanent_water_max_freq": 0.80,
+        "apply_morphological_opening": True, "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20,
+    },
+    "WETLAND_SEASONAL": {
+        "weight_sar": 0.30, "weight_optical": 0.30, "weight_novelty": 0.30,
+        "weight_rain": 0.05, "weight_terrain": 0.05,
+        "permanent_water_max_freq": 0.60,
+        "apply_morphological_opening": True, "morphology_kernel_size": 2,
+        "default_detection_threshold": 0.20,
+    },
+    "MIXED_UNCERTAIN": {},
+}
+
+
+def _config_for_regime(regime: str, router_cfg: dict[str, Any]) -> FloodEvidenceConfig:
+    regimes = router_cfg.get("regimes", {})
+    params = dict(regimes.get(regime, _FALLBACK_REGIME_DEFAULTS.get(regime, {})))
+    valid_fields = set(FloodEvidenceConfig.__dataclass_fields__.keys())
+    kwargs = {"fusion_strategy": "gated_physics"}
+    kwargs.update({k: v for k, v in params.items() if k in valid_fields})
+    return FloodEvidenceConfig(**kwargs)
 
 
 @dataclass(frozen=True)
@@ -91,98 +133,54 @@ def classify_biophysical_regime(
         "intertidal_mudflat_fraction": round(coastal_prof.intertidal_mudflat_fraction, 4),
     }
 
-    # Autonomous Physical Decision Tree v0.2
+    try:
+        router_cfg = load_regime_router_config()
+    except FileNotFoundError:
+        router_cfg = {}
+    min_conf_floor = float(router_cfg.get("min_confidence_floor", 0.60))
+
+    # Autonomous Physical Decision Tree (router_version in operative_config.json)
     # 1. Inland Riverine / Pluvial Valley: High relief or steep valleys (even if draining to low elevation)
     if elev_relief > 60.0 or steep_slope_frac > 0.10 or (mean_elev > 50.0 and steep_slope_frac > 0.05):
         regime = "INLAND_RIVERINE_PLUVIAL"
         confidence = float(np.clip(0.70 + 0.30 * min(1.0, elev_relief / 200.0), 0.70, 0.95))
         uncertainty = 1.0 - confidence
-
-        cfg = FloodEvidenceConfig(
-            fusion_strategy="gated_physics",
-            weight_sar=0.35,
-            weight_optical=0.25,
-            weight_novelty=0.20,
-            weight_rain=0.10,
-            weight_terrain=0.10,
-            terrain_max_slope_deg=6.0,
-            terrain_cutoff_slope_deg=12.0,
-            apply_morphological_opening=True,
-            morphology_kernel_size=2,
-            default_detection_threshold=0.20,
-        )
+        cfg = _config_for_regime(regime, router_cfg)
 
     # 2. Coastal / Estuarine / Tidal: Low sea-level coastal plains, deltaic estuaries, and tidal flats
     elif coastal_prof.is_coastal_aoi and (coastal_prof.marine_fraction > 0.04 or coastal_prof.intertidal_mudflat_fraction > 0.03 or p10_elev <= 3.0):
         regime = "COASTAL_ESTUARINE_TIDAL"
         confidence = float(np.clip(0.70 + 0.30 * (coastal_prof.marine_fraction + coastal_prof.intertidal_mudflat_fraction), 0.70, 0.95))
         uncertainty = 1.0 - confidence
-
-        cfg = FloodEvidenceConfig(
-            fusion_strategy="gated_physics",
-            weight_sar=0.32,
-            weight_optical=0.28,
-            weight_novelty=0.25,
-            weight_rain=0.08,
-            weight_terrain=0.07,
-            sar_delta_vv_thresh_db=-2.2,
-            permanent_water_max_freq=0.75,
-            apply_morphological_opening=True,
-            morphology_kernel_size=2,  # Soft 2x2 morphology
-            default_detection_threshold=0.20,
-        )
+        cfg = _config_for_regime(regime, router_cfg)
 
     # 3. Inland Mega-Riverine Basin: Flat expansive plains, dry land dominated
     elif flat_slope_frac >= 0.65 and elev_relief <= 60.0 and dry_land_frac >= 0.65:
         regime = "INLAND_RIVERINE_MEGA"
         confidence = float(np.clip(0.75 + 0.25 * flat_slope_frac, 0.75, 0.98))
         uncertainty = 1.0 - confidence
-
-        cfg = FloodEvidenceConfig(
-            fusion_strategy="gated_physics",
-            weight_sar=0.40,
-            weight_optical=0.25,
-            weight_novelty=0.20,
-            weight_rain=0.10,
-            weight_terrain=0.05,
-            sar_delta_vv_thresh_db=-2.0,
-            permanent_water_max_freq=0.80,
-            apply_morphological_opening=True,
-            morphology_kernel_size=2,
-            default_detection_threshold=0.20,
-        )
+        cfg = _config_for_regime(regime, router_cfg)
 
     # 4. Wetland / Seasonal Water
     elif seasonal_water_frac >= 0.20:
         regime = "WETLAND_SEASONAL"
         confidence = 0.75
         uncertainty = 0.25
-        cfg = FloodEvidenceConfig(
-            fusion_strategy="gated_physics",
-            weight_sar=0.30,
-            weight_optical=0.30,
-            weight_novelty=0.30,
-            weight_rain=0.05,
-            weight_terrain=0.05,
-            permanent_water_max_freq=0.60,
-            apply_morphological_opening=True,
-            morphology_kernel_size=2,
-            default_detection_threshold=0.20,
-        )
+        cfg = _config_for_regime(regime, router_cfg)
 
     # 5. Mixed / Uncertain (Abstain)
     else:
         regime = "MIXED_UNCERTAIN"
         confidence = 0.50
         uncertainty = 0.50
-        cfg = FloodEvidenceConfig(fusion_strategy="gated_physics")
+        cfg = _config_for_regime(regime, router_cfg)
 
-    # If confidence is below safety floor, abstain to MIXED_UNCERTAIN
-    if confidence < 0.60:
+    # If confidence is below floor, abstain to MIXED_UNCERTAIN
+    if confidence < min_conf_floor:
         regime = "MIXED_UNCERTAIN"
         confidence = 0.50
         uncertainty = 0.50
-        cfg = FloodEvidenceConfig(fusion_strategy="gated_physics")
+        cfg = _config_for_regime(regime, router_cfg)
 
     prov_dict = {
         "regime": regime,

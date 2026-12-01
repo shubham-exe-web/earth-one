@@ -40,35 +40,31 @@ def main():
             f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
         )
 
-    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 14)
+    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 15)
 
 **Journal:** *Pure and Applied Geophysics* (PAGEOPH), Springer Nature  
 **Manuscript No.:** PAGEOPH-D-24-00842  
 **Title:** *Observability-Aware Satellite Flood Inundation Mapping: Quantifying Multi-Modal Evidence Fusion, Physical Ambiguity, and Abstention Across Multi-Continent Regimes*  
 **Author:** Shubham Sharma (Sole Author)  
 **Corresponding Author:** Shubham Sharma (`ss677997@gmail.com`)  
-**Software Release & Git Archive:** `v1.0.0-frozen-publication` (historical baseline metadata), `v2.3.0-publication` (Version 14 authoritative real-EO benchmark) | [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one)  
+**Software Release & Git Archive:** `v1.0.0-frozen-publication` (historical baseline metadata), `v2.3.1-publication` (authoritative real-EO benchmark release) | [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one)  
 **Operative 10 m Configuration:** `configs/flood/v2.3_operative_utm10m/operative_config.json` (`SHA-256: {ext['operative_config_sha256']}`)  
 **Zenodo Open Reproducibility Package:** `10.5281/zenodo.22079754` (Software) & `10.5281/zenodo.22079753` (Data), Deposition `22065695` (reserved for post-acceptance publication)  
 
 ---
 
-## Executive Summary of Version 14 Scientific Corrections (Reconciled Dynamic Outputs)
+## Executive Summary of Version 15 & Earlier Scientific Corrections (Reconciled Dynamic Outputs)
 
-1. **Sentinel-1 Timing Anchoring, Orbit/Pass Matching & True Polygon Overlap (`scripts/extract_real_eo_validation_stacks.py`, Table 1):**  
-   Post-event S1 RTC acquisitions are anchored strictly to CEMS `reference_datetime` with identical `sat:relative_orbit`, identical `sat:orbit_state`, $5.5\\text{{–}}24.5\\text{{ d}}$ repeat pass, and Shapely footprint intersection (`EMSR357` orb=85 `+54.34 h` ascending at `48.23%` valid SAR coverage instead of `2.6%` sliver). Out-of-window `EMSR567` (`-109.96 h`) is quarantined and tested across pre-specified sensitivity windows (`<=24h` $N=4$: Macro AP ${p24['macro_ap_full']:.5f} \\to {p24['macro_ap_res']:.5f}$, Pooled AP ${p24['pooled_ap_full']:.5f} \\to {p24['pooled_ap_res']:.5f}$; `<=72h` $N=7$: Macro AP ${p72['macro_ap_full']:.5f} \\to {p72['macro_ap_res']:.5f}$, Pooled AP ${p72['pooled_ap_full']:.5f} \\to {p72['pooled_ap_res']:.5f}$).
-2. **Causal Sentinel-2 ($0 \\le t_{{\\text{{S1}}}} - t_{{\\text{{S2}}}} \\le 8\\text{{ d}}$) & Strictly Antecedent Hourly Open-Meteo ERA5 (Table S5):**  
-   Sentinel-2 L2A (`SCL {{4,5,6}}`) is strictly causal (`19.33–187.63 h`), falling back deterministically to SAR on 0% clear scenes (`EMSR629`, `EMSR548`, `EMSR357`). ERA5 hourly precipitation $P_{{72\\text{{h}}}}(t) = \\sum_{{h=t-72}}^{{t-1}} P_h$ is strictly antecedent (`EMSR464` Vietnam $= 564.2\\text{{ mm}}$, $Z_{{\\text{{rain}}}} = +5.558$), sourced from Open-Meteo Historical Weather API.
-3. **Single Operative Config & Manifest Reconciliation:**  
-   Preserved `configs/flood/frozen_v1.0/*` archive; bound all $10\\text{{ m}}$ scripts to `configs/flood/v2.3_operative_utm10m/operative_config.json` and emitted `results/flood_v1.0/validation_manifest_1536_utm10m.json`.
-4. **Clear Dual Skill-Ratio Definitions:**  
-   Pooled Skill Ratio $SR_{{\\text{{pool}}}} = \\text{{AP}}_{{\\text{{pool}}}} / \\pi_{{\\text{{pool}}}}$ (${mm['full_domain_pooled_skill_ratio']:.2f}\\times$ full $\\to$ ${mm['resolvable_pooled_skill_ratio']:.2f}\\times$ res.) vs. Mean Event-Level Skill Ratio $\\overline{{SR}}_{{\\text{{event}}}} = \\frac{{1}}{{N}}\\sum \\text{{AP}}_i / \\pi_i$ (${mm['full_domain_macro_skill_ratio']:.2f}\\times$ full $\\to$ ${mm['resolvable_macro_skill_ratio']:.2f}\\times$ res.).
-5. **Unified `average_precision_score` & Paired Block-Bootstrap Convergence ($B = 2,000$):**  
-   Single exact stepwise AP estimator across all tables and bootstrap draws (`diff <= 1.11e-16`), verified for convergence across $B \\in \\{{500, 1000, 2000\\}}$ over $64 \\times 64$ ($640\\text{{ m}}$) blocks (`{semi['lags'][9]['sar_sill_fraction']*100:.2f}%` SAR sill).
-6. **Fair Matched-Coverage Otsu Controls (`Table 4B`):**  
-   Added `Otsu Score Top-k Retention` (Macro AP `{pb_map['Otsu Score Top-k Retention']['macro_pr_auc']:.5f}`, Pooled AP `{pb_map['Otsu Score Top-k Retention']['pooled_pr_auc']:.5f}`, Prec `{pb_map['Otsu Score Top-k Retention']['precision']*100:.2f}%`, Rec `{pb_map['Otsu Score Top-k Retention']['recall']*100:.2f}%`, FP `{pb_map['Otsu Score Top-k Retention']['fp_pixels']:,}`) and `Otsu + Observability Mask (O>=0.50)` (Macro AP `{pb_map['Otsu + Observability Mask (O>=0.50)']['macro_pr_auc']:.5f}`, Pooled AP `{pb_map['Otsu + Observability Mask (O>=0.50)']['pooled_pr_auc']:.5f}`, Prec `{pb_map['Otsu + Observability Mask (O>=0.50)']['precision']*100:.2f}%`, Rec `{pb_map['Otsu + Observability Mask (O>=0.50)']['recall']*100:.2f}%`, FP `{pb_map['Otsu + Observability Mask (O>=0.50)']['fp_pixels']:,}`).
-7. **Balanced Claims & Discussion:**  
-   Framed observability gating honestly around selective mapping ($+24.7\\%$ Macro AP `${mm['full_domain_macro_pr_auc']:.5f} \\to {mm['resolvable_macro_pr_auc']:.5f}$`; `Mode B + Obs` cuts FPs by `91.6%` vs. Mode A `{pa_map['Additive Linear Blending (Mode A)']['fp_pixels']:,}` and `78.4%` vs. Otsu `{pa_map['Single-Channel SAR Otsu (S1)']['fp_pixels']:,}`), while acknowledging Otsu's higher pooled AP/recall, terrain shadow dominance (`T_terrain`, `G_geom`), zero cross-event linear $\\bar{{O}}$ correlation ($p \\ge 0.531$), Vietnam cropland FP concentration (`987,985` px), and $N=8$ sample bounds.
+1. **Regime-Specific Parameters Centralized & Documented (`operative_config.json`, `regime_router.py`, Table S6):**  
+   Moved all five `regime_router` v0.2 presets (`INLAND_RIVERINE_PLUVIAL`, `COASTAL_ESTUARINE_TIDAL`, `INLAND_RIVERINE_MEGA`, `WETLAND_SEASONAL`, `MIXED_UNCERTAIN`) from hardcoded branches in `src/earth_one/regime_router.py` into `configs/flood/v2.3_operative_utm10m/operative_config.json`, documented `gated_physics` vs. `linear_blend` weight semantics in Section 2.3/2.4, and added **Supplementary Table S6**.
+2. **Piecewise Rainfall Equation & Daily-Aligned Climatology Clarification (Section 2.2/2.3, Tables S1/S2/S5):**  
+   Specified piecewise $S_{{\\text{{rain}}}} = 0.05$ for $P_{{72\\text{{h}}}} < 15\\text{{ mm}}$ and $M_{{\\text{{rain}}}} = 0.70 + 0.30 S_{{\\text{{rain}}}}$, and clarified that event $P_{{72\\text{{h}}}}$ uses strictly antecedent hourly ERA5 sums while the `1991–2020` climatology uses rolling 3-day sums of daily `precipitation_sum`.
+3. **Exact Transformed UTM Tile Polygon Intersection (`extract_real_eo_validation_stacks.py`, Section 2.1):**  
+   Updated `select_best_rtc_pair()` and `select_best_s2_group()` to intersect the exact metric UTM square transformed to WGS 84 (`transform_geom`), re-running all 11 stacks and evaluations (`EMSR357` orb=85 `+54.34 h` ascending at `48.23%` valid SAR coverage).
+4. **Reference-Sensor Count & Temporal-Window Text (Section 4.3) + Figure 4 Caption & Release Tag (`v2.3.1-publication`):**  
+   Corrected reference count (`6` held-out + `3` dev high-res optical/aerial, `2` mixed `EMSR464`/`EMSR567`), clarified `7/11` overall vs. `4/8` held-out $\\le 24\\text{{ h}}$ events, documented non-monotonic Bins 2–5 (`0.0331–0.0703`) in Figure 4, unified version identity on `v2.3.1-publication`, explicitly separated `576`-block per-event vs. `4,608`-block pooled bootstrap targets, and streamlined Table 1.
+5. **Sentinel-1 Timing Anchoring, Sensitivity Windows & Fair Otsu Controls:**  
+   `<=24h` ($N=4$): Macro AP ${p24['macro_ap_full']:.5f} \\to {p24['macro_ap_res']:.5f}$, Pooled AP ${p24['pooled_ap_full']:.5f} \\to {p24['pooled_ap_res']:.5f}$; `<=72h` ($N=7$ excl. `EMSR567`): Macro AP ${p72['macro_ap_full']:.5f} \\to {p72['macro_ap_res']:.5f}$, Pooled AP ${p72['pooled_ap_full']:.5f} \\to {p72['pooled_ap_res']:.5f}$. Table 4B `Otsu Score Top-k Retention` (Macro `{pb_map['Otsu Score Top-k Retention']['macro_pr_auc']:.5f}`, Pooled `{pb_map['Otsu Score Top-k Retention']['pooled_pr_auc']:.5f}`, FP `{pb_map['Otsu Score Top-k Retention']['fp_pixels']:,}`) and `Otsu + Observability Mask (O>=0.50)` (Macro `{pb_map['Otsu + Observability Mask (O>=0.50)']['macro_pr_auc']:.5f}`, Pooled `{pb_map['Otsu + Observability Mask (O>=0.50)']['pooled_pr_auc']:.5f}`, FP `{pb_map['Otsu + Observability Mask (O>=0.50)']['fp_pixels']:,}`).
 
 ---
 
