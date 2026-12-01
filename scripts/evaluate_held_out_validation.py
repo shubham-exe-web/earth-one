@@ -396,8 +396,8 @@ def main():
             "qualifies_24h": t_info.get("qualifies_24h", True),
             "qualifies_48h": t_info.get("qualifies_48h", True),
             "qualifies_72h": t_info.get("qualifies_72h", True),
-            "aoi_valid_pixels": n_pixels, "outside_aoi_pixels": n_outside_aoi,
-            "aoi_valid_fraction": round(n_pixels / n_tile_px, 4),
+            "reference_valid_pixels": n_pixels, "reference_invalid_excluded_pixels": n_outside_aoi,
+            "reference_valid_fraction": round(n_pixels / n_tile_px, 4),
             "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full,
             "n_res": n_res, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res,
             "delta_pr": delta_pr, "ci_lo": boot_ci["delta_ci"][0], "ci_hi": boot_ci["delta_ci"][1],
@@ -527,7 +527,7 @@ def main():
     tot_unres = sum(e["n_unres"] for e in event_records)
     tot_ref_unres = sum(e["ref_in_unres"] for e in event_records)
     tot_ref_pos = sum(e["ref_pos"] for e in event_records)
-    tot_outside_aoi = sum(e["outside_aoi_pixels"] for e in event_records)
+    tot_outside_aoi = sum(e["reference_invalid_excluded_pixels"] for e in event_records)
 
     overall_prec = tot_tp / (tot_tp + tot_fp) if (tot_tp + tot_fp) > 0 else 0.0
     overall_rec = tot_tp / (tot_tp + tot_fn_res) if (tot_tp + tot_fn_res) > 0 else 0.0
@@ -725,7 +725,9 @@ def main():
         "operative_config_sha256": cfg_sha256,
         "provenance": {
             "sensor_stack_extraction_commit": (ext_prov.get("1_sensor_stack_extraction") or {}).get("commit"),
-            "reference_mask_refresh_commit": (ext_prov.get("2_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "cems_source_vectors_commit": (ext_prov.get("2_cems_source_vectors") or {}).get("commit"),
+            "reference_mask_refresh_commit": (ext_prov.get("3_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "eo_tensors_verified_identical": (ext_prov.get("3_reference_mask_refresh") or {}).get("eo_tensors_verified_identical"),
             "evaluation_git_commit": eval_commit,
             "operative_config_sha256": cfg_sha256,
         },
@@ -735,7 +737,7 @@ def main():
         "reference_validity_policy": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); flood-only observedEventA (5-Flood)",
         "total_held_out_pixels": tot_all_px,
         "total_tile_pixels": tot_all_px + tot_outside_aoi,
-        "total_outside_cems_aoi_pixels": tot_outside_aoi,
+        "reference_invalid_excluded_pixels": tot_outside_aoi,
         "block_size_sensitivity": block_size_sensitivity,
         "temporal_matching_sensitivity": temporal_cohorts,
         "table_2a_events": event_records,

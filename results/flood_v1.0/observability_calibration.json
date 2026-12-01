@@ -3,15 +3,17 @@
   "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
   "provenance": {
     "sensor_stack_extraction_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
-    "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
-    "evaluation_git_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+    "cems_source_vectors_commit": "ed607cc7a6e052d161f534e5a7475b00ac87f9aa",
+    "reference_mask_refresh_commit": "ed607cc7a6e052d161f534e5a7475b00ac87f9aa",
+    "eo_tensors_verified_identical": true,
+    "evaluation_git_commit": "ed607cc7a6e052d161f534e5a7475b00ac87f9aa",
     "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
   },
   "pr_auc_estimator": "sklearn.metrics.average_precision_score",
   "protocol_version": "v2.3.1-publication",
   "reference_validity_policy": "M_ref_valid = areaOfInterestA \u2229 imageFootprintA \u2229 (~NotAnalysed); flood-only observedEventA (5-Flood)",
   "total_tile_pixels": 18874368,
-  "total_pixels_outside_cems_aoi": 9146497,
+  "reference_invalid_excluded_pixels": 9146497,
   "total_pixels_evaluated": 9727871,
   "isotonic_posterior_calibration": {
     "seed": 42,
@@ -30,7 +32,7 @@
     }
   },
   "reliability_audit_table3": {
-    "sample_description": "Complete eight-event held-out pooled pixel reliability audit strictly within CEMS analyzed AOI (9,727,871 valid px of 18,874,368 tile px)",
+    "sample_description": "Complete eight-event held-out pooled pixel reliability audit strictly within CEMS analyzed AOI \u2229 imageFootprintA \u2229 ~NotAnalysed (9,727,871 valid px of 18,874,368 tile px)",
     "total_pixels": 9727871,
     "pooled_events": [
       "EMSR348",

@@ -180,11 +180,11 @@ def main():
         post_fn_res += tri_counts["fn_res"]
         post_tn_res += tri_counts["tn_res"]
 
-    print("\nExact 8-Event Real-EO CEMS-AOI-Validated Raster Aggregation Results:")
+    print("\nExact 8-Event Real-EO CEMS-Validated Raster Aggregation Results:")
     print(f"  [Pre-Morphology S>=0.20]  TP={total_tp:,} | FP={total_fp:,} | FN_res={total_fn_res:,} | TN_res={total_tn_res:,}")
     print(f"  [Post-Morphology tri==1]  TP={post_tp:,} | FP={post_fp:,} | FN_res={post_fn_res:,} | TN_res={post_tn_res:,}")
     print(f"  [Unresolved Abstention]   FN_unres={total_fn_unres:,} | TN_unres={total_tn_unres:,}")
-    print(f"  Validated AOI Total: {total_n:,} px | Excluded Outside CEMS AOI: {total_out:,} px | Tile Sum: {total_n + total_out:,}")
+    print(f"  CEMS-Assessed Valid Total: {total_n:,} px | Reference-Invalid Excluded: {total_out:,} px | Tile Sum: {total_n + total_out:,}")
     assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == total_n
     print("\nAll real-EO raster mask tensor operations PASSED with 100% exact arithmetic precision!")
 

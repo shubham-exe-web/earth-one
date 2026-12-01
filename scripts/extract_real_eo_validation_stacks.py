@@ -523,6 +523,7 @@ def otsu_threshold(values: np.ndarray, nbins: int = 256) -> float:
 
 ORIGINAL_SENSOR_STACK_COMMIT = "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627"
 ORIGINAL_SENSOR_MANIFEST_PARENT_COMMIT = "3a501bc37d07f3753b49da7316e029f251588db6"
+SOURCE_VECTORS_COMMIT = "ed607cc7a6e052d161f534e5a7475b00ac87f9aa"
 ORIGINAL_SENSOR_NPZ_SHA256 = {
     "EMSR439": "b92194216698f2b8d1d707e5a25cebb75562445e5c3dc883e9a1d4db87a1db39",
     "EMSR629": "f12c7f6642ccf7ee29aa8c5c51df37f670f22755d11cef7c20ebb44fb284bdf7",
@@ -536,6 +537,16 @@ ORIGINAL_SENSOR_NPZ_SHA256 = {
     "EMSR567": "7cf0a6e44d758cc0e69cd86fbb84ab20ad34feb144b256d23bc57008732de762",
     "EMSR286": "b197a865baf9cb73c13ac296871a40a3ff12c802d53aafee3dc1875e1394c00b",
 }
+
+
+def compute_source_vector_sha256(act: str) -> dict[str, str]:
+    """Compute SHA-256 digests of all bundled CEMS AOI, imageFootprintA, and observedEventA vector files."""
+    vec_dir = CEMS_REPO_DIR / act
+    hashes: dict[str, str] = {}
+    for stem in (f"{act}_area_of_interest_a", f"{act}_image_footprint_a", f"{act}_observed_event_a"):
+        for p in sorted(vec_dir.glob(f"{stem}.*")):
+            hashes[p.name] = file_sha256(p)
+    return hashes
 
 
 def compute_eo_tensor_sha256(mapping_like: dict[str, np.ndarray]) -> str:
@@ -648,6 +659,9 @@ def refresh_cached_reference_masks(
     payload = {k: raw[k] for k in raw.files}
     raw.close()
 
+    eo_sha_before = compute_eo_tensor_sha256(payload)
+    vector_hashes = compute_source_vector_sha256(act)
+
     utm_crs = str(payload["utm_crs"].item()) if hasattr(payload["utm_crs"], "item") else str(payload["utm_crs"])
     utm_bounds = tuple(float(x) for x in payload["utm_bounds_m"])
     size = int(payload["candidate_score"].shape[0])
@@ -656,7 +670,6 @@ def refresh_cached_reference_masks(
     ref_mask, ref_valid_mask, ref_info = rasterize_cems_reference_masks(act, utm_crs, dst_tf, size)
     payload["ref_mask"] = ref_mask.astype(np.uint8)
     payload["ref_valid_mask"] = ref_valid_mask.astype(np.uint8)
-    eo_sha = compute_eo_tensor_sha256(payload)
 
     meta = json.loads(str(payload["meta_json"].item()))
     meta["operative_config_sha256"] = cfg_sha256
@@ -668,6 +681,7 @@ def refresh_cached_reference_masks(
     meta["not_analysed_polygon_count"] = ref_info["not_analysed_polygon_count"]
     meta["clipped_ref_in_not_analysed"] = ref_info["clipped_ref_in_not_analysed"]
     meta["ref_valid_pixels"] = ref_info["ref_valid_pixels"]
+    meta["reference_invalid_excluded_pixels"] = int(size * size - int(ref_info["ref_valid_pixels"]))
     meta["ref_valid_fraction"] = round(int(ref_info["ref_valid_pixels"]) / float(size * size), 4)
     meta["ref_flood_pixels"] = ref_info["ref_flood_pixels"]
     meta["flood_pred_pixels_pre_morph"] = int(np.sum((payload["candidate_score"] >= 0.20) & (payload["obs_full"] >= 0.50)))
@@ -677,7 +691,10 @@ def refresh_cached_reference_masks(
         "original_sensor_stack_commit": ORIGINAL_SENSOR_STACK_COMMIT,
         "original_sensor_manifest_parent_commit": ORIGINAL_SENSOR_MANIFEST_PARENT_COMMIT,
         "original_sensor_npz_sha256": ORIGINAL_SENSOR_NPZ_SHA256.get(act),
-        "eo_tensor_sha256": eo_sha,
+        "source_vectors_commit": SOURCE_VECTORS_COMMIT,
+        "source_vector_sha256": vector_hashes,
+        "eo_tensor_sha256_before": eo_sha_before,
+        "eo_tensor_sha256": eo_sha_before,
         "reference_mask_refresh_commit": git_commit,
         "reference_mask_sha256": ref_info["ref_mask_sha256"],
         "reference_valid_mask_sha256": ref_info["ref_valid_mask_sha256"],
@@ -686,11 +703,23 @@ def refresh_cached_reference_masks(
     payload["meta_json"] = np.array(json.dumps(meta))
 
     np.savez_compressed(out_path, **payload)
+    verify = np.load(out_path)
+    eo_sha_after = compute_eo_tensor_sha256({k: verify[k] for k in verify.files})
+    verify.close()
+    assert eo_sha_before == eo_sha_after, (
+        f"{act}: EO tensor hash changed during reference-mask refresh! "
+        f"before={eo_sha_before} after={eo_sha_after}"
+    )
+    meta["provenance"]["eo_tensor_sha256_after"] = eo_sha_after
+    meta["provenance"]["eo_tensors_verified_identical"] = True
+    payload["meta_json"] = np.array(json.dumps(meta))
+    np.savez_compressed(out_path, **payload)
+
     meta["npz_sha256"] = file_sha256(out_path)
     meta["resumed_from_cache"] = True
     print(
         f"[REF-MASK] {act:<8} ({utm_crs}) | AOI={ref_info['aoi_only_pixels']:,} -> Valid={meta['ref_valid_pixels']:,} "
-        f"(not_analysed={ref_info['not_analysed_in_aoi_pixels']:,}) | ref_flood={meta['ref_flood_pixels']:,}",
+        f"(not_analysed={ref_info['not_analysed_in_aoi_pixels']:,}) | eo_sha_equal=True",
         flush=True,
     )
     return meta
@@ -1085,20 +1114,33 @@ def main() -> None:
                     "description": "Original full 1536x1536 UTM 10m STAC (S1/S2/DEM/JRC) and Open-Meteo ERA5 extraction + model inference",
                     "original_npz_sha256_by_activation": ORIGINAL_SENSOR_NPZ_SHA256,
                 },
-                "2_reference_mask_refresh": {
+                "2_cems_source_vectors": {
+                    "commit": SOURCE_VECTORS_COMMIT,
+                    "description": "Bundled CEMS areaOfInterestA, imageFootprintA / sensor_metadata_a, and observedEventA shapefiles",
+                    "vector_file_sha256_by_activation": {
+                        e["activation"]: (e.get("provenance") or {}).get("source_vector_sha256")
+                        for e in extracted_meta
+                    },
+                },
+                "3_reference_mask_refresh": {
                     "commit_at_refresh": git_commit,
                     "ref_refresh_mode": bool(args.refresh_ref_masks),
                     "validity_formula": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); observedEventA filtered to event_type == '5-Flood'",
+                    "eo_tensors_verified_identical": all(
+                        (e.get("provenance") or {}).get("eo_tensors_verified_identical", False)
+                        for e in extracted_meta
+                    ),
                     "reference_mask_hashes_by_activation": {
                         e["activation"]: {
                             "ref_mask_sha256": (e.get("provenance") or {}).get("reference_mask_sha256"),
                             "ref_valid_mask_sha256": (e.get("provenance") or {}).get("reference_valid_mask_sha256"),
-                            "eo_tensor_sha256": (e.get("provenance") or {}).get("eo_tensor_sha256"),
+                            "eo_tensor_sha256_before": (e.get("provenance") or {}).get("eo_tensor_sha256_before"),
+                            "eo_tensor_sha256_after": (e.get("provenance") or {}).get("eo_tensor_sha256_after"),
                         }
                         for e in extracted_meta
                     },
                 },
-                "3_operative_evaluation_contract": {
+                "4_operative_evaluation_contract": {
                     "operative_config_path": str(DEFAULT_OPERATIVE_CONFIG_PATH.relative_to(ROOT)),
                     "operative_config_sha256": cfg_sha256,
                     "protocol_version": raw_cfg["version"],

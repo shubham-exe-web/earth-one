@@ -24,7 +24,7 @@ def main():
     res_px = res_cm["tp"] + res_cm["fp"] + res_cm["fn_res"] + res_cm["tn_res"]
     tot_ref = res_cm["tp"] + res_cm["fn_res"] + unres_cm["fn_unres"]
     tot_aoi = h["total_held_out_pixels"]
-    tot_out = h["total_outside_cems_aoi_pixels"]
+    tot_out = h["reference_invalid_excluded_pixels"]
     sens = h["temporal_matching_sensitivity"]
     p24 = sens["primary_24h"]
     p72 = sens["sensitivity_72h"]
@@ -37,7 +37,8 @@ def main():
 
     prov_stages = ext.get("provenance_stages", {})
     st1 = prov_stages.get("1_sensor_stack_extraction", {})
-    st2 = prov_stages.get("2_reference_mask_refresh", {})
+    st2 = prov_stages.get("2_cems_source_vectors", {})
+    st3 = prov_stages.get("3_reference_mask_refresh", {})
     eval_prov = h.get("provenance", {})
 
     pa_map = {m["name"]: m for m in h["table_4_panel_a_real_eo_baselines"]}
@@ -46,7 +47,7 @@ def main():
     t2a_lines = []
     for r in h["table_2a_events"]:
         t2a_lines.append(
-            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h, valid `{r['aoi_valid_pixels']:,}`): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
+            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h, valid `{r['reference_valid_pixels']:,}`): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
         )
 
     matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 17)
@@ -57,19 +58,19 @@ def main():
 **Author:** Shubham Sharma (Sole Author)  
 **Corresponding Author:** Shubham Sharma (`ss677997@gmail.com`)  
 **Software Release & Git Archive:** `v1.0.0-frozen-publication` (historical baseline metadata), `v2.3.1-publication` (authoritative real-EO benchmark release) | [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one)  
-**Three-Stage Provenance:** Stage 1 EO extraction `{st1.get('commit', 'ab9d2ed')[:8]}` (`eo_tensor_sha256` immutable) | Stage 2 `M_ref-valid` refresh `{st2.get('commit_at_refresh', 'pending')[:8]}` | Stage 3 evaluation `{eval_prov.get('evaluation_git_commit', 'pending')[:8]}` (`operative_config.json` `SHA-256: {ext['operative_config_sha256']}`)  
+**Four-Stage Provenance:** Stage 1 EO extraction `{st1.get('commit', 'ab9d2ed')[:8]}` (`eo_tensor_sha256` immutable) | Stage 2 source-vectors `{st2.get('commit', 'ed607cc')[:8]}` | Stage 3 `M_ref-valid` refresh `{st3.get('commit_at_refresh', 'pending')[:8]}` (`eo_tensors_verified_identical={st3.get('eo_tensors_verified_identical')}`) | Stage 4 evaluation `{eval_prov.get('evaluation_git_commit', 'pending')[:8]}` (`operative_config.json` `SHA-256: {ext['operative_config_sha256']}`)  
 **Zenodo Open Reproducibility Package (Staged Drafts):** `10.5281/zenodo.22079754` (Software) & `10.5281/zenodo.22079753` (Data), Deposition `22065695` (reserved for post-acceptance publication; live code/data hosted at GitHub `v2.3.1-publication`)  
 
 ---
 
-## Executive Summary of Version 17 Scientific & Provenance Revisions (Reconciled Dynamic Outputs)
+## Executive Summary of Version 18 Scientific, Provenance & PAGEOPH Journal Compliance Revisions
 
-1. **Blocker Fixed — Combined CEMS Reference Validity ($M_{{\\text{{ref-valid}}}} = M_{{\\text{{AOI}}}} \\cap M_{{\\text{{ImageFootprint}}}} \\cap \\neg M_{{\\text{{NotAnalysed}}}}$):**  
-   Bundled all 11 `{{ACT}}_image_footprint_a.shp` (`sensor_metadata_a` in `EMSR286`) files into `data/cems_reference_vectors/` and updated `rasterize_cems_reference_masks()` to exclude internal `'Not Analysed'` / `'Not Analysed - No data'` polygons (`EMSR629`: `-10,721` px; `EMSR348`: `-16,317` px [`-18` flood]; `EMSR468`: `-7,161` px; `EMSR286`: `-10,581` px [`-58` flood]), evaluating strictly over **`{tot_aoi:,}` CEMS-validated held-out pixels** (`{tot_out:,}` unanalyzed pixels excluded).
-2. **Three-Stage Provenance Separation (`real_eo_extraction_manifest.json`, `held_out_evaluation_summary.json`, `observability_calibration.json`):**  
-   Recorded Stage 1 EO extraction commit (`{st1.get('commit', 'ab9d2ed')}`, parent `{st1.get('manifest_parent_commit', '3a501bc')}`, `resumed_from_cache={str(st1.get('resumed_from_cache', False)).lower()}`) + immutable `eo_tensor_sha256`, Stage 2 `M_ref-valid` refresh hashes (`ref_mask_sha256`, `ref_valid_mask_sha256`), and Stage 3 evaluation commit + `operative_config_sha256`.
-3. **Router Symbol, Table 2a Label, High-DPI Figure 1 & Honest Zenodo Status:**  
-   Corrected `classify_aoi_regime()` $\\to$ `classify_biophysical_regime()` (`src/earth_one/regime_router.py`); clarified Table 2a Macro row reports Mean Valid Px/Event (`1,215,984`) alongside Concatenated Pool (`{tot_aoi:,}`); regenerated 600 DPI PNG + vector SVG Figure 1 (`generate_reconciled_figures.py`); clarified reserved/staged status of Zenodo DOIs.
+1. **Combined CEMS Reference Validity ($M_{{\\text{{ref-valid}}}} = M_{{\\text{{AOI}}}} \\cap M_{{\\text{{ImageFootprint}}}} \\cap \\neg M_{{\\text{{NotAnalysed}}}}$):**  
+   Bundled all 11 `{{ACT}}_image_footprint_a.shp` (`sensor_metadata_a` in `EMSR286`) files into `data/cems_reference_vectors/` and updated `rasterize_cems_reference_masks()` to exclude internal `'Not Analysed'` sectors, evaluating strictly over **`{tot_aoi:,}` CEMS-assessed held-out pixels** (`{tot_out:,}` `reference_invalid_excluded_pixels`). Unmapped pixels inside this assessed domain are treated conservatively as **reference-background pixels** (rather than asserting physical dryness independently).
+2. **Pre-/Post-Refresh EO Tensor Identity Assertion & Vector SHA-256 Provenance (`extract_real_eo_validation_stacks.py`, Evaluation JSONs):**  
+   `--refresh-ref-masks` now records source vector SHA-256 digests (`vector_file_sha256_by_activation`), computes `eo_tensor_sha256_before` and `eo_tensor_sha256_after`, asserts `eo_sha_before == eo_sha_after`, and logs separated commit IDs across Stages 1–4.
+3. **Full *Pure and Applied Geophysics* Formatting Compliance:**  
+   Shortened Abstract to 220–240 words and Keywords to 6; converted equations to native Word OMML (`m:oMath` / `m:oMathPara`) and removed all raw LaTeX/backticks; reordered backmatter (`References` alphabetical unnumbered APA 7 $\\to$ `Statements and Declarations`, Acknowledgements on Title Page); split Supplementary Information into standalone `SUPPLEMENTARY_INFORMATION_PAGEOPH.docx`; removed embedded figure artwork titles, enlarged diagram/axis fonts, fixed Figure 2 label overlaps, and applied `Fig. N` no-period caption formatting.
 
 ---
 

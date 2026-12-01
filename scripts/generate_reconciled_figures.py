@@ -78,7 +78,7 @@ def render_spatial_comparison_figure(
         utm_crs = str(rasters["utm_crs"].item()) if hasattr(rasters["utm_crs"], "item") else str(rasters["utm_crs"])
         utm_b = rasters["utm_bounds_m"]
         x0_km, y0_km = float(utm_b[0]) / 1000.0, float(utm_b[1]) / 1000.0
-        span_km = (float(utm_b[2]) - float(utm_b[0])) / 1000.0  # 5.12 km
+        span_km = (float(utm_b[2]) - float(utm_b[0])) / 1000.0
         extent_km = [0.0, span_km, 0.0, span_km]
 
         row_label = f"{title}\n({utm_crs} • 10 m, {span_km:.2f} km)"
@@ -93,11 +93,11 @@ def render_spatial_comparison_figure(
             extent=extent_km,
             interpolation="nearest",
         )
-        ax.set_ylabel(row_label, fontsize=8.4, fontweight="bold")
+        ax.set_ylabel(row_label, fontsize=9.2, fontweight="bold")
         if r_idx == 0:
-            ax.set_title("(a) Sentinel-1 SAR $\\Delta\\sigma^0_{\\mathrm{VV}}$ (dB)", fontsize=9.6, fontweight="bold")
+            ax.set_title("(a) Sentinel-1 SAR $\\Delta\\sigma^0_{\\mathrm{VV}}$ (dB)", fontsize=10.5, fontweight="bold")
         cb0 = fig.colorbar(im0, ax=ax, fraction=0.046, pad=0.03)
-        cb0.ax.tick_params(labelsize=7)
+        cb0.ax.tick_params(labelsize=8.0)
 
         # (b) Real Continuous Observability Index (O)
         ax = axes[r_idx, 1]
@@ -110,9 +110,9 @@ def render_spatial_comparison_figure(
             interpolation="nearest",
         )
         if r_idx == 0:
-            ax.set_title("(b) Observability Index ($O$)", fontsize=9.6, fontweight="bold")
+            ax.set_title("(b) Observability Index ($O$)", fontsize=10.5, fontweight="bold")
         cb1 = fig.colorbar(im1, ax=ax, fraction=0.046, pad=0.03)
-        cb1.ax.tick_params(labelsize=7)
+        cb1.ax.tick_params(labelsize=8.0)
 
         # (c) Tri-State Classification (FLOOD, NO_FLOOD, UNRESOLVED)
         ax = axes[r_idx, 2]
@@ -125,15 +125,15 @@ def render_spatial_comparison_figure(
             interpolation="nearest",
         )
         if r_idx == 0:
-            ax.set_title("(c) Tri-State Classification", fontsize=9.6, fontweight="bold")
+            ax.set_title("(c) Tri-State Classification", fontsize=10.5, fontweight="bold")
             patches = [
                 Patch(facecolor="#06b6d4", label="FLOOD"),
                 Patch(facecolor="#94a3b8", label="NO_FLOOD"),
                 Patch(facecolor="#f97316", label="UNRESOLVED"),
             ]
-            ax.legend(handles=patches, loc="lower right", fontsize=6.5, framealpha=0.92)
+            ax.legend(handles=patches, loc="lower right", fontsize=7.5, framealpha=0.92)
 
-        # (d) Real CEMS Vector Reference Polygons transformed cleanly to local UTM km coordinates + AOI boundary + 1 km scale bar
+        # (d) Real CEMS Vector Reference Polygons transformed cleanly to local UTM km coordinates + AOI boundary + scale bar
         ax = axes[r_idx, 3]
         ref_valid = rasters.get("ref_valid_mask")
         if ref_valid is not None:
@@ -182,31 +182,28 @@ def render_spatial_comparison_figure(
         ax.set_xlim(0.0, span_km)
         ax.set_ylim(0.0, span_km)
         if r_idx == 0:
-            ax.set_title("(d) CEMS Vector Reference", fontsize=9.6, fontweight="bold")
+            ax.set_title("(d) CEMS Vector Reference", fontsize=10.5, fontweight="bold")
 
-        # Metric scale bar in bottom-left of Panel (d)
         bar_km = 3.0 if span_km >= 10.0 else 1.0
         box_w = bar_km * 1.35
         ax.add_patch(Rectangle((0.04 * span_km, 0.04 * span_km), box_w, 0.085 * span_km, facecolor="white", edgecolor="black", alpha=0.88, linewidth=0.6, zorder=10))
         ax.plot([0.04 * span_km + 0.17 * bar_km, 0.04 * span_km + 1.17 * bar_km], [0.065 * span_km, 0.065 * span_km], color="black", linewidth=2.2, zorder=11)
-        ax.text(0.04 * span_km + 0.67 * bar_km, 0.08 * span_km, f"{bar_km:.0f} km", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="black", zorder=11)
+        ax.text(0.04 * span_km + 0.67 * bar_km, 0.08 * span_km, f"{bar_km:.0f} km", ha="center", va="bottom", fontsize=7.8, fontweight="bold", color="black", zorder=11)
 
-        # Metric UTM grid ticks (bottom row labels km easting offset; left column labels km)
         ticks = [0.0, round(span_km / 3.0, 2), round(2.0 * span_km / 3.0, 2), round(span_km, 2)]
         for c_idx in range(4):
             axi = axes[r_idx, c_idx]
             axi.set_xticks(ticks)
             axi.set_yticks(ticks)
-            axi.tick_params(labelsize=6.8, length=2.5)
+            axi.tick_params(labelsize=7.8, length=2.8)
             if r_idx < n_rows - 1:
                 axi.set_xticklabels([])
             else:
-                axi.set_xlabel(f"Easting +{x0_km:.0f} km", fontsize=7.2)
+                axi.set_xlabel(f"Easting +{x0_km:.0f} km", fontsize=8.5)
             if c_idx > 0:
                 axi.set_yticklabels([])
 
-    fig.suptitle(suptitle, fontsize=11.3, fontweight="bold", y=0.995)
-    plt.tight_layout(rect=[0, 0, 1, 0.985])
+    plt.tight_layout()
     for fname in out_filenames:
         save_all(fig, fname, out_dirs)
     plt.close(fig)
@@ -340,27 +337,26 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
         lw=2.0, markersize=7, label="Empirical PR-AUC (95% Block Bootstrap CI)", zorder=5,
     )
 
-    ax1.set_xlabel("Observability Tier ($O$)", fontsize=10.5, fontweight="bold")
-    ax1.set_ylabel("Empirical Precision & Prevalence (%)", fontsize=10.5, fontweight="bold", color="#1e3a8a")
-    ax2.set_ylabel("Empirical PR-AUC", fontsize=10.5, fontweight="bold", color="#c2410c")
+    ax1.set_xlabel("Observability Tier ($O$)", fontsize=11.5, fontweight="bold")
+    ax1.set_ylabel("Empirical Precision & Prevalence (%)", fontsize=11.5, fontweight="bold", color="#1e3a8a")
+    ax2.set_ylabel("Empirical PR-AUC", fontsize=11.5, fontweight="bold", color="#c2410c")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(bins, fontsize=9.0, fontweight="bold")
+    ax1.set_xticklabels(bins, fontsize=10.5, fontweight="bold")
     hi_prec = max([t3_bins[i]["precision_ci_95"][1] * 100 for i in defined_x] + [p * 100 for p in prevs], default=12.0)
     ax1.set_ylim(0, max(16.0, hi_prec * 1.28))
     ax2.set_ylim(0, max(0.12, max([b["pr_auc_ci_95"][1] for b in t3_bins]) * 1.35))
-    ax1.tick_params(axis="y", labelcolor="#1e3a8a")
-    ax2.tick_params(axis="y", labelcolor="#c2410c")
-    ax1.set_title(f"Figure 4. Complete Held-Out Reliability Audit across {total_px:,} Pixels (N = 8 Events)", fontsize=10.5, fontweight="bold")
+    ax1.tick_params(axis="y", labelcolor="#1e3a8a", labelsize=10.0)
+    ax2.tick_params(axis="y", labelcolor="#c2410c", labelsize=10.0)
     ax1.grid(True, linestyle="--", alpha=0.4)
 
     lines1, labels1 = ax1.get_legend_handles_labels()
     lines2, labels2 = ax2.get_legend_handles_labels()
-    ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left", fontsize=8.5)
+    ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left", fontsize=9.8, framealpha=0.94)
 
     plt.tight_layout()
     save_all(fig, "figure_4_observability_calibration.png", out_dirs)
     plt.close(fig)
-    print("Generated Figure 4: figure_4_observability_calibration.png")
+    print("Generated Figure 4: figure_4_observability_calibration.png (no embedded title)")
 
 
 def generate_figure_5(out_dirs: list[Path]) -> None:
@@ -415,41 +411,42 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
     op_fpr = fp_reds[op_idx]
     gain_pct = (op_mpr - macro_prs[-1]) / macro_prs[-1] * 100.0 if macro_prs[-1] > 0 else 0.0
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 5.0), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(12.6, 5.3), dpi=300)
 
-    ax1.plot(covs, macro_prs, "o-", color="#1e3a8a", lw=2.2, markersize=5, label="Macro PR-AUC (8 Held-Out Events)")
-    ax1.plot(covs, pooled_prs, "s--", color="#0284c7", lw=1.8, markersize=4.5, label="Pooled PR-AUC (Concatenated Pixels)")
-    ax1.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.5, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
-    ax1.scatter([op_cov], [op_mpr], color="#dc2626", s=90, zorder=5)
+    ax1.plot(covs, macro_prs, "o-", color="#1e3a8a", lw=2.3, markersize=5.5, label="Macro PR-AUC (8 Events)")
+    ax1.plot(covs, pooled_prs, "s--", color="#0284c7", lw=2.0, markersize=5.0, label="Pooled PR-AUC (Concatenated Pixels)")
+    ax1.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.6, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
+    ax1.scatter([op_cov], [op_mpr], color="#dc2626", s=95, zorder=5)
     y_max_pr = max(max(macro_prs), max(pooled_prs))
-    y_min_pr = min(min(macro_prs), min(pooled_prs))
     ax1.set_ylim(0.0, y_max_pr * 1.28)
     ax1.annotate(
         f"Operating Point:\nCoverage = {op_cov:.2f}%\nMacro PR-AUC = {op_mpr:.5f} ({gain_pct:+.1f}%)\nPooled PR-AUC = {op_ppr:.5f}",
-        xy=(op_cov, op_mpr), xytext=(min(op_cov + 12, 70), y_max_pr * 0.96),
+        xy=(op_cov, op_mpr), xytext=(min(op_cov + 12, 68), y_max_pr * 0.96),
         arrowprops=dict(facecolor="#dc2626", shrink=0.06, width=1.2, headwidth=6),
-        fontsize=8.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#fef2f2", ec="#dc2626", lw=1.1),
+        fontsize=9.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#fef2f2", ec="#dc2626", lw=1.1),
     )
-    ax1.set_xlabel("Domain Coverage Fraction (%)", fontsize=10, fontweight="bold")
-    ax1.set_ylabel("PR-AUC", fontsize=10, fontweight="bold")
-    ax1.set_title("(a) Macro & Pooled PR-AUC vs Domain Coverage", fontsize=10.5, fontweight="bold")
+    ax1.set_xlabel("Domain Coverage Fraction (%)", fontsize=11.5, fontweight="bold")
+    ax1.set_ylabel("PR-AUC", fontsize=11.5, fontweight="bold")
+    ax1.set_title("(a) Macro & Pooled PR-AUC vs Domain Coverage", fontsize=11.5, fontweight="bold")
+    ax1.tick_params(labelsize=10.0)
     ax1.grid(True, linestyle="--", alpha=0.5)
-    ax1.legend(loc="center right", fontsize=8.0, framealpha=0.94)
+    ax1.legend(loc="center right", bbox_to_anchor=(0.985, 0.44), fontsize=9.0, framealpha=0.95)
 
-    ax2.plot(covs, fp_reds, "s-", color="#16a34a", lw=2.2, markersize=5, label="Empirical FP Area Reduction (%)")
-    ax2.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.5, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
-    ax2.scatter([op_cov], [op_fpr], color="#dc2626", s=90, zorder=5)
+    ax2.plot(covs, fp_reds, "s-", color="#16a34a", lw=2.3, markersize=5.5, label="Empirical FP Area Reduction (%)")
+    ax2.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.6, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
+    ax2.scatter([op_cov], [op_fpr], color="#dc2626", s=95, zorder=5)
     ax2.annotate(
         f"Operating Point:\nFP Reduction = {op_fpr:.1f}%\n({unconstrained_fp:,} to {op_fp:,} px)",
-        xy=(op_cov, op_fpr), xytext=(min(op_cov + 10, 68), max(12.0, op_fpr * 0.65)),
+        xy=(op_cov, op_fpr), xytext=(min(op_cov + 10, 66), max(12.0, op_fpr * 0.65)),
         arrowprops=dict(facecolor="#dc2626", shrink=0.06, width=1.2, headwidth=6),
-        fontsize=8.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#f0fdf4", ec="#16a34a", lw=1.1),
+        fontsize=9.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#f0fdf4", ec="#16a34a", lw=1.1),
     )
-    ax2.set_xlabel("Domain Coverage Fraction (%)", fontsize=10, fontweight="bold")
-    ax2.set_ylabel("False Positive Area Reduction (%)", fontsize=10, fontweight="bold")
-    ax2.set_title("(b) Empirical False Positive Suppression vs Coverage", fontsize=10.5, fontweight="bold")
+    ax2.set_xlabel("Domain Coverage Fraction (%)", fontsize=11.5, fontweight="bold")
+    ax2.set_ylabel("False Positive Area Reduction (%)", fontsize=11.5, fontweight="bold")
+    ax2.set_title("(b) False Positive Suppression vs Coverage", fontsize=11.5, fontweight="bold")
+    ax2.tick_params(labelsize=10.0)
     ax2.grid(True, linestyle="--", alpha=0.5)
-    ax2.legend(loc="upper right", fontsize=8.2)
+    ax2.legend(loc="upper right", fontsize=9.2)
 
     plt.tight_layout()
     save_all(fig, "figure_5_risk_coverage_curves.png", out_dirs)
@@ -468,7 +465,7 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
     hist = t5["historical_era_2018_2019"]
     macro_base = summary_json["macro_metrics"]["full_domain_macro_pr_auc"]
 
-    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(13.2, 5.4), dpi=300)
+    fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(14.0, 6.0), dpi=300)
 
     eras = ["Modern Campaign (2020–2022)\n(N = 5 Held-Out Events)", "Historical Campaign (2018–2019)\n(N = 3 Held-Out Events)"]
     full_domain = [mod["full_pr_auc"], hist["full_pr_auc"]]
@@ -485,37 +482,38 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
     ax1.bar(x + width / 2, resolvable, width, label="Resolvable Domain ($O \\geq 0.50$)", color="#2563eb", edgecolor="black", lw=1.1)
 
     cov_pct = summary_json["reconciled_confusion_matrix"]["resolvable"]["pixel_coverage_pct"]
-    ax1.set_ylabel("Macro PR-AUC", fontsize=10, fontweight="bold")
-    ax1.set_title("(a) Chronological Cross-Event Cohort Comparison (Table 5)", fontsize=10.5, fontweight="bold")
+    ax1.set_ylabel("Macro PR-AUC", fontsize=11.5, fontweight="bold")
+    ax1.set_title("(a) Chronological Cohort Comparison (Table 5)", fontsize=11.5, fontweight="bold")
     ax1.set_xticks(x)
-    ax1.set_xticklabels(eras, fontsize=9.0, fontweight="bold")
+    ax1.set_xticklabels(eras, fontsize=10.5, fontweight="bold")
+    ax1.tick_params(axis="y", labelsize=10.0)
     max_t5 = max(full_domain + resolvable + full_pool_prev)
-    ax1.set_ylim(0, max_t5 * 1.38)
+    ax1.set_ylim(0, max_t5 * 1.40)
     ax1.grid(True, linestyle="--", alpha=0.4, axis="y")
 
     for idx, p_base in enumerate(full_pool_prev):
-        ax1.plot([x[idx] - width * 1.1, x[idx] - width * 0.1], [p_base, p_base], color="#dc2626", linestyle=":", lw=1.4)
-        ax1.text(x[idx] - width * 0.6, p_base + max_t5 * 0.015, f"$\\pi_{{pool}}={p_base*100:.2f}\\%$", color="#b91c1c", fontsize=7.2, ha="center", fontweight="bold")
+        ax1.plot([x[idx] - width * 1.1, x[idx] - width * 0.1], [p_base, p_base], color="#dc2626", linestyle=":", lw=1.5)
+        ax1.text(x[idx] - width * 0.6, p_base + max_t5 * 0.015, f"$\\pi_{{\\mathrm{{pool}}}}={p_base*100:.2f}\\%$", color="#b91c1c", fontsize=8.8, ha="center", fontweight="bold")
 
         ax1.text(
             x[idx] - width / 2, full_domain[idx] + max_t5 * 0.018,
             f"{full_domain[idx]:.4f}\n$SR_m$={sr_mac_full[idx]:.2f}x\n$SR_p$={sr_pool_full[idx]:.2f}x",
-            ha="center", va="bottom", fontsize=7.2,
+            ha="center", va="bottom", fontsize=8.5,
         )
         gain = ((resolvable[idx] - full_domain[idx]) / full_domain[idx]) * 100.0
         ax1.text(
             x[idx] + width / 2, resolvable[idx] + max_t5 * 0.018,
             f"{resolvable[idx]:.4f} ({gain:+.1f}%)\n$SR_m$={sr_mac_res[idx]:.2f}x\n$SR_p$={sr_pool_res[idx]:.2f}x",
-            ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#1d4ed8",
+            ha="center", va="bottom", fontsize=8.5, fontweight="bold", color="#1d4ed8",
         )
 
-    ax1.legend(loc="upper left", fontsize=8.5)
+    ax1.legend(loc="upper left", fontsize=9.8)
 
     loco_order = [
         ("O_random", "Random\nRetention"),
         ("O_no_slope", "Ablate Slope\n($O_{\\mathrm{no-slope}}$)"),
         ("O_no_geom", "Ablate Geom.\n($O_{\\mathrm{no-geom}}$)"),
-        ("O_no_validity", "Ablate Valid.\n($O_{\\mathrm{no-validity}}$)"),
+        ("O_no_validity", "Ablate Valid.\n($O_{\\mathrm{no-valid}}$)"),
         ("O_no_water", "Ablate Water\n($O_{\\mathrm{no-water}}$)"),
         ("O_no_scale", "Ablate Scale\n($O_{\\mathrm{no-scale}}$)"),
         ("O_full", "Full Engine\n($O_{\\mathrm{full}} \\geq 0.50$)"),
@@ -525,22 +523,23 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
     bar_cols = ["#94a3b8", "#7dd3fc", "#38bdf8", "#0ea5e9", "#0284c7", "#0369a1", "#1e3a8a"]
 
     bars = ax2.bar(range(len(modes)), scores, color=bar_cols, width=0.58, edgecolor="black", linewidth=1.1)
-    ax2.axhline(macro_base, color="#dc2626", linestyle="--", lw=1.3, label=f"Unconstrained Candidate Baseline ({macro_base:.4f})")
-    ax2.set_ylabel(f"Macro PR-AUC at Matched Coverage ({cov_pct:.2f}%)", fontsize=9.5, fontweight="bold")
-    ax2.set_title(f"(b) LOCO Observability Ablation at {cov_pct:.2f}% Coverage (Table 4C)", fontsize=9.8, fontweight="bold")
+    ax2.axhline(macro_base, color="#dc2626", linestyle="--", lw=1.4, label=f"Unconstrained Candidate Baseline ({macro_base:.4f})")
+    ax2.set_ylabel(f"Macro PR-AUC at {cov_pct:.2f}% Coverage", fontsize=11.5, fontweight="bold")
+    ax2.set_title(f"(b) LOCO Ablation at {cov_pct:.2f}% Coverage (Table 4C)", fontsize=11.5, fontweight="bold")
     ax2.set_xticks(range(len(modes)))
-    ax2.set_xticklabels(modes, rotation=28, ha="right", fontsize=8.0)
+    ax2.set_xticklabels(modes, rotation=24, ha="right", fontsize=10.2, fontweight="bold")
+    ax2.tick_params(axis="y", labelsize=10.0)
     max_loco = max(scores + [macro_base])
-    ax2.set_ylim(0, max_loco * 1.32)
+    ax2.set_ylim(0, max_loco * 1.34)
     ax2.grid(True, linestyle="--", alpha=0.4, axis="y")
-    ax2.legend(loc="upper left", fontsize=8.0)
+    ax2.legend(loc="upper left", fontsize=9.8)
 
     for bar in bars:
         yval = bar.get_height()
         delta = yval - macro_base
         ax2.text(
             bar.get_x() + bar.get_width() / 2.0, yval + max_loco * 0.015,
-            f"{yval:.4f}\n({delta:+.4f})", ha="center", va="bottom", fontsize=7.5, fontweight="bold",
+            f"{yval:.4f}\n({delta:+.4f})", ha="center", va="bottom", fontsize=8.6, fontweight="bold",
         )
 
     plt.tight_layout()
@@ -550,113 +549,98 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
 
 
 def generate_figure_1(out_dirs: list[Path]) -> None:
-    """Generate crisp high-DPI + vector SVG Figure 1 architecture diagram for v2.3.1-publication."""
-    fig, ax = plt.subplots(figsize=(14.0, 7.8), dpi=300)
+    """Generate clean high-DPI + vector SVG Figure 1 architecture diagram (no embedded title)."""
+    fig, ax = plt.subplots(figsize=(14.0, 6.9), dpi=300)
     ax.set_xlim(0.0, 14.0)
-    ax.set_ylim(0.0, 7.8)
+    ax.set_ylim(0.25, 7.15)
     ax.axis("off")
-
-    ax.text(
-        7.0, 7.42,
-        "Figure 1. Earth One Flood (v2.3.1): Pipeline Architecture, Observability Separation & Tri-State Contract",
-        ha="center", va="center", fontsize=14.0, fontweight="bold", color="#0f172a",
-    )
 
     def draw_box(x, y, w, h, fc, ec, title_color, title, lines):
         box = FancyBboxPatch(
             (x, y), w, h, boxstyle="round,pad=0.12,rounding_size=0.18",
-            facecolor=fc, edgecolor=ec, linewidth=2.0, zorder=2,
+            facecolor=fc, edgecolor=ec, linewidth=2.2, zorder=2,
         )
         ax.add_patch(box)
         ax.text(
-            x + w / 2.0, y + h - 0.34, title,
-            ha="center", va="top", fontsize=11.8, fontweight="bold", color=title_color, zorder=3,
+            x + w / 2.0, y + h - 0.30, title,
+            ha="center", va="top", fontsize=12.2, fontweight="bold", color=title_color, zorder=3,
         )
         ax.text(
-            x + w / 2.0, y + (h - 0.68) / 2.0, "\n".join(lines),
-            ha="center", va="center", fontsize=10.1, linespacing=1.42, color="#1e293b", zorder=3,
+            x + w / 2.0, y + (h - 0.62) / 2.0, "\n".join(lines),
+            ha="center", va="center", fontsize=11.2, linespacing=1.45, color="#1e293b", zorder=3,
         )
 
-    # Column 1: Inputs (x = 0.3..4.0)
+    # Column 1: Inputs (x = 0.30..4.05)
     draw_box(
-        0.35, 4.20, 3.65, 2.70, "#eff6ff", "#2563eb", "#1e3a8a",
+        0.30, 4.05, 3.75, 2.85, "#eff6ff", "#2563eb", "#1e3a8a",
         "1. Satellite Observations (10 m UTM)",
         [
             "• Sentinel-1 RTC (VV + VH, same orbit/pass)",
             "• Causal Sentinel-2 L2A (0–8 d, SCL {4,5,6})",
-            "• Ref. Validity: M_AOI ∩ M_ImageFootprint",
-            "  ∩ (~M_NotAnalysed); flood-only (5-Flood)",
+            "• CEMS Assessed Domain:",
+            "  $M_{\\mathrm{AOI}} \\cap M_{\\mathrm{ImageFootprint}} \\cap (\\neg M_{\\mathrm{NotAnalysed}})$",
         ],
     )
     draw_box(
-        0.35, 1.00, 3.65, 2.75, "#f8fafc", "#475569", "#334155",
+        0.30, 0.60, 3.75, 2.95, "#f8fafc", "#475569", "#334155",
         "2. Physical, Hydro & Meteo Priors",
         [
-            "• Copernicus GLO-30 DEM (10 m slope θ,",
-            "  50 m × 50 m relief roughness Δh_50m)",
-            "• JRC Surface Water (38-yr f_perm)",
-            "• Open-Meteo ERA5 (centroid 72 h P_72h,",
-            "  Z_rain vs. daily-aligned 1991–2020)",
+            "• Copernicus GLO-30 DEM (10 m slope $\\theta$,",
+            "  50 m $\\times$ 50 m relief roughness $\\Delta h_{50\\mathrm{m}}$)",
+            "• JRC Surface Water (38-yr $f_{\\mathrm{perm}}$)",
+            "• Open-Meteo ERA5 (centroid 72 h $P_{72\\mathrm{h}}$,",
+            "  $Z_{\\mathrm{rain}}$ vs. daily-aligned 1991–2020)",
         ],
     )
 
-    # Column 2: Dual Branches (x = 4.9..9.15)
+    # Column 2: Dual Branches (x = 4.90..9.20)
     draw_box(
-        4.90, 4.15, 4.25, 2.75, "#ecfdf5", "#059669", "#065f46",
-        "3. Gated Evidence Fusion (S_cand)",
+        4.90, 4.05, 4.30, 2.85, "#ecfdf5", "#059669", "#065f46",
+        "3. Gated Evidence Fusion ($S_{\\mathrm{cand}}$)",
         [
-            "S_water = weighted SAR + optical fusion",
-            "M_nov = clip(1 - f_perm / f_max, 0, 1)",
-            "M_terr = linear ramp (θ_flat → θ_cut)",
-            "M_rain = 0.70 + 0.30 S_rain (tile scalar)",
-            "Regime presets: classify_biophysical_regime()",
-            "S_cand = S_water · M_nov · M_terr · M_rain",
+            "$S_{\\mathrm{water}}$ = weighted SAR + optical fusion",
+            "$M_{\\mathrm{nov}} = \\mathrm{clip}(1 - f_{\\mathrm{perm}} / f_{\\mathrm{max}}, 0, 1)$",
+            "$M_{\\mathrm{terr}}$ = linear ramp ($\\theta_{\\mathrm{flat}} \\to \\theta_{\\mathrm{cut}}$)",
+            "$M_{\\mathrm{rain}} = 0.70 + 0.30\\,S_{\\mathrm{rain}}$ (tile scalar)",
+            "Router: classify_biophysical_regime()",
+            "$S_{\\mathrm{cand}} = S_{\\mathrm{water}} \\cdot M_{\\mathrm{nov}} \\cdot M_{\\mathrm{terr}} \\cdot M_{\\mathrm{rain}}$",
         ],
     )
     draw_box(
-        4.90, 0.95, 4.25, 2.80, "#fffbeb", "#d97706", "#92400e",
-        "4. Continuous Observability (O)",
+        4.90, 0.60, 4.30, 2.95, "#fffbeb", "#d97706", "#92400e",
+        "4. Continuous Observability ($O$)",
         [
-            "D_valid: (D_SAR ∨ D_opt) ∧ D_DEM ∈ {0, 1}",
-            "T_terr: slope distortion clip(1 - θ/15°, 0, 1)",
-            "G_geom: relief clip(1 - Δh_50m/150 m, 0, 1)",
-            "W_water: tidal mudflat factor {0.35, 1.0}",
-            "S_scale: corridor inradius d_valley / 20 m",
-            "O = S_scale · W_water · G_geom · T_terr · D_valid",
+            "$D_{\\mathrm{valid}} = (D_{\\mathrm{SAR}} \\vee D_{\\mathrm{opt}}) \\wedge D_{\\mathrm{DEM}} \\in \\{0, 1\\}$",
+            "$T_{\\mathrm{terr}} = \\mathrm{clip}(1 - \\theta / 15^\\circ, 0, 1)$",
+            "$G_{\\mathrm{geom}} = \\mathrm{clip}(1 - \\Delta h_{50\\mathrm{m}} / 150\\ \\mathrm{m}, 0, 1)$",
+            "$W_{\\mathrm{water}} \\in \\{0.35, 1.0\\}$ (intertidal flats)",
+            "$S_{\\mathrm{scale}} = \\mathrm{clip}(d_{\\mathrm{valley}} / 20\\ \\mathrm{m}, 0.50, 1.0)$",
+            "$O = S_{\\mathrm{scale}} \\cdot W_{\\mathrm{water}} \\cdot G_{\\mathrm{geom}} \\cdot T_{\\mathrm{terr}} \\cdot D_{\\mathrm{valid}}$",
         ],
     )
 
-    # Column 3: Decision Contract (x = 9.95..13.65)
+    # Column 3: Decision Contract (x = 9.95..13.70)
     draw_box(
-        9.95, 2.25, 3.70, 3.35, "#f5f3ff", "#7c3aed", "#4c1d95",
+        9.95, 1.95, 3.75, 3.60, "#f5f3ff", "#7c3aed", "#4c1d95",
         "5. Tri-State Decision Contract",
         [
-            "Cutoffs: O ≥ 0.50, T_det = 0.20",
+            "Operating Cutoffs: $O \\geq 0.50$, $T_{\\mathrm{det}} = 0.20$",
             "",
-            "• FLOOD:  O ≥ 0.50 ∧ S ≥ 0.20",
-            "  (2×2 opening → discrete tri_state = 1)",
-            "• NO_FLOOD:  O ≥ 0.50 ∧ S < 0.20",
-            "• UNRESOLVED:  O < 0.50",
-            "  (Sensor blind spot; zero flood assertion)",
+            "• FLOOD:  $O \\geq 0.50 \\wedge S \\geq 0.20$",
+            "  (2×2 opening → discrete FLOOD)",
+            "• NO_FLOOD:  $O \\geq 0.50 \\wedge S < 0.20$",
+            "• UNRESOLVED:  $O < 0.50$",
+            "  (Sensor blind spot; zero flood claim)",
         ],
     )
 
-    # Clean non-overlapping routing arrows outside padded boxes (pad=0.12 -> borders sit at x-0.12..x+w+0.12)
-    arrow_kw = dict(arrowstyle="-|>,head_length=0.65,head_width=0.40", lw=2.4, zorder=10, mutation_scale=12)
-    # Box 1 right edge = 4.12, Box 3/4 left edge = 4.78; Box 3/4 right edge = 9.27, Box 5 left edge = 9.83
-    ax.add_patch(FancyArrowPatch((4.14, 5.55), (4.76, 5.55), color="#1d4ed8", **arrow_kw))
-    ax.add_patch(FancyArrowPatch((4.14, 2.35), (4.76, 2.35), color="#334155", **arrow_kw))
-    ax.add_patch(FancyArrowPatch((4.14, 4.95), (4.76, 3.15), connectionstyle="arc3,rad=0.12", color="#1d4ed8", **arrow_kw))
-    ax.add_patch(FancyArrowPatch((4.14, 3.05), (4.76, 4.85), connectionstyle="arc3,rad=-0.12", color="#334155", **arrow_kw))
-    ax.add_patch(FancyArrowPatch((9.29, 5.30), (9.81, 4.35), color="#047857", **arrow_kw))
-    ax.add_patch(FancyArrowPatch((9.29, 2.50), (9.81, 3.55), color="#b45309", **arrow_kw))
-
-    ax.text(
-        7.0, 0.34,
-        "Strict Functional Separation: Hydrology, slope plausibility & rainfall gate candidate score (S_cand), while sensor validity,\n"
-        "50 m radar relief roughness, tidal ambiguity, and valley-corridor inradius govern observational capacity (O).",
-        ha="center", va="center", fontsize=10.2, style="italic", color="#334155",
-    )
+    arrow_kw = dict(arrowstyle="-|>,head_length=0.65,head_width=0.40", lw=2.5, zorder=10, mutation_scale=12)
+    ax.add_patch(FancyArrowPatch((4.19, 5.45), (4.76, 5.45), color="#1d4ed8", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.19, 2.05), (4.76, 2.05), color="#334155", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.19, 4.75), (4.76, 2.85), connectionstyle="arc3,rad=0.10", color="#1d4ed8", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.19, 2.85), (4.76, 4.75), connectionstyle="arc3,rad=-0.10", color="#334155", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((9.34, 5.20), (9.81, 4.20), color="#047857", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((9.34, 2.25), (9.81, 3.30), color="#b45309", **arrow_kw))
 
     plt.tight_layout()
     for d in out_dirs:
@@ -664,17 +648,102 @@ def generate_figure_1(out_dirs: list[Path]) -> None:
         fig.savefig(d / "figure_1_architecture.png", dpi=600, bbox_inches="tight")
         fig.savefig(d / "figure_1_architecture.svg", bbox_inches="tight")
     plt.close(fig)
-    print("Generated Figure 1: figure_1_architecture.png (600 DPI) + .svg")
+    print("Generated Figure 1: figure_1_architecture.png (600 DPI) + .svg (no embedded title)")
+
+
+def generate_figure_2(out_dirs: list[Path]) -> None:
+    """Generate clean global study-site distribution map from bundled Natural Earth vectors & extraction manifest."""
+    ne_path = ROOT / "data" / "basemaps" / "ne_110m.geojson"
+    manifest_json = json.loads((RESULTS_DIR / "real_eo_extraction_manifest.json").read_text(encoding="utf-8"))
+    from matplotlib.collections import PatchCollection
+    from matplotlib.patches import Polygon as MplPolygon
+
+    fig, ax = plt.subplots(figsize=(13.5, 6.6), dpi=300)
+    ax.set_facecolor("#f0f7ff")
+
+    if ne_path.exists():
+        world = json.loads(ne_path.read_text(encoding="utf-8"))
+        patches = []
+        for feat in world.get("features", []):
+            geom = feat.get("geometry") or {}
+            gtype = geom.get("type")
+            coords = geom.get("coordinates") or []
+            if gtype == "Polygon":
+                patches.append(MplPolygon(coords[0], closed=True))
+            elif gtype == "MultiPolygon":
+                for poly in coords:
+                    patches.append(MplPolygon(poly[0], closed=True))
+        pc = PatchCollection(patches, facecolor="#e2e8f0", edgecolor="#94a3b8", linewidths=0.55, zorder=1)
+        ax.add_collection(pc)
+
+    # Non-overlapping label offsets (text_lon, text_lat, ha) tuned per continent cluster
+    label_specs = {
+        "EMSR286": ("EMSR286: Colombia (Cauca)", -108.0, 22.0, "left"),
+        "EMSR517": ("EMSR517: Germany (Moselle)", -46.0, 58.0, "left"),
+        "EMSR468": ("EMSR468: Italy (Tanaro)", -48.0, 44.0, "left"),
+        "EMSR445": ("EMSR445: Ukraine (Prut)", 40.0, 58.0, "left"),
+        "EMSR548": ("EMSR548: Italy (Catania)", -26.0, 27.0, "left"),
+        "EMSR348": ("EMSR348: Mozambique", 46.0, -29.0, "left"),
+        "EMSR629": ("EMSR629: Pakistan (Indus)", 58.0, 42.0, "center"),
+        "EMSR357": ("EMSR357: India (Mahanadi)", 62.0, 2.0, "center"),
+        "EMSR439": ("EMSR439: Bangladesh", 104.0, 39.0, "left"),
+        "EMSR464": ("EMSR464: Vietnam (Ha Tinh)", 118.0, 20.0, "left"),
+        "EMSR567": ("EMSR567: Australia (Mary)", 132.0, -37.5, "center"),
+    }
+
+    dev_plotted = False
+    test_plotted = False
+    for ev in manifest_json["events"]:
+        act = ev["activation"]
+        b = ev["bbox_wgs84"]
+        lon = 0.5 * (float(b[0]) + float(b[2]))
+        lat = 0.5 * (float(b[1]) + float(b[3]))
+        is_dev = ev["cohort_role"] == "development"
+        if is_dev:
+            lbl = "Development Cohort (N = 3; Calibration Only)" if not dev_plotted else None
+            dev_plotted = True
+            ax.scatter([lon], [lat], s=140, marker="s", facecolor="#ea580c", edgecolor="#0f172a", linewidth=1.3, zorder=5, label=lbl)
+            ec_col = "#c2410c"
+        else:
+            lbl = "Held-Out Validation Pool (N = 8; Zero-Shot Evaluation)" if not test_plotted else None
+            test_plotted = True
+            ax.scatter([lon], [lat], s=140, marker="o", facecolor="#0d9488", edgecolor="#0f172a", linewidth=1.3, zorder=5, label=lbl)
+            ec_col = "#0f766e"
+
+        text, tx, ty, ha = label_specs[act]
+        ax.annotate(
+            text, xy=(lon, lat), xytext=(tx, ty), ha=ha, va="center",
+            fontsize=9.3, fontweight="bold", color="#0f172a",
+            bbox=dict(boxstyle="round,pad=0.25", fc="white", ec=ec_col, lw=1.0, alpha=0.94),
+            arrowprops=dict(arrowstyle="-|>,head_length=0.45,head_width=0.25", color="#334155", lw=1.1, connectionstyle="arc3,rad=0.08", shrinkA=2, shrinkB=5),
+            zorder=6,
+        )
+
+    ax.set_xlim(-115, 172)
+    ax.set_ylim(-44, 66)
+    ax.set_xticks([-90, -60, -30, 0, 30, 60, 90, 120, 150])
+    ax.set_yticks([-30, -15, 0, 15, 30, 45, 60])
+    ax.tick_params(labelsize=10.0)
+    ax.set_xlabel("Longitude (°E)", fontsize=11.5, fontweight="bold")
+    ax.set_ylabel("Latitude (°N)", fontsize=11.5, fontweight="bold")
+    ax.grid(True, linestyle="--", alpha=0.45, color="#94a3b8", zorder=0)
+    ax.legend(loc="lower left", fontsize=10.0, framealpha=0.96, edgecolor="#64748b")
+
+    plt.tight_layout()
+    save_all(fig, "figure_2_global_study_sites.png", out_dirs)
+    plt.close(fig)
+    print("Generated Figure 2: figure_2_global_study_sites.png (no embedded title, clear labels)")
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Regenerate reconciled PAGEOPH Figures 1, 3-6 and Supplementary S2-S3.")
+    parser = argparse.ArgumentParser(description="Regenerate reconciled PAGEOPH Figures 1-6 and Supplementary Figures.")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "docs" / "figures", help="Primary figure output directory.")
     parser.add_argument("--extra-out-dir", type=Path, default=None, help="Optional secondary figure output directory.")
     args = parser.parse_args()
 
     out_dirs = [args.out_dir] + ([args.extra_out_dir] if args.extra_out_dir is not None else [])
     generate_figure_1(out_dirs)
+    generate_figure_2(out_dirs)
     generate_spatial_figures(out_dirs)
     generate_figure_4(out_dirs)
     generate_figure_5(out_dirs)

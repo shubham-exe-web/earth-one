@@ -30,10 +30,10 @@ python -m pytest -q
 
 ## 3. Complete Flood Pipeline & Table Reproduction
 
-All metrics use a single unified exact Average Precision estimator (`sklearn.metrics.average_precision_score` / matched spatial block-histogram solver), evaluate strictly inside CEMS **`areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed)`** (`ref_valid_mask == 1`: `9,727,871` validated held-out pixels, flood-only `'5-Flood'`, excluding `9,146,497` non-analyzed outside-AOI or `Not Analysed` pixels as `NoData`), and compute paired block-bootstrap intervals across **`640 m`**, **`1,280 m`**, and **`2,560 m`** blocks ($B = 2,000$). Three-stage provenance (Stage-1 EO tensor extraction commit `ab9d2ed5` with immutable `eo_tensor_sha256`, Stage-2 `--refresh-ref-masks` hashes, and Stage-3 evaluation commit + `operative_config_sha256`) is logged directly in `results/flood_v1.0/real_eo_extraction_manifest.json` and evaluation JSON outputs:
+All metrics use a single unified exact Average Precision estimator (`sklearn.metrics.average_precision_score` / matched spatial block-histogram solver), evaluate strictly inside CEMS **`areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed)`** (`ref_valid_mask == 1`: `9,727,871` validated held-out pixels, flood-only `'5-Flood'`, excluding `9,146,497` non-analyzed pixels logged under `reference_invalid_excluded_pixels` as `NoData`), and compute paired block-bootstrap intervals across **`640 m`**, **`1,280 m`**, and **`2,560 m`** blocks ($B = 2,000$). Four-stage provenance (Stage-1 EO tensor extraction commit `ab9d2ed5` with immutable `eo_tensor_sha256`, Stage-2 bundled CEMS source-vector commit `ed607cc7` with shapefile SHA-256 digests, Stage-3 `--refresh-ref-masks` asserting `eo_tensor_sha256_before == eo_tensor_sha256_after` after disk reload, and Stage-4 evaluation commit + `operative_config_sha256`) is logged directly in `results/flood_v1.0/real_eo_extraction_manifest.json` and evaluation JSON outputs:
 
 ```bash
-# 1. Stage-2 reference-mask refresh from bundled CEMS vectors (or omit --refresh-ref-masks for full Stage-1 STAC extraction)
+# 1. Stage-3 reference-mask refresh from bundled Stage-2 CEMS vectors with pre/post EO hash assertion (or omit flag for full Stage-1 STAC extraction)
 python scripts/extract_real_eo_validation_stacks.py --refresh-ref-masks
 
 # 2. Development cohort calibration sweep (Section 2.5)
@@ -54,7 +54,7 @@ python scripts/run_statistical_tests.py
 # 7. Exact pixel-level tri-state tensor reconciliation check (pre & post morphology inside CEMS valid mask)
 python scripts/evaluate_raster_masks.py
 
-# 8. Regenerate Figures 1 (.png + .svg), 3, 4, 5, 6 and Supplementary Figures S2, S3
+# 8. Regenerate Fig. 1 (.png + .svg), Fig. 2 (Natural Earth map), Figs. 3–6, and Supplementary Figs. S1–S2
 python scripts/generate_reconciled_figures.py
 ```
 

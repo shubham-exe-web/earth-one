@@ -579,7 +579,9 @@ def main():
         "operative_config_sha256": cfg_sha256,
         "provenance": {
             "sensor_stack_extraction_commit": (ext_prov.get("1_sensor_stack_extraction") or {}).get("commit"),
-            "reference_mask_refresh_commit": (ext_prov.get("2_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "cems_source_vectors_commit": (ext_prov.get("2_cems_source_vectors") or {}).get("commit"),
+            "reference_mask_refresh_commit": (ext_prov.get("3_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "eo_tensors_verified_identical": (ext_prov.get("3_reference_mask_refresh") or {}).get("eo_tensors_verified_identical"),
             "evaluation_git_commit": eval_commit,
             "operative_config_sha256": cfg_sha256,
         },
@@ -587,7 +589,7 @@ def main():
         "protocol_version": raw_cfg["version"],
         "reference_validity_policy": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); flood-only observedEventA (5-Flood)",
         "total_tile_pixels": total_tile_px,
-        "total_pixels_outside_cems_aoi": total_outside_aoi_px,
+        "reference_invalid_excluded_pixels": total_outside_aoi_px,
         "total_pixels_evaluated": int(len(ref_pool)),
         "isotonic_posterior_calibration": {
             "seed": 42,
@@ -602,7 +604,7 @@ def main():
             }
         },
         "reliability_audit_table3": {
-            "sample_description": f"Complete eight-event held-out pooled pixel reliability audit strictly within CEMS analyzed AOI ({total_pool_px:,} valid px of {total_tile_px:,} tile px)",
+            "sample_description": f"Complete eight-event held-out pooled pixel reliability audit strictly within CEMS analyzed AOI ∩ imageFootprintA ∩ ~NotAnalysed ({total_pool_px:,} valid px of {total_tile_px:,} tile px)",
             "total_pixels": int(len(ref_pool)),
             "pooled_events": ALL_8_EVENTS,
             "bins": table3_bins,
