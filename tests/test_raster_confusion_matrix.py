@@ -66,4 +66,9 @@ def test_full_validation_eight_event_reconciliation():
         total_out += counts["n_outside_aoi"]
 
     assert total_px + total_out == 8 * 1536 * 1536 == 18874368
+    assert total_px == 9727871
+    assert total_out == 9146497
+    assert total_tp == 121057
+    assert total_fp == 618138
+    assert total_fn_unres == 109744
     assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == total_px

@@ -566,12 +566,26 @@ def main():
     print(f"  Practical 90% Sill Decorrelation Range (SAR): {range_90_sar_m or '>2560'} m | (Observability O): {range_90_obs_m or '>2560'} m")
     print(f"  At 640 m (64x64 block): SAR gamma/sill = {next(r['sar_sill_fraction'] for r in semivar_rows if r['lag_meters']==640):.3f} | Obs gamma/sill = {next(r['obs_sill_fraction'] for r in semivar_rows if r['lag_meters']==640):.3f}")
 
+    import subprocess
+    try:
+        eval_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except Exception:
+        eval_commit = "unknown"
+    ext_path = ROOT / "results" / "flood_v1.0" / "real_eo_extraction_manifest.json"
+    ext_prov = json.loads(ext_path.read_text(encoding="utf-8")).get("provenance_stages", {}) if ext_path.exists() else {}
+
     full_output = {
-        "schema": "earth_one_flood_observability_calibration_v3.2",
+        "schema": "earth_one_flood_observability_calibration_v3.3",
         "operative_config_sha256": cfg_sha256,
+        "provenance": {
+            "sensor_stack_extraction_commit": (ext_prov.get("1_sensor_stack_extraction") or {}).get("commit"),
+            "reference_mask_refresh_commit": (ext_prov.get("2_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "evaluation_git_commit": eval_commit,
+            "operative_config_sha256": cfg_sha256,
+        },
         "pr_auc_estimator": "sklearn.metrics.average_precision_score",
         "protocol_version": raw_cfg["version"],
-        "reference_validity_policy": "CEMS areaOfInterestA polygon mask (ref_valid_mask == 1); flood-only observedEventA (5-Flood)",
+        "reference_validity_policy": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); flood-only observedEventA (5-Flood)",
         "total_tile_pixels": total_tile_px,
         "total_pixels_outside_cems_aoi": total_outside_aoi_px,
         "total_pixels_evaluated": int(len(ref_pool)),

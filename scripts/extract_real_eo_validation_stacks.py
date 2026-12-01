@@ -521,22 +521,84 @@ def otsu_threshold(values: np.ndarray, nbins: int = 256) -> float:
     return float(bin_centers[idx])
 
 
+ORIGINAL_SENSOR_STACK_COMMIT = "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627"
+ORIGINAL_SENSOR_MANIFEST_PARENT_COMMIT = "3a501bc37d07f3753b49da7316e029f251588db6"
+ORIGINAL_SENSOR_NPZ_SHA256 = {
+    "EMSR439": "b92194216698f2b8d1d707e5a25cebb75562445e5c3dc883e9a1d4db87a1db39",
+    "EMSR629": "f12c7f6642ccf7ee29aa8c5c51df37f670f22755d11cef7c20ebb44fb284bdf7",
+    "EMSR548": "b146fc9b6719ec90d9a3b13af4d4ad217fc7216b637513e5e746e7d7d901708d",
+    "EMSR348": "1bf90c62d14fb503bb9ef00b059480ded196d5b11eee823a87e858677bb31dd0",
+    "EMSR468": "cf60110ba82578debc702b0f9a8d1b4385ce8e6a9b723390fc7e60e8a1ff1c79",
+    "EMSR517": "7b33a8ce1a0c0a2b7958bc2561ac4f8023aefe7528797141428578ce42cfe85e",
+    "EMSR464": "6f722a47c3f9f02b2ddb1cbdf707709000664ce478f2749186fb0e6bed11ccc2",
+    "EMSR357": "d2241b29e0a200da71bce6dc9bef3e648fc80ebdb3bef9194fb5e7eef903ce95",
+    "EMSR445": "d6cf88c1798d910af4ddb941121f55583829c4cbb37af06359109fc78305736e",
+    "EMSR567": "7cf0a6e44d758cc0e69cd86fbb84ab20ad34feb144b256d23bc57008732de762",
+    "EMSR286": "b197a865baf9cb73c13ac296871a40a3ff12c802d53aafee3dc1875e1394c00b",
+}
+
+
+def compute_eo_tensor_sha256(mapping_like: dict[str, np.ndarray]) -> str:
+    """Deterministic hash of the immutable EO + model output tensors inside a benchmark stack."""
+    h = hashlib.sha256()
+    for key in (
+        "candidate_score",
+        "mode_a_score",
+        "sar_score",
+        "otsu_score",
+        "obs_full",
+        "delta_vv_db",
+        "tri_state",
+        "valid_mask",
+    ):
+        arr = np.ascontiguousarray(mapping_like[key])
+        h.update(key.encode("utf-8"))
+        h.update(arr.tobytes())
+    return h.hexdigest()
+
+
 def rasterize_cems_reference_masks(
     act: str, utm_crs: str, dst_tf, size: int
-) -> tuple[np.ndarray, np.ndarray, dict[str, int]]:
-    """Rasterize CEMS areaOfInterestA validity mask and flood-only observedEventA polygons."""
+) -> tuple[np.ndarray, np.ndarray, dict[str, int | str]]:
+    """Rasterize CEMS areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed) validity and 5-Flood masks."""
     aoi_shp = CEMS_REPO_DIR / act / f"{act}_area_of_interest_a.shp"
+    fp_shp = CEMS_REPO_DIR / act / f"{act}_image_footprint_a.shp"
     obs_shp = CEMS_REPO_DIR / act / f"{act}_observed_event_a.shp"
     assert aoi_shp.exists(), f"Missing bundled CEMS areaOfInterestA shapefile: {aoi_shp}"
+    assert fp_shp.exists(), f"Missing bundled CEMS imageFootprintA shapefile: {fp_shp}"
     assert obs_shp.exists(), f"Missing bundled CEMS observedEventA shapefile: {obs_shp}"
 
     aoi_geoms = [
         transform_geom("EPSG:4326", utm_crs, s.__geo_interface__)
         for s in shapefile.Reader(str(aoi_shp)).shapes()
     ]
-    ref_valid_mask = rasterize(
+    aoi_mask = rasterize(
         [(g, 1) for g in aoi_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
     )
+
+    fp_sf = shapefile.Reader(str(fp_shp))
+    fp_fields = [f[0] for f in fp_sf.fields[1:]]
+    inc_geoms, exc_geoms = [], []
+    for sr in fp_sf.shapeRecords():
+        obj_type = str(sr.record["obj_type"]).strip() if "obj_type" in fp_fields else "Image Footprint"
+        low = obj_type.lower()
+        g_utm = transform_geom("EPSG:4326", utm_crs, sr.shape.__geo_interface__)
+        if ("not analysed" in low) or ("no data" in low) or ("cloud" in low):
+            exc_geoms.append(g_utm)
+        else:
+            inc_geoms.append(g_utm)
+
+    img_mask = (
+        rasterize([(g, 1) for g in inc_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8)
+        if inc_geoms
+        else np.ones((size, size), dtype=np.uint8)
+    )
+    not_analysed_mask = (
+        rasterize([(g, 1) for g in exc_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8)
+        if exc_geoms
+        else np.zeros((size, size), dtype=np.uint8)
+    )
+    ref_valid_mask = (aoi_mask & img_mask & (not_analysed_mask == 0)).astype(np.uint8)
 
     obs_sf = shapefile.Reader(str(obs_shp))
     field_names = [f[0] for f in obs_sf.fields[1:]]
@@ -549,16 +611,25 @@ def rasterize_cems_reference_masks(
             continue
         flood_geoms.append(transform_geom("EPSG:4326", utm_crs, sr.shape.__geo_interface__))
 
-    ref_mask = rasterize(
+    raw_ref_mask = rasterize(
         [(g, 1) for g in flood_geoms], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
     )
-    outside_aoi = int(np.sum(ref_mask[ref_valid_mask == 0] == 1))
+    outside_aoi = int(np.sum(raw_ref_mask[aoi_mask == 0] == 1))
     assert outside_aoi == 0, f"{act}: {outside_aoi} flood reference pixels fall outside areaOfInterestA"
-    info = {
+    clipped_not_analysed = int(np.sum((raw_ref_mask == 1) & (ref_valid_mask == 0)))
+    ref_mask = (raw_ref_mask & ref_valid_mask).astype(np.uint8)
+
+    info: dict[str, int | str] = {
         "included_flood_polygons": len(flood_geoms),
         "excluded_non_flood_polygons": excluded_non_flood,
+        "aoi_only_pixels": int(np.sum(aoi_mask == 1)),
+        "not_analysed_in_aoi_pixels": int(np.sum((aoi_mask == 1) & ((img_mask == 0) | (not_analysed_mask == 1)))),
+        "not_analysed_polygon_count": len(exc_geoms),
+        "clipped_ref_in_not_analysed": clipped_not_analysed,
         "ref_valid_pixels": int(np.sum(ref_valid_mask == 1)),
         "ref_flood_pixels": int(np.sum(ref_mask == 1)),
+        "ref_mask_sha256": hashlib.sha256(np.ascontiguousarray(ref_mask).tobytes()).hexdigest(),
+        "ref_valid_mask_sha256": hashlib.sha256(np.ascontiguousarray(ref_valid_mask).tobytes()).hexdigest(),
     }
     return ref_mask, ref_valid_mask, info
 
@@ -566,8 +637,9 @@ def rasterize_cems_reference_masks(
 def refresh_cached_reference_masks(
     ev: dict,
     cfg_sha256: str,
+    git_commit: str,
 ) -> dict:
-    """Re-rasterize flood-only ref_mask and CEMS AOI ref_valid_mask on an existing v3.1 .npz tile."""
+    """Re-rasterize flood-only ref_mask and CEMS AOI ∩ imageFootprintA ref_valid_mask without STAC re-download."""
     act = ev["activation"]
     out_path = OUT_BENCHMARK_DIR / f"{act}.npz"
     assert out_path.exists(), f"Missing cached raster stack: {out_path}"
@@ -584,26 +656,41 @@ def refresh_cached_reference_masks(
     ref_mask, ref_valid_mask, ref_info = rasterize_cems_reference_masks(act, utm_crs, dst_tf, size)
     payload["ref_mask"] = ref_mask.astype(np.uint8)
     payload["ref_valid_mask"] = ref_valid_mask.astype(np.uint8)
+    eo_sha = compute_eo_tensor_sha256(payload)
 
     meta = json.loads(str(payload["meta_json"].item()))
     meta["operative_config_sha256"] = cfg_sha256
+    meta["image_footprint_shapefile"] = f"data/cems_reference_vectors/{act}/{act}_image_footprint_a.shp"
     meta["excluded_non_flood_polygons"] = ref_info["excluded_non_flood_polygons"]
     meta["included_flood_polygons"] = ref_info["included_flood_polygons"]
+    meta["aoi_only_pixels"] = ref_info["aoi_only_pixels"]
+    meta["not_analysed_in_aoi_pixels"] = ref_info["not_analysed_in_aoi_pixels"]
+    meta["not_analysed_polygon_count"] = ref_info["not_analysed_polygon_count"]
+    meta["clipped_ref_in_not_analysed"] = ref_info["clipped_ref_in_not_analysed"]
     meta["ref_valid_pixels"] = ref_info["ref_valid_pixels"]
-    meta["ref_valid_fraction"] = round(ref_info["ref_valid_pixels"] / float(size * size), 4)
+    meta["ref_valid_fraction"] = round(int(ref_info["ref_valid_pixels"]) / float(size * size), 4)
     meta["ref_flood_pixels"] = ref_info["ref_flood_pixels"]
     meta["flood_pred_pixels_pre_morph"] = int(np.sum((payload["candidate_score"] >= 0.20) & (payload["obs_full"] >= 0.50)))
     meta["flood_pred_pixels_pre_morph_in_aoi"] = int(np.sum((payload["candidate_score"] >= 0.20) & (payload["obs_full"] >= 0.50) & (ref_valid_mask == 1)))
     meta["flood_pred_pixels_in_aoi"] = int(np.sum((payload["tri_state"] == 1) & (ref_valid_mask == 1)))
+    meta["provenance"] = {
+        "original_sensor_stack_commit": ORIGINAL_SENSOR_STACK_COMMIT,
+        "original_sensor_manifest_parent_commit": ORIGINAL_SENSOR_MANIFEST_PARENT_COMMIT,
+        "original_sensor_npz_sha256": ORIGINAL_SENSOR_NPZ_SHA256.get(act),
+        "eo_tensor_sha256": eo_sha,
+        "reference_mask_refresh_commit": git_commit,
+        "reference_mask_sha256": ref_info["ref_mask_sha256"],
+        "reference_valid_mask_sha256": ref_info["ref_valid_mask_sha256"],
+        "operative_config_sha256": cfg_sha256,
+    }
     payload["meta_json"] = np.array(json.dumps(meta))
 
     np.savez_compressed(out_path, **payload)
     meta["npz_sha256"] = file_sha256(out_path)
     meta["resumed_from_cache"] = True
     print(
-        f"[REF-MASK] {act:<8} ({utm_crs}) | AOI={meta['ref_valid_pixels']:,}/{size*size:,} "
-        f"({meta['ref_valid_fraction']*100:5.1f}%) | ref_flood={meta['ref_flood_pixels']:,} "
-        f"(excl_non_flood_poly={ref_info['excluded_non_flood_polygons']})",
+        f"[REF-MASK] {act:<8} ({utm_crs}) | AOI={ref_info['aoi_only_pixels']:,} -> Valid={meta['ref_valid_pixels']:,} "
+        f"(not_analysed={ref_info['not_analysed_in_aoi_pixels']:,}) | ref_flood={meta['ref_flood_pixels']:,}",
         flush=True,
     )
     return meta
@@ -869,6 +956,7 @@ def extract_event(
         "rainfall": rain_info,
         "rainfall_score_global": round(float(rain_sc_g), 4),
         "aoi_shapefile": f"data/cems_reference_vectors/{act}/{act}_area_of_interest_a.shp",
+        "image_footprint_shapefile": f"data/cems_reference_vectors/{act}/{act}_image_footprint_a.shp",
         "obs_shapefile": f"data/cems_reference_vectors/{act}/{act}_observed_event_a.shp",
         "valid_sar_fraction": round(float(np.mean(sar_v_g)), 4),
         "dem_valid_fraction": round(float(np.mean(dem_valid)), 4),
@@ -878,8 +966,12 @@ def extract_event(
         "resolvable_fraction": round(float(np.mean(res_q)), 4),
         "included_flood_polygons": ref_info["included_flood_polygons"],
         "excluded_non_flood_polygons": ref_info["excluded_non_flood_polygons"],
+        "aoi_only_pixels": ref_info["aoi_only_pixels"],
+        "not_analysed_in_aoi_pixels": ref_info["not_analysed_in_aoi_pixels"],
+        "not_analysed_polygon_count": ref_info["not_analysed_polygon_count"],
+        "clipped_ref_in_not_analysed": ref_info["clipped_ref_in_not_analysed"],
         "ref_valid_pixels": ref_info["ref_valid_pixels"],
-        "ref_valid_fraction": round(ref_info["ref_valid_pixels"] / float(size * size), 4),
+        "ref_valid_fraction": round(int(ref_info["ref_valid_pixels"]) / float(size * size), 4),
         "ref_flood_pixels": ref_info["ref_flood_pixels"],
         "flood_pred_pixels_pre_morph": int(np.sum((cand_q >= det_th) & (obs_q >= obs_th))),
         "flood_pred_pixels_pre_morph_in_aoi": int(np.sum((cand_q >= det_th) & (obs_q >= obs_th) & (ref_valid_mask == 1))),
@@ -948,9 +1040,14 @@ def main() -> None:
         wanted = set(args.only)
         all_events = [ev for ev in all_events if ev["activation"] in wanted]
 
+    try:
+        git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except Exception:
+        git_commit = "unknown"
+
     if args.refresh_ref_masks:
         extracted_meta = [
-            refresh_cached_reference_masks(ev, cfg_sha256=cfg_sha256)
+            refresh_cached_reference_masks(ev, cfg_sha256=cfg_sha256, git_commit=git_commit)
             for ev in all_events
         ]
     else:
@@ -976,20 +1073,43 @@ def main() -> None:
         np.savez_compressed(FIG3_NPZ_PATH, **fig3_payload)
         fig3_sha = file_sha256(FIG3_NPZ_PATH)
 
-        try:
-            git_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
-        except Exception:
-            git_commit = "unknown"
-
         payload_manifest = {
-            "schema": "earth_one_real_eo_5ch_utm10m_v3.1",
+            "schema": "earth_one_real_eo_5ch_utm10m_v3.2",
             "extraction_script": "scripts/extract_real_eo_validation_stacks.py",
-            "git_commit_at_extraction": git_commit,
+            "git_commit_at_execution": git_commit,
+            "provenance_stages": {
+                "1_sensor_stack_extraction": {
+                    "commit": ORIGINAL_SENSOR_STACK_COMMIT,
+                    "manifest_parent_commit": ORIGINAL_SENSOR_MANIFEST_PARENT_COMMIT,
+                    "resumed_from_cache": False,
+                    "description": "Original full 1536x1536 UTM 10m STAC (S1/S2/DEM/JRC) and Open-Meteo ERA5 extraction + model inference",
+                    "original_npz_sha256_by_activation": ORIGINAL_SENSOR_NPZ_SHA256,
+                },
+                "2_reference_mask_refresh": {
+                    "commit_at_refresh": git_commit,
+                    "ref_refresh_mode": bool(args.refresh_ref_masks),
+                    "validity_formula": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); observedEventA filtered to event_type == '5-Flood'",
+                    "reference_mask_hashes_by_activation": {
+                        e["activation"]: {
+                            "ref_mask_sha256": (e.get("provenance") or {}).get("reference_mask_sha256"),
+                            "ref_valid_mask_sha256": (e.get("provenance") or {}).get("reference_valid_mask_sha256"),
+                            "eo_tensor_sha256": (e.get("provenance") or {}).get("eo_tensor_sha256"),
+                        }
+                        for e in extracted_meta
+                    },
+                },
+                "3_operative_evaluation_contract": {
+                    "operative_config_path": str(DEFAULT_OPERATIVE_CONFIG_PATH.relative_to(ROOT)),
+                    "operative_config_sha256": cfg_sha256,
+                    "protocol_version": raw_cfg["version"],
+                },
+            },
             "operative_config_path": str(DEFAULT_OPERATIVE_CONFIG_PATH.relative_to(ROOT)),
             "operative_config_sha256": cfg_sha256,
             "legacy_frozen_v1_0_archive_preserved": "results/flood_v1.0/flood_engine_frozen_v1.0_manifest.json",
             "legacy_cohort_512_archive_preserved": "results/flood_v1.0/frozen_cohort_manifest.json",
             "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
+            "reference_validity_policy": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); flood-only observedEventA (5-Flood)",
             "temporal_matching_policy": raw_cfg["temporal_matching"],
             "grid_contract": raw_cfg["grid_contract"],
             "stac_endpoint": STAC_SEARCH_URL,

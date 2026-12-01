@@ -1,12 +1,101 @@
 {
-  "schema": "earth_one_real_eo_5ch_utm10m_v3.1",
+  "schema": "earth_one_real_eo_5ch_utm10m_v3.2",
   "extraction_script": "scripts/extract_real_eo_validation_stacks.py",
-  "git_commit_at_extraction": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+  "git_commit_at_execution": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+  "provenance_stages": {
+    "1_sensor_stack_extraction": {
+      "commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+      "manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+      "resumed_from_cache": false,
+      "description": "Original full 1536x1536 UTM 10m STAC (S1/S2/DEM/JRC) and Open-Meteo ERA5 extraction + model inference",
+      "original_npz_sha256_by_activation": {
+        "EMSR439": "b92194216698f2b8d1d707e5a25cebb75562445e5c3dc883e9a1d4db87a1db39",
+        "EMSR629": "f12c7f6642ccf7ee29aa8c5c51df37f670f22755d11cef7c20ebb44fb284bdf7",
+        "EMSR548": "b146fc9b6719ec90d9a3b13af4d4ad217fc7216b637513e5e746e7d7d901708d",
+        "EMSR348": "1bf90c62d14fb503bb9ef00b059480ded196d5b11eee823a87e858677bb31dd0",
+        "EMSR468": "cf60110ba82578debc702b0f9a8d1b4385ce8e6a9b723390fc7e60e8a1ff1c79",
+        "EMSR517": "7b33a8ce1a0c0a2b7958bc2561ac4f8023aefe7528797141428578ce42cfe85e",
+        "EMSR464": "6f722a47c3f9f02b2ddb1cbdf707709000664ce478f2749186fb0e6bed11ccc2",
+        "EMSR357": "d2241b29e0a200da71bce6dc9bef3e648fc80ebdb3bef9194fb5e7eef903ce95",
+        "EMSR445": "d6cf88c1798d910af4ddb941121f55583829c4cbb37af06359109fc78305736e",
+        "EMSR567": "7cf0a6e44d758cc0e69cd86fbb84ab20ad34feb144b256d23bc57008732de762",
+        "EMSR286": "b197a865baf9cb73c13ac296871a40a3ff12c802d53aafee3dc1875e1394c00b"
+      }
+    },
+    "2_reference_mask_refresh": {
+      "commit_at_refresh": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+      "ref_refresh_mode": true,
+      "validity_formula": "M_ref_valid = areaOfInterestA \u2229 imageFootprintA \u2229 (~NotAnalysed); observedEventA filtered to event_type == '5-Flood'",
+      "reference_mask_hashes_by_activation": {
+        "EMSR439": {
+          "ref_mask_sha256": "93cae1f056e74cfe6346bc6aa01c7bbf53e7c8e568801a3bba9c55ac1de6a082",
+          "ref_valid_mask_sha256": "59e3ea1786bfe9e56e1d10af9f49ef6e13306bc32c6b9989b5d37331a362b171",
+          "eo_tensor_sha256": "c76cf0623eb78a8aef5d0be4457c54d45e513b0dc45ce5511af800e815da8de1"
+        },
+        "EMSR629": {
+          "ref_mask_sha256": "152eb4355d6c687ca786cb76fe442fa9692c81180f5af4ac630ad0ce49b22f49",
+          "ref_valid_mask_sha256": "69685c385cfff5881b08377fea6538e2b5b9d4e70af8d8f5d6dbb2d0efe21295",
+          "eo_tensor_sha256": "a9706ea28556367e9ff988640ad1c03afa4d46b5df0e09845e7ebbf3d63466c5"
+        },
+        "EMSR548": {
+          "ref_mask_sha256": "9fb11fea2bff75d467eeebb0ea64e5052bbc7ffeedb9e275f9bfa80ed9d5e64a",
+          "ref_valid_mask_sha256": "8f563c5290917224ca74692791b581e3f8cf545ee7d830b20d970b120d13f5e2",
+          "eo_tensor_sha256": "dd46bd7f6706eb453d1bfce1c58bb23811159ebc1d1f347ba5ba20e7e785eda2"
+        },
+        "EMSR348": {
+          "ref_mask_sha256": "9f415ad1e5d3df647460e6c45a0036aaab6d86f358d54adaa386bd974741dc2d",
+          "ref_valid_mask_sha256": "4c9bf8374083617ab3df615d350bbce0ae255869563b7f94b02c38feb29dbac6",
+          "eo_tensor_sha256": "a9f9baa6e0bc76ab8a06d4c8cd1b562b4e1ebec2ba0b2d840905a84bb31a7809"
+        },
+        "EMSR468": {
+          "ref_mask_sha256": "c9bf8850928da367a59177e31458f364688a90a0ad2d677d32792a1eb2b14c72",
+          "ref_valid_mask_sha256": "62cc42e7155c076020b800b61320707656ff0c54ebf8f4dd59a96668d266fb0b",
+          "eo_tensor_sha256": "86fa6cbc34900cb3efeb22005bcf7b09f3973bb246f16cc42a62f9e19fff9a46"
+        },
+        "EMSR517": {
+          "ref_mask_sha256": "14cb55aebc37f86eaee664bedb7e173fecea5b1c8fd605198cf5c79300610fcc",
+          "ref_valid_mask_sha256": "f40f1de8e02a4a2cf9553ebbb93200309d84564e3d891e9af7eae67b275beff0",
+          "eo_tensor_sha256": "0e4d1c52907b76fca3fb38e14f7ef5f47d08a3096ee5c049ce30178726d8090b"
+        },
+        "EMSR464": {
+          "ref_mask_sha256": "aa898ae030ae2de1b54f9de673da52ad6e0740b723907b3fa3ba2e5202cd9d62",
+          "ref_valid_mask_sha256": "9c5c74352a3ea875afe9a31b3721d9d25361d56092bfd49daab7d498be1a43f8",
+          "eo_tensor_sha256": "630f147ad2bc6b2ac7dea5c318366435f820d46f3bf39f733d40e382f002bc5c"
+        },
+        "EMSR357": {
+          "ref_mask_sha256": "bf2527b370c2bd65cddde01d56a03d5f4333e73df7eedd29163c9a0c2aa805be",
+          "ref_valid_mask_sha256": "45ff67ba802a7d81ca7a06c2b07791d91a926a7b35a0d35a92fea366b62994ed",
+          "eo_tensor_sha256": "fab598fed5e3d97a3bd895dc1283dbb54602126734d5795dac8ddbc9c43407a2"
+        },
+        "EMSR445": {
+          "ref_mask_sha256": "63cbdd17e1395b67a407bdbac1f14e79df487d89219d9c508b48713ac4475299",
+          "ref_valid_mask_sha256": "bca38959a6d364c82fded1df84c80a34ab723a6cf8563a65b75722a96e38c4de",
+          "eo_tensor_sha256": "d4e2d3d2854f35d7c76617ab8b3ff54fb6a0d9cde4c43568b5f1dd96cc5b23a0"
+        },
+        "EMSR567": {
+          "ref_mask_sha256": "b06b65b14bdecda11677fb6531b319444d7c168b08f72f10fb300b06a7036f16",
+          "ref_valid_mask_sha256": "32e9f8cf349604a1d836c7d5a549556815d5eecca357449eb8b1188390f79ec0",
+          "eo_tensor_sha256": "0490f32d904254f3e03117dcdb7a39d4acdaac06291463fa7aeedd1f848d9ea9"
+        },
+        "EMSR286": {
+          "ref_mask_sha256": "4b124a451a5c8ae665c5141afc7101b99250319197f4e46cc828404982e25f44",
+          "ref_valid_mask_sha256": "0709dbc4462fc92abf578811230863c55e7158bff4e93b7712c70701191cffa9",
+          "eo_tensor_sha256": "6472047f5e7c91208bdd6366825944eb282452d68951672feca1174141a34210"
+        }
+      }
+    },
+    "3_operative_evaluation_contract": {
+      "operative_config_path": "configs/flood/v2.3_operative_utm10m/operative_config.json",
+      "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+      "protocol_version": "v2.3.1-publication"
+    }
+  },
   "operative_config_path": "configs/flood/v2.3_operative_utm10m/operative_config.json",
   "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
   "legacy_frozen_v1_0_archive_preserved": "results/flood_v1.0/flood_engine_frozen_v1.0_manifest.json",
   "legacy_cohort_512_archive_preserved": "results/flood_v1.0/frozen_cohort_manifest.json",
   "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
+  "reference_validity_policy": "M_ref_valid = areaOfInterestA \u2229 imageFootprintA \u2229 (~NotAnalysed); flood-only observedEventA (5-Flood)",
   "temporal_matching_policy": {
     "s1_anchor": "cems_reference_datetime",
     "primary_window_hours": 24.0,
@@ -51,7 +140,7 @@
     "cop-dem-glo-30",
     "jrc-gsw"
   ],
-  "fig3_bundle_sha256": "8497a08a2caef3a5b32793be3696c54e7bd6465b2744137cbdacb2ec356216ac",
+  "fig3_bundle_sha256": "28e3dbda15f28253b16a1c66c3cf8bcea680ef0437fc99c8a51cf793a959990d",
   "events": [
     {
       "activation": "EMSR439",
@@ -152,7 +241,22 @@
       "flood_pred_pixels_pre_morph": 213,
       "flood_pred_pixels_pre_morph_in_aoi": 60,
       "flood_pred_pixels_in_aoi": 11,
-      "npz_sha256": "8394c7e03a64ccf2dac3d3f13a9a4a1483ac2eb0ded36dc3fedffefd4ec2664d"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR439/EMSR439_image_footprint_a.shp",
+      "aoi_only_pixels": 102236,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "b92194216698f2b8d1d707e5a25cebb75562445e5c3dc883e9a1d4db87a1db39",
+        "eo_tensor_sha256": "c76cf0623eb78a8aef5d0be4457c54d45e513b0dc45ce5511af800e815da8de1",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "93cae1f056e74cfe6346bc6aa01c7bbf53e7c8e568801a3bba9c55ac1de6a082",
+        "reference_valid_mask_sha256": "59e3ea1786bfe9e56e1d10af9f49ef6e13306bc32c6b9989b5d37331a362b171",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "a2b2453fb712012aaeb5d56aa8b9b59fb0e74461604ec7bff5b68fb88c3caa94"
     },
     {
       "activation": "EMSR629",
@@ -249,12 +353,27 @@
       "resumed_from_cache": true,
       "excluded_non_flood_polygons": 0,
       "included_flood_polygons": 9690,
-      "ref_valid_pixels": 2359296,
-      "ref_valid_fraction": 1.0,
+      "ref_valid_pixels": 2348575,
+      "ref_valid_fraction": 0.9955,
       "flood_pred_pixels_pre_morph": 1262695,
-      "flood_pred_pixels_pre_morph_in_aoi": 1262695,
-      "flood_pred_pixels_in_aoi": 1190186,
-      "npz_sha256": "460924ca5a142abf0ced144a63c1d30cef7445426acc7ca4504a7d108ed82191"
+      "flood_pred_pixels_pre_morph_in_aoi": 1259316,
+      "flood_pred_pixels_in_aoi": 1187550,
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR629/EMSR629_image_footprint_a.shp",
+      "aoi_only_pixels": 2359296,
+      "not_analysed_in_aoi_pixels": 10721,
+      "not_analysed_polygon_count": 108,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "f12c7f6642ccf7ee29aa8c5c51df37f670f22755d11cef7c20ebb44fb284bdf7",
+        "eo_tensor_sha256": "a9706ea28556367e9ff988640ad1c03afa4d46b5df0e09845e7ebbf3d63466c5",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "152eb4355d6c687ca786cb76fe442fa9692c81180f5af4ac630ad0ce49b22f49",
+        "reference_valid_mask_sha256": "69685c385cfff5881b08377fea6538e2b5b9d4e70af8d8f5d6dbb2d0efe21295",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "22a1a3a013b976222b885120577038678c39fad0851b8257c8687d0a752d6274"
     },
     {
       "activation": "EMSR548",
@@ -357,7 +476,22 @@
       "flood_pred_pixels_pre_morph": 38134,
       "flood_pred_pixels_pre_morph_in_aoi": 36644,
       "flood_pred_pixels_in_aoi": 15021,
-      "npz_sha256": "e64f836b3dbdd93b17b9f2865336f1a39946370ce3d84037e6cc01a72f4a5a0e"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR548/EMSR548_image_footprint_a.shp",
+      "aoi_only_pixels": 2289086,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "b146fc9b6719ec90d9a3b13af4d4ad217fc7216b637513e5e746e7d7d901708d",
+        "eo_tensor_sha256": "dd46bd7f6706eb453d1bfce1c58bb23811159ebc1d1f347ba5ba20e7e785eda2",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "9fb11fea2bff75d467eeebb0ea64e5052bbc7ffeedb9e275f9bfa80ed9d5e64a",
+        "reference_valid_mask_sha256": "8f563c5290917224ca74692791b581e3f8cf545ee7d830b20d970b120d13f5e2",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "c0b9966636f951940d2525c325612a0cce47d07e2dc6f3c21344882427683073"
     },
     {
       "activation": "EMSR348",
@@ -449,7 +583,7 @@
       "overall_valid_fraction": 0.9203,
       "mean_obs": 0.7944,
       "resolvable_fraction": 0.8293,
-      "ref_flood_pixels": 123660,
+      "ref_flood_pixels": 123642,
       "flood_pred_pixels": 198878,
       "no_flood_pred_pixels": 1757670,
       "unresolved_pixels": 402748,
@@ -458,12 +592,27 @@
       "resumed_from_cache": true,
       "excluded_non_flood_polygons": 0,
       "included_flood_polygons": 249,
-      "ref_valid_pixels": 2359296,
-      "ref_valid_fraction": 1.0,
+      "ref_valid_pixels": 2342979,
+      "ref_valid_fraction": 0.9931,
       "flood_pred_pixels_pre_morph": 269731,
-      "flood_pred_pixels_pre_morph_in_aoi": 269731,
-      "flood_pred_pixels_in_aoi": 198878,
-      "npz_sha256": "c61c7701337d36516d6ea8944c76738571fffc17cca5443feff703d273535c63"
+      "flood_pred_pixels_pre_morph_in_aoi": 268305,
+      "flood_pred_pixels_in_aoi": 197994,
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR348/EMSR348_image_footprint_a.shp",
+      "aoi_only_pixels": 2359296,
+      "not_analysed_in_aoi_pixels": 16317,
+      "not_analysed_polygon_count": 65,
+      "clipped_ref_in_not_analysed": 18,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "1bf90c62d14fb503bb9ef00b059480ded196d5b11eee823a87e858677bb31dd0",
+        "eo_tensor_sha256": "a9f9baa6e0bc76ab8a06d4c8cd1b562b4e1ebec2ba0b2d840905a84bb31a7809",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "9f415ad1e5d3df647460e6c45a0036aaab6d86f358d54adaa386bd974741dc2d",
+        "reference_valid_mask_sha256": "4c9bf8374083617ab3df615d350bbce0ae255869563b7f94b02c38feb29dbac6",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "bb0a340dcc5252e736f7a988f8291a1fdf0cc9679da23cbd12ab7e3540660d48"
     },
     {
       "activation": "EMSR468",
@@ -563,12 +712,27 @@
       "resumed_from_cache": true,
       "excluded_non_flood_polygons": 0,
       "included_flood_polygons": 172,
-      "ref_valid_pixels": 1847018,
-      "ref_valid_fraction": 0.7829,
+      "ref_valid_pixels": 1839857,
+      "ref_valid_fraction": 0.7798,
       "flood_pred_pixels_pre_morph": 2931,
-      "flood_pred_pixels_pre_morph_in_aoi": 2673,
+      "flood_pred_pixels_pre_morph_in_aoi": 2665,
       "flood_pred_pixels_in_aoi": 696,
-      "npz_sha256": "3b5084cd9623ded35999be217b1c67db10c37c7db51e7837e87a9c1420cacb98"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR468/EMSR468_image_footprint_a.shp",
+      "aoi_only_pixels": 1847018,
+      "not_analysed_in_aoi_pixels": 7161,
+      "not_analysed_polygon_count": 35,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "cf60110ba82578debc702b0f9a8d1b4385ce8e6a9b723390fc7e60e8a1ff1c79",
+        "eo_tensor_sha256": "86fa6cbc34900cb3efeb22005bcf7b09f3973bb246f16cc42a62f9e19fff9a46",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "c9bf8850928da367a59177e31458f364688a90a0ad2d677d32792a1eb2b14c72",
+        "reference_valid_mask_sha256": "62cc42e7155c076020b800b61320707656ff0c54ebf8f4dd59a96668d266fb0b",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "b0b63f3b28ad7df5790cf2bb319c28c71dd019d6a9ab9e35ebc2379f0775437d"
     },
     {
       "activation": "EMSR517",
@@ -674,7 +838,22 @@
       "flood_pred_pixels_pre_morph": 51959,
       "flood_pred_pixels_pre_morph_in_aoi": 17904,
       "flood_pred_pixels_in_aoi": 8957,
-      "npz_sha256": "1f204d9cca2bfe5dea69875961f6b321223bbfe82510eb15b139239191fb3f78"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR517/EMSR517_image_footprint_a.shp",
+      "aoi_only_pixels": 837973,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "7b33a8ce1a0c0a2b7958bc2561ac4f8023aefe7528797141428578ce42cfe85e",
+        "eo_tensor_sha256": "0e4d1c52907b76fca3fb38e14f7ef5f47d08a3096ee5c049ce30178726d8090b",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "14cb55aebc37f86eaee664bedb7e173fecea5b1c8fd605198cf5c79300610fcc",
+        "reference_valid_mask_sha256": "f40f1de8e02a4a2cf9553ebbb93200309d84564e3d891e9af7eae67b275beff0",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "b1a7d15400d43f67601afb797666020c1c9f84db7cb821cf7af5c29b18afc33b"
     },
     {
       "activation": "EMSR464",
@@ -776,7 +955,22 @@
       "flood_pred_pixels_pre_morph": 995359,
       "flood_pred_pixels_pre_morph_in_aoi": 238033,
       "flood_pred_pixels_in_aoi": 223172,
-      "npz_sha256": "428b79eb8c2f0d2999f0ec052e4d6b190e6c6b63124c51870da6adfa180d01a3"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR464/EMSR464_image_footprint_a.shp",
+      "aoi_only_pixels": 595702,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "6f722a47c3f9f02b2ddb1cbdf707709000664ce478f2749186fb0e6bed11ccc2",
+        "eo_tensor_sha256": "630f147ad2bc6b2ac7dea5c318366435f820d46f3bf39f733d40e382f002bc5c",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "aa898ae030ae2de1b54f9de673da52ad6e0740b723907b3fa3ba2e5202cd9d62",
+        "reference_valid_mask_sha256": "9c5c74352a3ea875afe9a31b3721d9d25361d56092bfd49daab7d498be1a43f8",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "1fa032d2bc8fe20dfecc36ebbb6cca251261f50a8260c4dfcfc1ac384bce775a"
     },
     {
       "activation": "EMSR357",
@@ -880,7 +1074,22 @@
       "flood_pred_pixels_pre_morph": 133975,
       "flood_pred_pixels_pre_morph_in_aoi": 133975,
       "flood_pred_pixels_in_aoi": 108217,
-      "npz_sha256": "48e1d86b5565ca88e1f488fb5542bb1f3dad04f09a41e2d8ffe21fa1d246b643"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR357/EMSR357_image_footprint_a.shp",
+      "aoi_only_pixels": 2359296,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "d2241b29e0a200da71bce6dc9bef3e648fc80ebdb3bef9194fb5e7eef903ce95",
+        "eo_tensor_sha256": "fab598fed5e3d97a3bd895dc1283dbb54602126734d5795dac8ddbc9c43407a2",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "bf2527b370c2bd65cddde01d56a03d5f4333e73df7eedd29163c9a0c2aa805be",
+        "reference_valid_mask_sha256": "45ff67ba802a7d81ca7a06c2b07791d91a926a7b35a0d35a92fea366b62994ed",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "93fb7e870b7bfd5d7f35cc4524ae0112f23ea4e7e029b812ee0d7f8b667ddf14"
     },
     {
       "activation": "EMSR445",
@@ -981,7 +1190,22 @@
       "flood_pred_pixels_pre_morph": 68648,
       "flood_pred_pixels_pre_morph_in_aoi": 56847,
       "flood_pred_pixels_in_aoi": 48100,
-      "npz_sha256": "3ab4797fe2634a471119376bfa694139bc11d1815965205a9d7a4652439e5e70"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR445/EMSR445_image_footprint_a.shp",
+      "aoi_only_pixels": 858795,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "d6cf88c1798d910af4ddb941121f55583829c4cbb37af06359109fc78305736e",
+        "eo_tensor_sha256": "d4e2d3d2854f35d7c76617ab8b3ff54fb6a0d9cde4c43568b5f1dd96cc5b23a0",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "63cbdd17e1395b67a407bdbac1f14e79df487d89219d9c508b48713ac4475299",
+        "reference_valid_mask_sha256": "bca38959a6d364c82fded1df84c80a34ab723a6cf8563a65b75722a96e38c4de",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "0e810b320e69ba3ef67965d15359e2b681a05c0e85e5f2b5cbdad509dcc454d6"
     },
     {
       "activation": "EMSR567",
@@ -1087,7 +1311,22 @@
       "flood_pred_pixels_pre_morph": 36396,
       "flood_pred_pixels_pre_morph_in_aoi": 19554,
       "flood_pred_pixels_in_aoi": 12598,
-      "npz_sha256": "5c7fa6f241f09df1bde1772e316f99a110b7c6f61a324da9fc02cb21724fc12f"
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR567/EMSR567_image_footprint_a.shp",
+      "aoi_only_pixels": 796419,
+      "not_analysed_in_aoi_pixels": 0,
+      "not_analysed_polygon_count": 0,
+      "clipped_ref_in_not_analysed": 0,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "7cf0a6e44d758cc0e69cd86fbb84ab20ad34feb144b256d23bc57008732de762",
+        "eo_tensor_sha256": "0490f32d904254f3e03117dcdb7a39d4acdaac06291463fa7aeedd1f848d9ea9",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "b06b65b14bdecda11677fb6531b319444d7c168b08f72f10fb300b06a7036f16",
+        "reference_valid_mask_sha256": "32e9f8cf349604a1d836c7d5a549556815d5eecca357449eb8b1188390f79ec0",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "2854defeb74398f5d4589b1500db0abe2be34e4aca7282ebc450e7d7a9757e0a"
     },
     {
       "activation": "EMSR286",
@@ -1175,7 +1414,7 @@
       "overall_valid_fraction": 1.0,
       "mean_obs": 0.019,
       "resolvable_fraction": 0.0094,
-      "ref_flood_pixels": 13447,
+      "ref_flood_pixels": 13389,
       "flood_pred_pixels": 5036,
       "no_flood_pred_pixels": 17171,
       "unresolved_pixels": 2337089,
@@ -1184,12 +1423,27 @@
       "resumed_from_cache": true,
       "excluded_non_flood_polygons": 6,
       "included_flood_polygons": 12,
-      "ref_valid_pixels": 107431,
-      "ref_valid_fraction": 0.0455,
+      "ref_valid_pixels": 96850,
+      "ref_valid_fraction": 0.0411,
       "flood_pred_pixels_pre_morph": 6263,
-      "flood_pred_pixels_pre_morph_in_aoi": 1936,
-      "flood_pred_pixels_in_aoi": 1752,
-      "npz_sha256": "2b1b83613c5f8053fcc650eb00a0fa199270cb55eddb7341311431b5039d1886"
+      "flood_pred_pixels_pre_morph_in_aoi": 1912,
+      "flood_pred_pixels_in_aoi": 1740,
+      "image_footprint_shapefile": "data/cems_reference_vectors/EMSR286/EMSR286_image_footprint_a.shp",
+      "aoi_only_pixels": 107431,
+      "not_analysed_in_aoi_pixels": 10581,
+      "not_analysed_polygon_count": 1,
+      "clipped_ref_in_not_analysed": 58,
+      "provenance": {
+        "original_sensor_stack_commit": "ab9d2ed5ef55ab4bbe2aa59f6c5e635988d4c627",
+        "original_sensor_manifest_parent_commit": "3a501bc37d07f3753b49da7316e029f251588db6",
+        "original_sensor_npz_sha256": "b197a865baf9cb73c13ac296871a40a3ff12c802d53aafee3dc1875e1394c00b",
+        "eo_tensor_sha256": "6472047f5e7c91208bdd6366825944eb282452d68951672feca1174141a34210",
+        "reference_mask_refresh_commit": "3afb2b1b8e0453af6d6b4fa244176aab1f66f4b1",
+        "reference_mask_sha256": "4b124a451a5c8ae665c5141afc7101b99250319197f4e46cc828404982e25f44",
+        "reference_valid_mask_sha256": "0709dbc4462fc92abf578811230863c55e7158bff4e93b7712c70701191cffa9",
+        "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8"
+      },
+      "npz_sha256": "1af021b872b7c73ef57743311527dabd3452aa2fa11b1bba9624f655010288bb"
     }
   ]
 }

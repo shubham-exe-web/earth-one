@@ -16,7 +16,7 @@ import matplotlib
 matplotlib.use("Agg")
 import matplotlib.pyplot as plt
 from matplotlib.colors import ListedColormap
-from matplotlib.patches import Patch, Rectangle
+from matplotlib.patches import FancyArrowPatch, FancyBboxPatch, Patch, Rectangle
 import sys
 import numpy as np
 from rasterio.warp import transform_geom
@@ -549,13 +549,132 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
     print("Generated Figure 6: figure_6_temporal_shift_and_ablation.png")
 
 
+def generate_figure_1(out_dirs: list[Path]) -> None:
+    """Generate crisp high-DPI + vector SVG Figure 1 architecture diagram for v2.3.1-publication."""
+    fig, ax = plt.subplots(figsize=(14.0, 7.8), dpi=300)
+    ax.set_xlim(0.0, 14.0)
+    ax.set_ylim(0.0, 7.8)
+    ax.axis("off")
+
+    ax.text(
+        7.0, 7.42,
+        "Figure 1. Earth One Flood (v2.3.1): Pipeline Architecture, Observability Separation & Tri-State Contract",
+        ha="center", va="center", fontsize=14.0, fontweight="bold", color="#0f172a",
+    )
+
+    def draw_box(x, y, w, h, fc, ec, title_color, title, lines):
+        box = FancyBboxPatch(
+            (x, y), w, h, boxstyle="round,pad=0.12,rounding_size=0.18",
+            facecolor=fc, edgecolor=ec, linewidth=2.0, zorder=2,
+        )
+        ax.add_patch(box)
+        ax.text(
+            x + w / 2.0, y + h - 0.34, title,
+            ha="center", va="top", fontsize=11.8, fontweight="bold", color=title_color, zorder=3,
+        )
+        ax.text(
+            x + w / 2.0, y + (h - 0.68) / 2.0, "\n".join(lines),
+            ha="center", va="center", fontsize=10.1, linespacing=1.42, color="#1e293b", zorder=3,
+        )
+
+    # Column 1: Inputs (x = 0.3..4.0)
+    draw_box(
+        0.35, 4.20, 3.65, 2.70, "#eff6ff", "#2563eb", "#1e3a8a",
+        "1. Satellite Observations (10 m UTM)",
+        [
+            "• Sentinel-1 RTC (VV + VH, same orbit/pass)",
+            "• Causal Sentinel-2 L2A (0–8 d, SCL {4,5,6})",
+            "• Ref. Validity: M_AOI ∩ M_ImageFootprint",
+            "  ∩ (~M_NotAnalysed); flood-only (5-Flood)",
+        ],
+    )
+    draw_box(
+        0.35, 1.00, 3.65, 2.75, "#f8fafc", "#475569", "#334155",
+        "2. Physical, Hydro & Meteo Priors",
+        [
+            "• Copernicus GLO-30 DEM (10 m slope θ,",
+            "  50 m × 50 m relief roughness Δh_50m)",
+            "• JRC Surface Water (38-yr f_perm)",
+            "• Open-Meteo ERA5 (centroid 72 h P_72h,",
+            "  Z_rain vs. daily-aligned 1991–2020)",
+        ],
+    )
+
+    # Column 2: Dual Branches (x = 4.9..9.15)
+    draw_box(
+        4.90, 4.15, 4.25, 2.75, "#ecfdf5", "#059669", "#065f46",
+        "3. Gated Evidence Fusion (S_cand)",
+        [
+            "S_water = weighted SAR + optical fusion",
+            "M_nov = clip(1 - f_perm / f_max, 0, 1)",
+            "M_terr = linear ramp (θ_flat → θ_cut)",
+            "M_rain = 0.70 + 0.30 S_rain (tile scalar)",
+            "Regime presets: classify_biophysical_regime()",
+            "S_cand = S_water · M_nov · M_terr · M_rain",
+        ],
+    )
+    draw_box(
+        4.90, 0.95, 4.25, 2.80, "#fffbeb", "#d97706", "#92400e",
+        "4. Continuous Observability (O)",
+        [
+            "D_valid: (D_SAR ∨ D_opt) ∧ D_DEM ∈ {0, 1}",
+            "T_terr: slope distortion clip(1 - θ/15°, 0, 1)",
+            "G_geom: relief clip(1 - Δh_50m/150 m, 0, 1)",
+            "W_water: tidal mudflat factor {0.35, 1.0}",
+            "S_scale: corridor inradius d_valley / 20 m",
+            "O = S_scale · W_water · G_geom · T_terr · D_valid",
+        ],
+    )
+
+    # Column 3: Decision Contract (x = 9.95..13.65)
+    draw_box(
+        9.95, 2.25, 3.70, 3.35, "#f5f3ff", "#7c3aed", "#4c1d95",
+        "5. Tri-State Decision Contract",
+        [
+            "Cutoffs: O ≥ 0.50, T_det = 0.20",
+            "",
+            "• FLOOD:  O ≥ 0.50 ∧ S ≥ 0.20",
+            "  (2×2 opening → discrete tri_state = 1)",
+            "• NO_FLOOD:  O ≥ 0.50 ∧ S < 0.20",
+            "• UNRESOLVED:  O < 0.50",
+            "  (Sensor blind spot; zero flood assertion)",
+        ],
+    )
+
+    # Clean non-overlapping routing arrows outside padded boxes (pad=0.12 -> borders sit at x-0.12..x+w+0.12)
+    arrow_kw = dict(arrowstyle="-|>,head_length=0.65,head_width=0.40", lw=2.4, zorder=10, mutation_scale=12)
+    # Box 1 right edge = 4.12, Box 3/4 left edge = 4.78; Box 3/4 right edge = 9.27, Box 5 left edge = 9.83
+    ax.add_patch(FancyArrowPatch((4.14, 5.55), (4.76, 5.55), color="#1d4ed8", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.14, 2.35), (4.76, 2.35), color="#334155", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.14, 4.95), (4.76, 3.15), connectionstyle="arc3,rad=0.12", color="#1d4ed8", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((4.14, 3.05), (4.76, 4.85), connectionstyle="arc3,rad=-0.12", color="#334155", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((9.29, 5.30), (9.81, 4.35), color="#047857", **arrow_kw))
+    ax.add_patch(FancyArrowPatch((9.29, 2.50), (9.81, 3.55), color="#b45309", **arrow_kw))
+
+    ax.text(
+        7.0, 0.34,
+        "Strict Functional Separation: Hydrology, slope plausibility & rainfall gate candidate score (S_cand), while sensor validity,\n"
+        "50 m radar relief roughness, tidal ambiguity, and valley-corridor inradius govern observational capacity (O).",
+        ha="center", va="center", fontsize=10.2, style="italic", color="#334155",
+    )
+
+    plt.tight_layout()
+    for d in out_dirs:
+        d.mkdir(parents=True, exist_ok=True)
+        fig.savefig(d / "figure_1_architecture.png", dpi=600, bbox_inches="tight")
+        fig.savefig(d / "figure_1_architecture.svg", bbox_inches="tight")
+    plt.close(fig)
+    print("Generated Figure 1: figure_1_architecture.png (600 DPI) + .svg")
+
+
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Regenerate reconciled PAGEOPH Figures 3-6 and S2-S3.")
+    parser = argparse.ArgumentParser(description="Regenerate reconciled PAGEOPH Figures 1, 3-6 and Supplementary S2-S3.")
     parser.add_argument("--out-dir", type=Path, default=ROOT / "docs" / "figures", help="Primary figure output directory.")
     parser.add_argument("--extra-out-dir", type=Path, default=None, help="Optional secondary figure output directory.")
     args = parser.parse_args()
 
     out_dirs = [args.out_dir] + ([args.extra_out_dir] if args.extra_out_dir is not None else [])
+    generate_figure_1(out_dirs)
     generate_spatial_figures(out_dirs)
     generate_figure_4(out_dirs)
     generate_figure_5(out_dirs)

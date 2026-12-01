@@ -712,14 +712,27 @@ def main():
         print("Ablation results not found; run scripts/run_loco_ablation.py")
     print("=" * 128)
 
+    import subprocess
+    try:
+        eval_commit = subprocess.check_output(["git", "rev-parse", "HEAD"], cwd=ROOT, text=True).strip()
+    except Exception:
+        eval_commit = "unknown"
+    ext_prov = json.loads(MANIFEST_PATH.read_text(encoding="utf-8")).get("provenance_stages", {}) if MANIFEST_PATH.exists() else {}
+
     # Save Authoritative JSON Summary
     summary = {
         "protocol_version": raw_cfg["version"],
         "operative_config_sha256": cfg_sha256,
+        "provenance": {
+            "sensor_stack_extraction_commit": (ext_prov.get("1_sensor_stack_extraction") or {}).get("commit"),
+            "reference_mask_refresh_commit": (ext_prov.get("2_reference_mask_refresh") or {}).get("commit_at_refresh"),
+            "evaluation_git_commit": eval_commit,
+            "operative_config_sha256": cfg_sha256,
+        },
         "pr_auc_estimator": "sklearn.metrics.average_precision_score",
         "bootstrap_replicates": n_boot,
         "held_out_cohort_size": len(event_records),
-        "reference_validity_policy": "CEMS areaOfInterestA polygon mask (ref_valid_mask == 1); flood-only observedEventA (5-Flood)",
+        "reference_validity_policy": "M_ref_valid = areaOfInterestA ∩ imageFootprintA ∩ (~NotAnalysed); flood-only observedEventA (5-Flood)",
         "total_held_out_pixels": tot_all_px,
         "total_tile_pixels": tot_all_px + tot_outside_aoi,
         "total_outside_cems_aoi_pixels": tot_outside_aoi,
