@@ -39,23 +39,22 @@ tests/test_raster_confusion_matrix.py ..   [100%]
 All experimental benchmarks and tables can be reproduced directly from the frozen benchmark tensors in `data/flood_benchmark_rasters/` and bundled CEMS vectors in `data/cems_reference_vectors/`:
 
 ```bash
-# 1. Extract real Planetary Computer STAC EO stacks (local UTM 10.0 m Sentinel-1 RTC, COP-30 DEM, JRC GSW, bundled CEMS polygons)
+# 1. Extract real Planetary Computer STAC + Open-Meteo ERA5 stacks (label-blind 1536x1536 UTM 10.0 m)
 python scripts/extract_real_eo_validation_stacks.py
 
-# 2. Evaluate Table 4A auxiliary real-EO baselines (Otsu, Change Detection, Mode A, Mode B) on local UTM 10 m stacks
+# 2. Evaluate Table 4A real-EO baselines (Otsu, Change Detection, Mode A, Mode B) on unified 1536x1536 UTM grids
 python scripts/evaluate_panel_a_baselines.py
-python -m earth_one.flood_ablation
 
 # 3. Evaluate Held-Out Multi-Regime Validation (Tables 2a, 2b, 4B, 4C, 5)
-# Dynamically loads 2D benchmark raster tensors and derives macro & concatenated pooled PR-AUC and dual skill ratios
+# Dynamically loads 1536x1536 real-EO raster tensors and derives macro & concatenated pooled PR-AUC and dual skill ratios
 python scripts/evaluate_held_out_validation.py
 
 # 4. Leave-One-Observability-Component-Out (LOCO) Ablation (Table 4C)
-# Evaluates 5 component ablations and random retention control under matched coverage (44.14%)
+# Evaluates 5 component ablations and random retention control under matched coverage (47.26%)
 python scripts/run_loco_ablation.py
 
 # 5. Complete 8-Event Statistical Reliability Audit, Empirical UTM Semivariogram, Correlation & Bootstrap (Tables 3, S4)
-# Computes 8-event (2,097,152 px, 512 blocks) pooled reliability audit, empirical semivariogram range, and 95% bootstrap CIs
+# Computes 8-event (18,874,368 px, 4,608 blocks) pooled reliability audit, empirical semivariogram range, and 95% bootstrap CIs
 python scripts/run_statistical_tests.py
 
 # 6. Regenerate Publication Figures 3, 4, 5, 6 and Supplementary Figures S2, S3
@@ -74,17 +73,17 @@ The evaluation architecture is strictly partitioned into:
 - **Held-Out Validation Pool ($N = 8$ activations; zero-shot evaluated):**
   - EMSR348 (Mozambique, Cyclone Idai)
   - EMSR468 (Italy, Tanaro Alpine Flood)
-  - EMSR517 (Germany, Ahr Valley Flash Flood)
+  - EMSR517 (Germany, Moselle Valley Flash Flood)
   - EMSR464 (Vietnam, Ha Tinh Monsoon Flood)
   - EMSR357 (India, Mahanadi Delta Flood)
   - EMSR445 (Ukraine, Prut River Flood)
   - EMSR567 (Australia, Mary River Flood)
   - EMSR286 (Colombia, Cauca River Flood)
 
-### Summary Metrics across 8 Held-Out Activations ($2,097,152$ pixels):
-- **Full-Domain PR-AUC:** Macro $= 0.06973$ | Pooled $= 0.05085$ | Class Prevalence $= 4.43\%$
-  - Dual Skill Ratios: **Macro Event SR $= 2.59\times$** | **Pooled SR $= 1.15\times$**
-- **Resolvable Domain PR-AUC ($O \ge 0.50$, $44.14\%$ operating coverage):** Macro $= 0.09016$ ($\bar{\pi}_{\text{res}} = 13.72\%$) | Pooled $= 0.05618$ ($\pi_{\text{pool, res}} = 5.79\%$)
-  - Dual Skill Ratios: **Macro Event SR $= 1.97\times$** | **Pooled SR $= 0.97\times$**
-  - Relative PR-AUC Gain: **$+29.3\%$** (macro) / **$+10.5\%$** (pooled)
-- **False Alarm Footprint Reduction:** **$-35.8\%$** ($162,000 \rightarrow 104,016$ false-positive pixels).
+### Summary Metrics across 8 Held-Out Activations (`18,874,368` pixels, `1536 x 1536` UTM $10.0\text{ m}$):
+- **Full-Domain PR-AUC:** Macro $= 0.17064$ | Pooled $= 0.05026$ | Class Prevalence $= 2.01\%$
+  - Dual Skill Ratios: **Macro Event SR $= 25.99\times$** | **Pooled SR $= 2.50\times$**
+- **Resolvable Domain PR-AUC ($O \ge 0.50$, $47.26\%$ operating coverage):** Macro $= 0.20702$ ($\bar{\pi}_{\text{res}} = 3.44\%$) | Pooled $= 0.05532$ ($\pi_{\text{pool, res}} = 3.04\%$)
+  - Dual Skill Ratios: **Macro Event SR $= 13.11\times$** | **Pooled SR $= 1.82\times$**
+  - Relative PR-AUC Gain: **$+21.3\%$** (macro) / **$+10.1\%$** (pooled)
+- **False Alarm Footprint Reduction:** **$-6.9\%$** ($1,480,369 \rightarrow 1,378,331$ false-positive pixels; `91.5%` reduction vs additive Mode A's `17,414,988` FP).

@@ -66,6 +66,52 @@ class TriStateClassificationResult:
     provenance_hash: str
 
 
+def compute_observability_component_arrays(
+    valid_mask: np.ndarray,
+    slope_deg: np.ndarray,
+    elevation_m: np.ndarray,
+    jrc_occurrence: np.ndarray,
+    pixel_resolution_m: float = 10.0,
+    slope_max_deg: float = 15.0,
+    relief_max_m: float = 150.0,
+) -> tuple[np.ndarray, dict[str, np.ndarray]]:
+    """Compute continuous Observability Index O in [0, 1] and its five component arrays."""
+    # 1. Data Validity
+    D = valid_mask.astype(np.float32)
+
+    # 2. Terrain Slope Penalty
+    T = np.clip(1.0 - (slope_deg / slope_max_deg), 0.0, 1.0).astype(np.float32)
+
+    # 3. Local Relief Roughness (SAR Radar Shadow / Layover)
+    # Computed as local max minus local min elevation in 5x5 neighborhood (50m x 50m window on 10m grid)
+    local_max = ndimage.maximum_filter(elevation_m, size=5)
+    local_min = ndimage.minimum_filter(elevation_m, size=5)
+    local_relief = np.clip(local_max - local_min, 0.0, relief_max_m)
+    G = np.clip(1.0 - (local_relief / relief_max_m), 0.0, 1.0).astype(np.float32)
+
+    # 4. Coastal / Intertidal Ambiguity
+    is_intertidal = (elevation_m <= 2.5) & (jrc_occurrence >= 0.10) & (jrc_occurrence < 0.70)
+    W = np.where(is_intertidal, 0.35, 1.0).astype(np.float32)
+
+    # 5. Spatial Scale & Channel Width Observability
+    # Estimate hydraulic width using metric Euclidean distance transform; channels < 20m are attenuated
+    potential_valley = (slope_deg <= 5.0) | (jrc_occurrence > 0.0)
+    dist_valley = ndimage.distance_transform_edt(potential_valley) * pixel_resolution_m
+    S = np.clip(dist_valley / (2.0 * pixel_resolution_m), 0.50, 1.0)
+    S = np.where(potential_valley, S, 1.0).astype(np.float32)
+
+    # Multiplicative Observability Formulation
+    O = np.clip(D * T * G * W * S, 0.0, 1.0).astype(np.float32)
+    components = {
+        "obs_scale": S,
+        "obs_water": W,
+        "obs_geom": G,
+        "obs_slope": T,
+        "obs_validity": D,
+    }
+    return O, components
+
+
 def compute_continuous_observability_index(
     valid_mask: np.ndarray,
     slope_deg: np.ndarray,
@@ -76,43 +122,21 @@ def compute_continuous_observability_index(
     relief_max_m: float = 150.0,
 ) -> tuple[np.ndarray, dict[str, float]]:
     """Compute continuous physical observability index O in [0.0, 1.0]."""
-    # 1. Data Validity
-    D = valid_mask.astype(np.float32)
-
-    # 2. Terrain Slope Penalty
-    T = np.clip(1.0 - (slope_deg / slope_max_deg), 0.0, 1.0)
-
-    # 3. Local Relief Roughness (SAR Radar Shadow / Layover)
-    # Computed as local max minus local min elevation in 5x5 neighborhood (50m x 50m window)
-    local_max = ndimage.maximum_filter(elevation_m, size=5)
-    local_min = ndimage.minimum_filter(elevation_m, size=5)
-    local_relief = np.clip(local_max - local_min, 0.0, relief_max_m)
-    G = np.clip(1.0 - (local_relief / relief_max_m), 0.0, 1.0)
-
-    # 4. Coastal / Intertidal Ambiguity
-    is_intertidal = (elevation_m <= 2.5) & (jrc_occurrence >= 0.10) & (jrc_occurrence < 0.70)
-    W = np.where(is_intertidal, 0.35, 1.0).astype(np.float32)
-
-    # 5. Spatial Scale & Channel Width Observability
-    # For potential water / low elevation drainage channels, estimate hydraulic width
-    # using morphological distance transform from non-water/ridge edges
-    potential_valley = (slope_deg <= 5.0) | (jrc_occurrence > 0.0)
-    dist_valley = ndimage.distance_transform_edt(potential_valley) * pixel_resolution_m
-    # Channels narrower than 20m (2 pixels on 10m grid) have attenuated scale observability
-    S = np.clip(dist_valley / (2.0 * pixel_resolution_m), 0.50, 1.0)
-    # If not a valley, scale observability is 1.0
-    S = np.where(potential_valley, S, 1.0).astype(np.float32)
-
-    # Multiplicative Observability Formulation
-    O = D * T * G * W * S
-    O = np.clip(O, 0.0, 1.0)
-
+    O, comps = compute_observability_component_arrays(
+        valid_mask=valid_mask,
+        slope_deg=slope_deg,
+        elevation_m=elevation_m,
+        jrc_occurrence=jrc_occurrence,
+        pixel_resolution_m=pixel_resolution_m,
+        slope_max_deg=slope_max_deg,
+        relief_max_m=relief_max_m,
+    )
     stats = {
         "mean_observability": float(np.mean(O)),
-        "mean_terrain_factor": float(np.mean(T)),
-        "mean_geometry_factor": float(np.mean(G)),
-        "mean_coastal_factor": float(np.mean(W)),
-        "mean_scale_factor": float(np.mean(S)),
+        "mean_terrain_factor": float(np.mean(comps["obs_slope"])),
+        "mean_geometry_factor": float(np.mean(comps["obs_geom"])),
+        "mean_coastal_factor": float(np.mean(comps["obs_water"])),
+        "mean_scale_factor": float(np.mean(comps["obs_scale"])),
     }
     return O, stats
 

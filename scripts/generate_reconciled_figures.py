@@ -1,9 +1,8 @@
 #!/usr/bin/env python3
 """Generate publication Figures 3, 4, 5, 6 and Supplementary Figures S2 and S3.
 
-Every figure is derived strictly from real local UTM 10m Earth Observation STAC stacks
-(fig3_real_eo_rasters.npz / data/real_eo_stacks/*.npz), frozen 8-event benchmark raster
-arrays (data/flood_benchmark_rasters/*.npz), and authoritative JSON ledgers
+Every figure is derived strictly from real local UTM 10m 1536x1536 Earth Observation stacks
+and benchmark tensors (data/flood_benchmark_rasters/*.npz) plus authoritative JSON ledgers
 (results/flood_v1.0/*.json), with zero synthetic noise and zero hardcoded paths.
 """
 
@@ -24,7 +23,6 @@ import shapefile
 from sklearn.metrics import auc, precision_recall_curve
 
 ROOT = Path(__file__).resolve().parent.parent
-REAL_EO_DIR = ROOT / "data" / "real_eo_stacks"
 CEMS_REPO_DIR = ROOT / "data" / "cems_reference_vectors"
 BENCHMARK_DIR = ROOT / "data" / "flood_benchmark_rasters"
 RESULTS_DIR = ROOT / "results" / "flood_v1.0"
@@ -159,16 +157,19 @@ def render_spatial_comparison_figure(
         if r_idx == 0:
             ax.set_title("(d) CEMS Vector Reference", fontsize=9.6, fontweight="bold")
 
-        # 1 km scale bar in bottom-left of Panel (d)
-        ax.add_patch(Rectangle((0.22, 0.20), 1.35, 0.42, facecolor="white", edgecolor="black", alpha=0.88, linewidth=0.6, zorder=10))
-        ax.plot([0.38, 1.38], [0.33, 0.33], color="black", linewidth=2.2, zorder=11)
-        ax.text(0.88, 0.41, "1 km", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="black", zorder=11)
+        # Metric scale bar in bottom-left of Panel (d)
+        bar_km = 3.0 if span_km >= 10.0 else 1.0
+        box_w = bar_km * 1.35
+        ax.add_patch(Rectangle((0.04 * span_km, 0.04 * span_km), box_w, 0.085 * span_km, facecolor="white", edgecolor="black", alpha=0.88, linewidth=0.6, zorder=10))
+        ax.plot([0.04 * span_km + 0.17 * bar_km, 0.04 * span_km + 1.17 * bar_km], [0.065 * span_km, 0.065 * span_km], color="black", linewidth=2.2, zorder=11)
+        ax.text(0.04 * span_km + 0.67 * bar_km, 0.08 * span_km, f"{bar_km:.0f} km", ha="center", va="bottom", fontsize=7.0, fontweight="bold", color="black", zorder=11)
 
         # Metric UTM grid ticks (bottom row labels km easting offset; left column labels km)
+        ticks = [0.0, round(span_km / 3.0, 2), round(2.0 * span_km / 3.0, 2), round(span_km, 2)]
         for c_idx in range(4):
             axi = axes[r_idx, c_idx]
-            axi.set_xticks([0.0, 2.56, 5.12])
-            axi.set_yticks([0.0, 2.56, 5.12])
+            axi.set_xticks(ticks)
+            axi.set_yticks(ticks)
             axi.tick_params(labelsize=6.8, length=2.5)
             if r_idx < n_rows - 1:
                 axi.set_xticklabels([])
@@ -220,7 +221,7 @@ def generate_spatial_figures(out_dirs: list[Path]) -> None:
 
     s2_specs = [
         ("EMSR348", "EMSR348: Mozambique\nCoastal Estuary"),
-        ("EMSR517", "EMSR517: Germany\nTemperate Fluvial"),
+        ("EMSR517", "EMSR517: Germany Moselle\nTemperate Fluvial"),
         ("EMSR464", "EMSR464: Vietnam\nMonsoon Pluvial"),
         ("EMSR357", "EMSR357: India Mahanadi\nCoastal Delta"),
     ]
@@ -234,7 +235,7 @@ def generate_spatial_figures(out_dirs: list[Path]) -> None:
     def build_real_rows(spec_list):
         rows = []
         for act, label in spec_list:
-            p = REAL_EO_DIR / f"{act}_real_eo.npz"
+            p = BENCHMARK_DIR / f"{act}.npz"
             if not p.exists():
                 return None
             d = np.load(p)
@@ -295,10 +296,11 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
         fmt="s-", color="#2563eb", ecolor="#2563eb", elinewidth=1.5, capsize=4, capthick=1.5,
         lw=2.0, markersize=7, label="Empirical Precision (95% Block Bootstrap CI)", zorder=4,
     )
-    ax1.text(
-        0, 1.8, "Undefined\n(0 / 0)", ha="center", va="center", fontsize=8.5, fontweight="bold",
-        color="#dc2626", bbox=dict(boxstyle="round,pad=0.3", fc="#fef2f2", ec="#dc2626", lw=1.0),
-    )
+    if t3_bins[0]["empirical_precision"] is None:
+        ax1.text(
+            0, 1.8, "Undefined\n(0 / 0)", ha="center", va="center", fontsize=8.5, fontweight="bold",
+            color="#dc2626", bbox=dict(boxstyle="round,pad=0.3", fc="#fef2f2", ec="#dc2626", lw=1.0),
+        )
 
     praucs = [b["empirical_pr_auc"] for b in t3_bins]
     pr_err_lo = [b["empirical_pr_auc"] - b["pr_auc_ci_95"][0] for b in t3_bins]
@@ -332,10 +334,10 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
 
 
 def generate_figure_5(out_dirs: list[Path]) -> None:
-    """Dynamically compute Risk-Coverage curves across held-out raster tensors."""
+    """Dynamically compute Risk-Coverage curves across held-out real-EO raster tensors."""
     acts = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
     rasters = {a: np.load(BENCHMARK_DIR / f"{a}.npz") for a in acts}
-    total_px = len(acts) * 512 * 512
+    total_px = sum(int(rasters[a]["ref_mask"].size) for a in acts)
     unconstrained_fp = sum(int(((rasters[a]["candidate_score"] >= 0.20) & (rasters[a]["ref_mask"] == 0)).sum()) for a in acts)
 
     taus = [0.90, 0.85, 0.82, 0.80, 0.75, 0.50, 0.42, 0.35, 0.25, 0.15, 0.00]
@@ -351,7 +353,7 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
             m = d["obs_full"].ravel() >= tau
             ref = d["ref_mask"].ravel()[m]
             pred = d["candidate_score"].ravel()[m]
-            w = d["eval_weight"].ravel()[m]
+            w = d["eval_weight"].ravel()[m] if "eval_weight" in d else np.ones(ref.size, dtype=np.float32)
             retained += int(m.sum())
             fp_sum += int(((pred >= 0.20) & (ref == 0)).sum())
             if ref.sum() > 0:
@@ -368,7 +370,7 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
         macro_prs.append(float(np.mean(ev_prs)))
         pooled_prs.append(float(auc(pr, pp)))
         fp_counts.append(fp_sum)
-        fp_reds.append((unconstrained_fp - fp_sum) / unconstrained_fp * 100.0)
+        fp_reds.append((unconstrained_fp - fp_sum) / unconstrained_fp * 100.0 if unconstrained_fp > 0 else 0.0)
 
     op_idx = taus.index(0.50)
     op_cov = covs[op_idx]
@@ -376,7 +378,7 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
     op_ppr = pooled_prs[op_idx]
     op_fp = fp_counts[op_idx]
     op_fpr = fp_reds[op_idx]
-    gain_pct = (op_mpr - macro_prs[-1]) / macro_prs[-1] * 100.0
+    gain_pct = (op_mpr - macro_prs[-1]) / macro_prs[-1] * 100.0 if macro_prs[-1] > 0 else 0.0
 
     fig, (ax1, ax2) = plt.subplots(1, 2, figsize=(11.8, 5.0), dpi=300)
 
@@ -384,25 +386,27 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
     ax1.plot(covs, pooled_prs, "s--", color="#0284c7", lw=1.8, markersize=4.5, label="Pooled PR-AUC (Concatenated Pixels)")
     ax1.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.5, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
     ax1.scatter([op_cov], [op_mpr], color="#dc2626", s=90, zorder=5)
+    y_max_pr = max(max(macro_prs), max(pooled_prs))
+    y_min_pr = min(min(macro_prs), min(pooled_prs))
+    ax1.set_ylim(0.0, y_max_pr * 1.28)
     ax1.annotate(
-        f"Operating Point:\nCoverage = {op_cov:.2f}%\nMacro PR-AUC = {op_mpr:.5f} (+{gain_pct:.1f}%)\nPooled PR-AUC = {op_ppr:.5f}",
-        xy=(op_cov, op_mpr), xytext=(56, 0.083),
+        f"Operating Point:\nCoverage = {op_cov:.2f}%\nMacro PR-AUC = {op_mpr:.5f} ({gain_pct:+.1f}%)\nPooled PR-AUC = {op_ppr:.5f}",
+        xy=(op_cov, op_mpr), xytext=(min(op_cov + 12, 70), y_max_pr * 0.96),
         arrowprops=dict(facecolor="#dc2626", shrink=0.06, width=1.2, headwidth=6),
         fontsize=8.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#fef2f2", ec="#dc2626", lw=1.1),
     )
     ax1.set_xlabel("Domain Coverage Fraction (%)", fontsize=10, fontweight="bold")
     ax1.set_ylabel("PR-AUC", fontsize=10, fontweight="bold")
-    ax1.set_ylim(0.045, 0.098)
     ax1.set_title("(a) Macro & Pooled PR-AUC vs Domain Coverage", fontsize=10.5, fontweight="bold")
     ax1.grid(True, linestyle="--", alpha=0.5)
-    ax1.legend(loc="lower left", fontsize=8.0)
+    ax1.legend(loc="center right", fontsize=8.0, framealpha=0.94)
 
     ax2.plot(covs, fp_reds, "s-", color="#16a34a", lw=2.2, markersize=5, label="Empirical FP Area Reduction (%)")
     ax2.axvline(op_cov, color="#dc2626", linestyle="--", lw=1.5, label=f"Operating Point ($O \\geq 0.50$, Cov = {op_cov:.2f}%)")
     ax2.scatter([op_cov], [op_fpr], color="#dc2626", s=90, zorder=5)
     ax2.annotate(
         f"Operating Point:\nFP Reduction = {op_fpr:.1f}%\n({unconstrained_fp:,} to {op_fp:,} px)",
-        xy=(op_cov, op_fpr), xytext=(56, 52),
+        xy=(op_cov, op_fpr), xytext=(min(op_cov + 10, 68), max(12.0, op_fpr * 0.65)),
         arrowprops=dict(facecolor="#dc2626", shrink=0.06, width=1.2, headwidth=6),
         fontsize=8.2, fontweight="bold", bbox=dict(boxstyle="round,pad=0.35", fc="#f0fdf4", ec="#16a34a", lw=1.1),
     )
@@ -445,26 +449,28 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
     ax1.bar(x - width / 2, full_domain, width, label="Full Domain (Unconstrained)", color="#94a3b8", edgecolor="black", lw=1.1)
     ax1.bar(x + width / 2, resolvable, width, label="Resolvable Domain ($O \\geq 0.50$)", color="#2563eb", edgecolor="black", lw=1.1)
 
+    cov_pct = summary_json["reconciled_confusion_matrix"]["resolvable"]["pixel_coverage_pct"]
     ax1.set_ylabel("Macro PR-AUC", fontsize=10, fontweight="bold")
     ax1.set_title("(a) Chronological Cross-Event Cohort Comparison (Table 5)", fontsize=10.5, fontweight="bold")
     ax1.set_xticks(x)
     ax1.set_xticklabels(eras, fontsize=9.0, fontweight="bold")
-    ax1.set_ylim(0, 0.168)
+    max_t5 = max(full_domain + resolvable + full_pool_prev)
+    ax1.set_ylim(0, max_t5 * 1.38)
     ax1.grid(True, linestyle="--", alpha=0.4, axis="y")
 
     for idx, p_base in enumerate(full_pool_prev):
         ax1.plot([x[idx] - width * 1.1, x[idx] - width * 0.1], [p_base, p_base], color="#dc2626", linestyle=":", lw=1.4)
-        ax1.text(x[idx] - width * 0.6, p_base + 0.002, f"$\\pi_{{pool}}={p_base*100:.2f}\\%$", color="#b91c1c", fontsize=7.2, ha="center", fontweight="bold")
+        ax1.text(x[idx] - width * 0.6, p_base + max_t5 * 0.015, f"$\\pi_{{pool}}={p_base*100:.2f}\\%$", color="#b91c1c", fontsize=7.2, ha="center", fontweight="bold")
 
         ax1.text(
-            x[idx] - width / 2, full_domain[idx] + 0.0025,
+            x[idx] - width / 2, full_domain[idx] + max_t5 * 0.018,
             f"{full_domain[idx]:.4f}\n$SR_m$={sr_mac_full[idx]:.2f}x\n$SR_p$={sr_pool_full[idx]:.2f}x",
             ha="center", va="bottom", fontsize=7.2,
         )
         gain = ((resolvable[idx] - full_domain[idx]) / full_domain[idx]) * 100.0
         ax1.text(
-            x[idx] + width / 2, resolvable[idx] + 0.0025,
-            f"{resolvable[idx]:.4f} (+{gain:.1f}%)\n$SR_m$={sr_mac_res[idx]:.2f}x\n$SR_p$={sr_pool_res[idx]:.2f}x",
+            x[idx] + width / 2, resolvable[idx] + max_t5 * 0.018,
+            f"{resolvable[idx]:.4f} ({gain:+.1f}%)\n$SR_m$={sr_mac_res[idx]:.2f}x\n$SR_p$={sr_pool_res[idx]:.2f}x",
             ha="center", va="bottom", fontsize=7.2, fontweight="bold", color="#1d4ed8",
         )
 
@@ -485,21 +491,21 @@ def generate_figure_6(out_dirs: list[Path]) -> None:
 
     bars = ax2.bar(range(len(modes)), scores, color=bar_cols, width=0.58, edgecolor="black", linewidth=1.1)
     ax2.axhline(macro_base, color="#dc2626", linestyle="--", lw=1.3, label=f"Unconstrained Candidate Baseline ({macro_base:.4f})")
-    ax2.set_ylabel("Macro PR-AUC at Matched Coverage (44.14%)", fontsize=9.5, fontweight="bold")
-    ax2.set_title("(b) LOCO Observability Ablation at 44.14% Coverage (Table 4C)", fontsize=9.8, fontweight="bold")
+    ax2.set_ylabel(f"Macro PR-AUC at Matched Coverage ({cov_pct:.2f}%)", fontsize=9.5, fontweight="bold")
+    ax2.set_title(f"(b) LOCO Observability Ablation at {cov_pct:.2f}% Coverage (Table 4C)", fontsize=9.8, fontweight="bold")
     ax2.set_xticks(range(len(modes)))
     ax2.set_xticklabels(modes, rotation=28, ha="right", fontsize=8.0)
-    ax2.set_ylim(0, 0.112)
+    max_loco = max(scores + [macro_base])
+    ax2.set_ylim(0, max_loco * 1.32)
     ax2.grid(True, linestyle="--", alpha=0.4, axis="y")
     ax2.legend(loc="upper left", fontsize=8.0)
 
     for bar in bars:
         yval = bar.get_height()
         delta = yval - macro_base
-        sign = "+" if delta >= 0 else ""
         ax2.text(
-            bar.get_x() + bar.get_width() / 2.0, yval + 0.0015,
-            f"{yval:.4f}\n({sign}{delta:.4f})", ha="center", va="bottom", fontsize=7.5, fontweight="bold",
+            bar.get_x() + bar.get_width() / 2.0, yval + max_loco * 0.015,
+            f"{yval:.4f}\n({delta:+.4f})", ha="center", va="bottom", fontsize=7.5, fontweight="bold",
         )
 
     plt.tight_layout()

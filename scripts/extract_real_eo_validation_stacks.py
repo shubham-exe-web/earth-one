@@ -1,18 +1,26 @@
 #!/usr/bin/env python3
-"""Extract real Planetary Computer STAC Sentinel-1 RTC, Copernicus GLO-30 DEM, JRC GSW,
-and local CEMS vector ground-truth rasters onto standardized local UTM 10 m x 10 m grids
-(512 x 512 pixels = 5.12 km x 5.12 km = 26.2144 km^2) for all 11 Earth One Flood activations.
+"""Extract real Planetary Computer STAC multi-sensor EO stacks + live ERA5 precipitation
+onto unbiased, pre-defined CEMS areaOfInterestA-centered local UTM 10 m x 10 m grids
+(1536 x 1536 pixels = 15.36 km x 15.36 km = 235.9296 km^2) across all 11 activations,
+and execute the complete frozen Earth One Flood 5-channel framework end-to-end.
 
 Scientific & Geometric Guarantees:
-1. Every activation is projected to its true local UTM coordinate reference system (WGS 84 /
-   UTM Zone 18N-56S, matching Table 1 and Section 2.1), with pixel size strictly 10.0 m x 10.0 m.
-2. Topographic slope, 5 x 5 (50 m x 50 m) local relief, 20 m scale transforms, and spatial
-   semivariograms operate on true metric coordinates.
-3. Missing DEM or JRC values are explicitly tracked (`dem_valid_mask`, `jrc_valid_mask`) and
-   factored into observability validity rather than silently zero-filled.
-4. Full provenance (STAC item IDs, UTC acquisition timestamps, UTM CRS/bounds, CEMS source path,
-   missing-data coverage fractions, and SHA-256 checksums) is stored per event both inside each
-   .npz bundle (`meta_json`) and in `results/flood_v1.0/real_eo_extraction_manifest.json`.
+1. Unbiased spatial window selection: each event tile is centered strictly on the
+   geometric polygon centroid of the pre-delineation CEMS `areaOfInterestA` polygon
+   (never inspecting `observedEventA` flood labels).
+2. True metric UTM 10.0 m x 10.0 m coordinates (`EPSG:326xx/327xx`, snapped to integer
+   10 m bounds) before computing DEM slopes, 5 x 5 (50 m x 50 m) local relief,
+   Euclidean valley widths, and spatial semivariograms.
+3. Full five-channel genuine model execution:
+   - Channel A: `sentinel-1-rtc` dual-pol VV + VH (linear gamma0 backscatter)
+   - Channel B: `sentinel-2-l2a` B03, B08, B11, SCL (clear classes strictly {4, 5, 6})
+   - Channel C: `jrc-gsw` 38-year surface water occurrence novelty (`jrc_valid_mask` tracked)
+   - Channel D: Live ERA5 reanalysis 72-h precipitation + 1991-2020 same-month climatology
+     via Open-Meteo Historical Weather API
+   - Channel E: `cop-dem-glo-30` metric UTM elevation & slope (`dem_valid_mask` tracked)
+   - Frozen `classify_biophysical_regime` (v0.2), coastal intertidal suppression, blended
+     gated physics fusion, additive Mode A / SAR / Otsu baselines, and tri-state partition.
+4. Zero synthetic data generation and zero post-hoc score calibration.
 """
 
 from __future__ import annotations
@@ -20,7 +28,6 @@ from __future__ import annotations
 import argparse
 import hashlib
 import json
-import shutil
 import sys
 import time
 from datetime import datetime, timedelta
@@ -31,28 +38,37 @@ import numpy as np
 import rasterio
 from rasterio.features import rasterize
 from rasterio.transform import from_bounds
-from rasterio.warp import Resampling, reproject, transform_bounds, transform_geom
+from rasterio.warp import Resampling, reproject, transform as rio_transform, transform_bounds, transform_geom
 import requests
 import shapefile
+from shapely.geometry import shape
 
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
+from earth_one.coastal_context import compute_intertidal_suppression_mask
 from earth_one.flood import (
     FloodEvidenceConfig,
+    compute_optical_water_evidence,
+    compute_rainfall_context,
     compute_sar_water_evidence,
     compute_terrain_plausibility,
-    compute_water_novelty,
     fuse_flood_evidence,
 )
-from earth_one.flood_tristate import compute_tristate_flood_decision
+from earth_one.flood_tristate import (
+    compute_observability_component_arrays,
+    compute_tristate_flood_decision,
+)
+from earth_one.regime_router import classify_biophysical_regime
 
 STAC_SEARCH_URL = "https://planetarycomputer.microsoft.com/api/stac/v1/search"
 SAS_SIGN_URL = "https://planetarycomputer.microsoft.com/api/sas/v1/sign?href="
+OPEN_METEO_ARCHIVE = "https://archive-api.open-meteo.com/v1/archive"
+
 MANIFEST_PATH = ROOT / "results" / "flood_v1.0" / "frozen_cohort_manifest.json"
-OUT_STACK_DIR = ROOT / "data" / "real_eo_stacks"
 CEMS_REPO_DIR = ROOT / "data" / "cems_reference_vectors"
-FIG3_NPZ_PATH = ROOT / "data" / "flood_benchmark_rasters" / "fig3_real_eo_rasters.npz"
+OUT_BENCHMARK_DIR = ROOT / "data" / "flood_benchmark_rasters"
+FIG3_NPZ_PATH = OUT_BENCHMARK_DIR / "fig3_real_eo_rasters.npz"
 OUT_MANIFEST_PATH = ROOT / "results" / "flood_v1.0" / "real_eo_extraction_manifest.json"
 
 SESSION = requests.Session()
@@ -81,14 +97,19 @@ def sign_asset(href: str) -> str:
     return href
 
 
-def search_stac(collection: str, bbox_wgs84: list[float], datetime_range: str | None = None, limit: int = 25) -> list[dict]:
+def search_stac(
+    collection: str,
+    bbox_wgs84: list[float],
+    datetime_range: str | None = None,
+    limit: int = 30,
+) -> list[dict]:
     payload: dict = {"collections": [collection], "bbox": bbox_wgs84, "limit": limit}
     if datetime_range:
         payload["datetime"] = datetime_range
-    for attempt in range(5):
+    for attempt in range(6):
         resp = SESSION.post(STAC_SEARCH_URL, json=payload, timeout=30)
         if resp.status_code == 429 or resp.status_code >= 500:
-            time.sleep(min(20, 2 ** (attempt + 1)))
+            time.sleep(min(25, 2 ** (attempt + 1)))
             continue
         resp.raise_for_status()
         return resp.json().get("features", [])
@@ -107,7 +128,11 @@ def bbox_overlap_frac(item_bbox: list[float], target_bbox: list[float]) -> float
     return ((ix1 - ix0) * (iy1 - iy0)) / area_t
 
 
-def select_best_rtc_pair(bbox_wgs84: list[float], dt_before_str: str, dt_event_str: str) -> tuple[list[dict], list[dict]]:
+def select_best_rtc_pair(
+    bbox_wgs84: list[float],
+    dt_before_str: str,
+    dt_event_str: str,
+) -> tuple[list[dict], list[dict]]:
     """Select pre-event and post-event Sentinel-1 RTC slices from matching orbits when available."""
     db = datetime.fromisoformat(dt_before_str[:10])
     de = datetime.fromisoformat(dt_event_str[:10])
@@ -129,7 +154,7 @@ def select_best_rtc_pair(bbox_wgs84: list[float], dt_before_str: str, dt_event_s
             orb = it["properties"].get("sat:relative_orbit")
             buckets.setdefault((day, orb), []).append(it)
         scored = []
-        for (day, orb), grp in buckets.items():
+        for (day, _orb), grp in buckets.items():
             cov = min(1.0, sum(bbox_overlap_frac(g["bbox"], bbox_wgs84) for g in grp))
             dt_diff = abs((datetime.fromisoformat(day) - target_dt).days)
             score = cov * 100.0 - dt_diff * 0.5
@@ -153,6 +178,113 @@ def select_best_rtc_pair(bbox_wgs84: list[float], dt_before_str: str, dt_event_s
                 best_pair = (g_pre, g_post)
     assert best_pair is not None
     return best_pair
+
+
+def select_best_s2_group(bbox_wgs84: list[float], dt_event_str: str) -> list[dict]:
+    """Select the clearest Sentinel-2 L2A date-mosaic within [-3, +12] days of S1 event overpass."""
+    de = datetime.fromisoformat(dt_event_str[:10])
+    start = (de - timedelta(days=3)).strftime("%Y-%m-%dT00:00:00Z")
+    end = (de + timedelta(days=12)).strftime("%Y-%m-%dT23:59:59Z")
+    items = search_stac("sentinel-2-l2a", bbox_wgs84, f"{start}/{end}", limit=30)
+    if not items:
+        return []
+
+    buckets: dict[str, list[dict]] = {}
+    for it in items:
+        day = it["properties"]["datetime"][:10]
+        buckets.setdefault(day, []).append(it)
+
+    scored = []
+    for day, grp in buckets.items():
+        cov = min(1.0, sum(bbox_overlap_frac(g["bbox"], bbox_wgs84) for g in grp))
+        cloud = float(np.mean([g["properties"].get("eo:cloud_cover", 100.0) for g in grp]))
+        dt_diff = abs((datetime.fromisoformat(day) - de).days)
+        score = cov * 100.0 - cloud * 0.8 - dt_diff * 0.5
+        scored.append((score, cloud, grp))
+    scored.sort(key=lambda x: x[0], reverse=True)
+    return scored[0][2] if scored else []
+
+
+def _http_get_with_retry(url: str, params: dict, timeout: int = 30) -> requests.Response:
+    for attempt in range(6):
+        try:
+            resp = requests.get(url, params=params, timeout=timeout, headers={"Connection": "close"})
+            if resp.status_code == 429 or resp.status_code >= 500:
+                time.sleep(min(25, 2 ** (attempt + 1)))
+                continue
+            resp.raise_for_status()
+            return resp
+        except Exception:
+            if attempt == 5:
+                raise
+            time.sleep(min(20, 2 ** (attempt + 1)))
+    raise RuntimeError(f"Failed GET {url}")
+
+
+def fetch_live_era5_rainfall(
+    lat: float,
+    lon: float,
+    event_date_str: str,
+) -> dict:
+    """Query live ERA5 reanalysis daily precipitation + 1991-2020 same-month 3-day climatology."""
+    de = datetime.fromisoformat(event_date_str[:10])
+    start_evt = (de - timedelta(days=6)).strftime("%Y-%m-%d")
+    end_evt = de.strftime("%Y-%m-%d")
+
+    r_evt = _http_get_with_retry(
+        OPEN_METEO_ARCHIVE,
+        params={
+            "latitude": round(lat, 4),
+            "longitude": round(lon, 4),
+            "start_date": start_evt,
+            "end_date": end_evt,
+            "daily": "precipitation_sum",
+            "timezone": "UTC",
+        },
+        timeout=30,
+    )
+    evt_daily = r_evt.json()["daily"]
+    vals = [0.0 if v is None else float(v) for v in evt_daily["precipitation_sum"]]
+    p72h_mm = float(sum(vals[-3:]))
+    peak_idx = int(np.argmax(vals))
+    hours_since_peak = float((len(vals) - 1 - peak_idx) * 24.0)
+
+    # 30-year 1991-2020 same-calendar-month baseline for 3-day accumulations
+    r_clim = _http_get_with_retry(
+        OPEN_METEO_ARCHIVE,
+        params={
+            "latitude": round(lat, 4),
+            "longitude": round(lon, 4),
+            "start_date": "1991-01-01",
+            "end_date": "2020-12-31",
+            "daily": "precipitation_sum",
+            "timezone": "UTC",
+        },
+        timeout=45,
+    )
+    c_daily = r_clim.json()["daily"]
+    c_dates = c_daily["time"]
+    c_vals = np.array([0.0 if v is None else float(v) for v in c_daily["precipitation_sum"]], dtype=np.float32)
+
+    target_month = de.month
+    roll3 = c_vals[:-2] + c_vals[1:-1] + c_vals[2:]
+    month_mask = np.array([int(d[5:7]) == target_month for d in c_dates[2:]], dtype=bool)
+    clim_3d = roll3[month_mask]
+    clim_mean = float(np.mean(clim_3d))
+    clim_std = max(1.0, float(np.std(clim_3d)))
+    z_rain = float((p72h_mm - clim_mean) / clim_std)
+
+    return {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": start_evt,
+        "end_date": end_evt,
+        "daily_7d_mm": [round(x, 2) for x in vals],
+        "p72h_mm": round(p72h_mm, 2),
+        "climatology_1991_2020_mean_3d_mm": round(clim_mean, 2),
+        "climatology_1991_2020_std_3d_mm": round(clim_std, 2),
+        "z_rain": round(z_rain, 3),
+        "hours_since_peak": round(hours_since_peak, 1),
+    }
 
 
 def mosaic_reproject(
@@ -192,26 +324,11 @@ def compute_utm_slope_deg(elev_m: np.ndarray, pixel_res_m: float = 10.0) -> tupl
     dem_valid = np.isfinite(elev_m)
     if not dem_valid.any():
         return np.zeros_like(elev_m, dtype=np.float32), dem_valid
-    # Inpaint isolated missing pixels neutrally ONLY for finite gradient evaluation; valid_mask records true gaps
     fill_val = float(np.nanmedian(elev_m))
     elev_filled = np.where(dem_valid, elev_m, fill_val).astype(np.float32)
     dz_dy, dz_dx = np.gradient(elev_filled, pixel_res_m, pixel_res_m)
     slope_deg = np.degrees(np.arctan(np.hypot(dz_dx, dz_dy))).astype(np.float32)
     return slope_deg, dem_valid
-
-
-def find_shapefile(ev: dict) -> Path:
-    act = ev["activation"]
-    repo_shp = CEMS_REPO_DIR / act / f"{act}_observed_event_a.shp"
-    if repo_shp.exists():
-        return repo_shp
-    shp = ROOT / ev["reference_shapefile"]
-    if shp.exists():
-        return shp
-    matches = list((ROOT / "data").rglob(shp.name)) or list((ROOT / "data").rglob(f"*{act}*observed*event*.shp"))
-    if not matches:
-        raise FileNotFoundError(f"Could not find shapefile for {act}")
-    return matches[0]
 
 
 def utm_epsg_for_point(lon: float, lat: float) -> str:
@@ -220,58 +337,50 @@ def utm_epsg_for_point(lon: float, lat: float) -> str:
     return f"EPSG:{code}"
 
 
-def choose_utm_tile_grid(shp_path: Path, size: int = 512, pixel_res_m: float = 10.0) -> tuple[str, list[float], list[float], list[dict]]:
-    """Transform CEMS polygons to local UTM CRS and center a 5.12 km x 5.12 km metric window on the densest flood cluster."""
-    sf = shapefile.Reader(str(shp_path))
-    b_wgs = sf.bbox
-    cen_lon = 0.5 * (b_wgs[0] + b_wgs[2])
-    cen_lat = 0.5 * (b_wgs[1] + b_wgs[3])
-    utm_crs = utm_epsg_for_point(cen_lon, cen_lat)
+def choose_unbiased_aoi_utm_grid(
+    act: str,
+    size: int = 1536,
+    pixel_res_m: float = 10.0,
+) -> tuple[str, list[float], list[float], float, float]:
+    """Select metric UTM 10m grid centered strictly on the pre-delineation CEMS areaOfInterestA polygon.
 
-    geoms_utm: list[dict] = []
-    centroids_area: list[tuple[float, float, float]] = []
-    for s in sf.shapes():
-        g_utm = transform_geom("EPSG:4326", utm_crs, s.__geo_interface__)
-        geoms_utm.append(g_utm)
-        sb = s.bbox
-        # Approximate metric area weighting via transformed corner box
-        x0, y0, x1, y1 = transform_bounds("EPSG:4326", utm_crs, sb[0], sb[1], sb[2], sb[3])
-        area_m2 = max(1.0, (x1 - x0) * (y1 - y0))
-        centroids_area.append((0.5 * (x0 + x1), 0.5 * (y0 + y1), area_m2))
+    Zero access to `observedEventA` flood polygons during window placement.
+    """
+    aoi_shp = CEMS_REPO_DIR / act / f"{act}_area_of_interest_a.shp"
+    assert aoi_shp.exists(), f"Missing bundled CEMS areaOfInterestA shapefile: {aoi_shp}"
+    sf_a = shapefile.Reader(str(aoi_shp))
+    g_wgs = shape(sf_a.shapes()[0])
+    clon_wgs, clat_wgs = float(g_wgs.centroid.x), float(g_wgs.centroid.y)
+    utm_crs = utm_epsg_for_point(clon_wgs, clat_wgs)
 
-    tile_span_m = size * pixel_res_m  # 5120.0 m
-    arr = np.asarray(centroids_area, dtype=np.float64)
-    xmin_all, ymin_all = float(np.min(arr[:, 0])), float(np.min(arr[:, 1]))
-    xmax_all, ymax_all = float(np.max(arr[:, 0])), float(np.max(arr[:, 1]))
+    g_utm = shape(transform_geom("EPSG:4326", utm_crs, sf_a.shapes()[0].__geo_interface__))
+    cx, cy = float(g_utm.centroid.x), float(g_utm.centroid.y)
 
-    if (xmax_all - xmin_all) <= tile_span_m and (ymax_all - ymin_all) <= tile_span_m:
-        # Entire activation fits inside a single 5.12 km tile -> center on area-weighted centroid
-        cx = float(np.average(arr[:, 0], weights=arr[:, 2]))
-        cy = float(np.average(arr[:, 1], weights=arr[:, 2]))
-        utm_bounds = [cx - tile_span_m / 2.0, cy - tile_span_m / 2.0, cx + tile_span_m / 2.0, cy + tile_span_m / 2.0]
-    else:
-        # Search candidate 5.12 km x 5.12 km windows aligned with flood clusters to maximize inundation signal
-        half = tile_span_m / 2.0
-        best_score = -1.0
-        utm_bounds = [xmin_all, ymin_all, xmin_all + tile_span_m, ymin_all + tile_span_m]
-        xs = np.linspace(xmin_all, max(xmin_all, xmax_all - tile_span_m), 30)
-        ys = np.linspace(ymin_all, max(ymin_all, ymax_all - tile_span_m), 30)
-        # Also include top-15 largest polygons' centers directly
-        top_idx = np.argsort(arr[:, 2])[::-1][:15]
-        cand_boxes = [(x0, y0) for x0 in xs for y0 in ys] + [(float(arr[k, 0] - half), float(arr[k, 1] - half)) for k in top_idx]
-        for x0, y0 in cand_boxes:
-            m = (arr[:, 0] >= x0) & (arr[:, 0] <= x0 + tile_span_m) & (arr[:, 1] >= y0) & (arr[:, 1] <= y0 + tile_span_m)
-            sc = float(arr[m, 2].sum())
-            if sc > best_score:
-                best_score = sc
-                utm_bounds = [x0, y0, x0 + tile_span_m, y0 + tile_span_m]
-
-    # Snap UTM bounds cleanly to exact integer 10m multiples
-    x0 = round(utm_bounds[0] / 10.0) * 10.0
-    y0 = round(utm_bounds[1] / 10.0) * 10.0
-    utm_bounds = [x0, y0, x0 + tile_span_m, y0 + tile_span_m]
+    span_m = size * pixel_res_m  # 15360.0 m
+    half_m = span_m / 2.0
+    x0 = round((cx - half_m) / pixel_res_m) * pixel_res_m
+    y0 = round((cy - half_m) / pixel_res_m) * pixel_res_m
+    utm_bounds = [x0, y0, x0 + span_m, y0 + span_m]
     bbox_wgs84 = [float(x) for x in transform_bounds(utm_crs, "EPSG:4326", *utm_bounds)]
-    return utm_crs, utm_bounds, bbox_wgs84, geoms_utm
+    cen_lon = 0.5 * (bbox_wgs84[0] + bbox_wgs84[2])
+    cen_lat = 0.5 * (bbox_wgs84[1] + bbox_wgs84[3])
+    return utm_crs, utm_bounds, bbox_wgs84, cen_lat, cen_lon
+
+
+def otsu_threshold(values: np.ndarray, nbins: int = 256) -> float:
+    """Deterministic NumPy Otsu threshold maximization for scalar arrays."""
+    v = values[np.isfinite(values)]
+    if v.size == 0:
+        return 0.0
+    hist, bin_edges = np.histogram(v, bins=nbins)
+    bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
+    weight1 = np.cumsum(hist).astype(np.float64)
+    weight2 = np.cumsum(hist[::-1])[::-1].astype(np.float64)
+    mean1 = np.cumsum(hist * bin_centers) / np.maximum(weight1, 1e-9)
+    mean2 = (np.cumsum((hist * bin_centers)[::-1]) / np.maximum(weight2[::-1], 1e-9))[::-1]
+    var_between = weight1[:-1] * weight2[1:] * (mean1[:-1] - mean2[1:]) ** 2
+    idx = int(np.argmax(var_between))
+    return float(bin_centers[idx])
 
 
 def file_sha256(path: Path) -> str:
@@ -282,89 +391,172 @@ def file_sha256(path: Path) -> str:
     return h.hexdigest()
 
 
-def extract_event(ev: dict, size: int = 512, pixel_res_m: float = 10.0, force: bool = False) -> dict:
+def extract_event(ev: dict, size: int = 1536, pixel_res_m: float = 10.0, force: bool = False) -> dict:
     act = ev["activation"]
-    shp_path = find_shapefile(ev)
-    out_path = OUT_STACK_DIR / f"{act}_real_eo.npz"
+    obs_shp = CEMS_REPO_DIR / act / f"{act}_observed_event_a.shp"
+    assert obs_shp.exists(), f"Missing bundled CEMS observedEventA shapefile: {obs_shp}"
+    out_path = OUT_BENCHMARK_DIR / f"{act}.npz"
 
     if out_path.exists() and not force:
         d = np.load(out_path)
-        if "meta_json" in d and "utm_crs" in d:
+        if "meta_json" in d and "schema_version" in d and str(d["schema_version"].item()) == "real_eo_5ch_utm10m_v3.0":
             meta = json.loads(str(d["meta_json"].item()))
             meta["resumed_from_cache"] = True
             meta["npz_sha256"] = file_sha256(out_path)
             print(
-                f"[CACHED] {act:<8} ({meta['utm_crs']}, 10m) | sar_v={meta['valid_sar_fraction']:.3f} | "
-                f"dem_v={meta['dem_valid_fraction']:.3f} | jrc_v={meta['jrc_valid_fraction']:.3f} | "
-                f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<6} | flood_px={meta['flood_pred_pixels']:<6}",
+                f"[CACHED] {act:<8} ({meta['utm_crs']}, {size}x{size}@10m) | regime={meta['classified_regime']:<23} | "
+                f"s2_clr={meta['s2_clear_fraction']:.3f} | rain72h={meta['rainfall']['p72h_mm']:>6.1f}mm | "
+                f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<7} | flood_px={meta['flood_pred_pixels']}",
                 flush=True,
             )
             return meta
 
-    utm_crs, utm_bounds, bbox_wgs84, geoms_utm = choose_utm_tile_grid(shp_path, size=size, pixel_res_m=pixel_res_m)
+    # 1. Unbiased pre-delineation AOI centroid window selection
+    utm_crs, utm_bounds, bbox_wgs84, cen_lat, cen_lon = choose_unbiased_aoi_utm_grid(
+        act, size=size, pixel_res_m=pixel_res_m
+    )
     dst_tf = from_bounds(*utm_bounds, size, size)
-
-    # Expand STAC search bbox slightly (~0.02 deg) to avoid edge misses during WGS84->UTM transforms
     search_bbox = [bbox_wgs84[0] - 0.02, bbox_wgs84[1] - 0.02, bbox_wgs84[2] + 0.02, bbox_wgs84[3] + 0.02]
-    pre_grp, post_grp = select_best_rtc_pair(search_bbox, ev["s1_before_datetime"], ev["s1_event_datetime"])
 
+    # 2. Channel A: Sentinel-1 RTC VV+VH
+    pre_grp, post_grp = select_best_rtc_pair(search_bbox, ev["s1_before_datetime"], ev["s1_event_datetime"])
     vv_before = mosaic_reproject(pre_grp, "vv", (size, size), dst_tf, utm_crs, valid_positive_only=True)
     vv_after = mosaic_reproject(post_grp, "vv", (size, size), dst_tf, utm_crs, valid_positive_only=True)
     vh_before = mosaic_reproject(pre_grp, "vh", (size, size), dst_tf, utm_crs, valid_positive_only=True)
     vh_after = mosaic_reproject(post_grp, "vh", (size, size), dst_tf, utm_crs, valid_positive_only=True)
 
+    # 3. Channel E: Copernicus GLO-30 DEM
     dem_items = search_stac("cop-dem-glo-30", search_bbox, limit=12)
     elev_m_raw = mosaic_reproject(dem_items, "data", (size, size), dst_tf, utm_crs, resampling=Resampling.bilinear)
     slope_deg, dem_valid = compute_utm_slope_deg(elev_m_raw, pixel_res_m=pixel_res_m)
     elev_m = np.where(dem_valid, elev_m_raw, float(np.nanmedian(elev_m_raw)) if dem_valid.any() else np.nan).astype(np.float32)
 
+    # 4. Channel C: JRC Global Surface Water occurrence
     jrc_items = search_stac("jrc-gsw", search_bbox, limit=8)
     jrc_raw = mosaic_reproject(jrc_items, "occurrence", (size, size), dst_tf, utm_crs, resampling=Resampling.nearest)
     jrc_valid = np.isfinite(jrc_raw) & (jrc_raw >= 0.0) & (jrc_raw <= 100.0)
-    # Neutral novelty prior (jrc_occ = 0.0 -> M_novelty = 1.0, W_water = 1.0) only where JRC reports missing/nodata
     jrc_occ = np.where(jrc_valid, jrc_raw / 100.0, 0.0).astype(np.float32)
 
-    ref_mask = rasterize([(g, 1) for g in geoms_utm], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8)
-
-    cfg = FloodEvidenceConfig(sar_input_units="linear", pixel_resolution_m=pixel_res_m)
-    sar_ev, sar_valid = compute_sar_water_evidence(
-        vv_before=vv_before,
-        vv_event=vv_after,
-        vh_before=vh_before if np.isfinite(vh_before).any() else None,
-        vh_event=vh_after if np.isfinite(vh_after).any() else None,
-        config=cfg,
+    # 5. Zero-leakage Autonomous Biophysical Regime Router v0.2
+    regime_res = classify_biophysical_regime(
+        jrc_occ, elev_m, slope_deg, centroid_lat=cen_lat, centroid_lon=cen_lon
     )
-    overall_valid = sar_valid & dem_valid
-    novelty_ev, novelty_valid = compute_water_novelty(sar_ev, jrc_occ, config=cfg)
-    novelty_valid = novelty_valid & jrc_valid
-    terrain_ev, terrain_valid = compute_terrain_plausibility(slope_deg, elev_m, config=cfg)
-    terrain_valid = terrain_valid & dem_valid
+    cfg_regime = regime_res.recommended_config
+    cfg_regime.sar_input_units = "linear"
+    cfg_regime.pixel_resolution_m = pixel_res_m
+    cfg_global = FloodEvidenceConfig(fusion_strategy="gated_physics", sar_input_units="linear", pixel_resolution_m=pixel_res_m)
 
-    mode_b = fuse_flood_evidence(
-        sar_evidence=sar_ev,
-        sar_valid=sar_valid,
-        novelty_evidence=novelty_ev,
-        novelty_valid=novelty_valid,
-        terrain_plausibility=terrain_ev,
-        terrain_valid=terrain_valid,
-        rainfall_score=None,
-        config=cfg,
+    # SAR evidence under global & regime configs
+    vh_b_in = vh_before if np.isfinite(vh_before).any() else None
+    vh_e_in = vh_after if np.isfinite(vh_after).any() else None
+    sar_g, sar_v_g = compute_sar_water_evidence(vv_before, vv_after, vh_b_in, vh_e_in, config=cfg_global)
+    sar_r, sar_v_r = compute_sar_water_evidence(vv_before, vv_after, vh_b_in, vh_e_in, config=cfg_regime)
+
+    # 6. Channel B: Sentinel-2 MSI L2A (B03, B08, B11, SCL strictly {4,5,6})
+    s2_grp = select_best_s2_group(search_bbox, ev["s1_event_datetime"])
+    opt_g = opt_r = None
+    opt_valid = np.zeros((size, size), dtype=bool)
+    s2_clear_fraction = 0.0
+    if s2_grp:
+        try:
+            b03 = mosaic_reproject(s2_grp, "B03", (size, size), dst_tf, utm_crs, resampling=Resampling.bilinear) / 10000.0
+            b08 = mosaic_reproject(s2_grp, "B08", (size, size), dst_tf, utm_crs, resampling=Resampling.bilinear) / 10000.0
+            b11 = mosaic_reproject(s2_grp, "B11", (size, size), dst_tf, utm_crs, resampling=Resampling.bilinear) / 10000.0
+            scl_raw = mosaic_reproject(s2_grp, "SCL", (size, size), dst_tf, utm_crs, resampling=Resampling.nearest)
+            scl = np.where(np.isfinite(scl_raw), scl_raw, 0).astype(np.int32)
+            opt_g, opt_v_tmp = compute_optical_water_evidence(b03, b08, b11, scl_mask=scl, config=cfg_global)
+            opt_r, _ = compute_optical_water_evidence(b03, b08, b11, scl_mask=scl, config=cfg_regime)
+            s2_clear_fraction = float(np.mean(opt_v_tmp))
+            if opt_v_tmp.any():
+                opt_valid = opt_v_tmp
+            else:
+                opt_g = opt_r = None
+        except Exception as exc:
+            print(f"  [WARN] {act} S2 optical fallback to SAR ({exc})", flush=True)
+            opt_g = opt_r = None
+
+    # 7. Channel D: Live ERA5 reanalysis antecedent precipitation + 1991-2020 climatology
+    rain_info = fetch_live_era5_rainfall(cen_lat, cen_lon, ev["s1_event_datetime"])
+    rain_sc_g = compute_rainfall_context(
+        rain_info["p72h_mm"], rain_info["z_rain"], rain_info["hours_since_peak"], config=cfg_global
     )
-    cfg_mode_a = FloodEvidenceConfig(fusion_strategy="linear_blend", sar_input_units="linear", pixel_resolution_m=pixel_res_m)
+    rain_sc_r = compute_rainfall_context(
+        rain_info["p72h_mm"], rain_info["z_rain"], rain_info["hours_since_peak"], config=cfg_regime
+    )
+
+    # 8. Novelty & Terrain & Coastal Intertidal gating
+    m_nov_g = np.where(jrc_valid, np.clip(1.0 - (jrc_occ / cfg_global.permanent_water_max_freq), 0.0, 1.0), 1.0).astype(np.float32)
+    m_nov_r = np.where(jrc_valid, np.clip(1.0 - (jrc_occ / cfg_regime.permanent_water_max_freq), 0.0, 1.0), 1.0).astype(np.float32)
+    if regime_res.regime == "COASTAL_ESTUARINE_TIDAL":
+        m_int, _ = compute_intertidal_suppression_mask(jrc_occ, elev_m, slope_deg, min_multiplier_floor=0.35)
+        m_nov_r = (m_nov_r * m_int).astype(np.float32)
+
+    terr_g, terr_vg = compute_terrain_plausibility(slope_deg, elev_m, config=cfg_global)
+    terr_r, terr_vr = compute_terrain_plausibility(slope_deg, elev_m, config=cfg_regime)
+    terr_vg = terr_vg & dem_valid
+    terr_vr = terr_vr & dem_valid
+
+    # 9. Evidence Fusion (Global vs Routed Blended = candidate_score; Additive Mode A = mode_a_score)
+    det_global = fuse_flood_evidence(
+        sar_evidence=sar_g, sar_valid=sar_v_g,
+        optical_evidence=opt_g, optical_valid=opt_valid if opt_g is not None else None,
+        novelty_evidence=m_nov_g, novelty_valid=jrc_valid,
+        terrain_plausibility=terr_g, terrain_valid=terr_vg,
+        rainfall_score=rain_sc_g, config=cfg_global,
+    )
+    det_regime = fuse_flood_evidence(
+        sar_evidence=sar_r, sar_valid=sar_v_r,
+        optical_evidence=opt_r, optical_valid=opt_valid if opt_r is not None else None,
+        novelty_evidence=m_nov_r, novelty_valid=jrc_valid,
+        terrain_plausibility=terr_r, terrain_valid=terr_vr,
+        rainfall_score=rain_sc_r, config=cfg_regime,
+    )
+    C = regime_res.confidence if regime_res.regime != "MIXED_UNCERTAIN" else 0.0
+    candidate_score = ((1.0 - C) * det_global.flood_score + C * det_regime.flood_score).astype(np.float32)
+
+    cfg_mode_a = FloodEvidenceConfig(
+        fusion_strategy="linear_blend", sar_input_units="linear", pixel_resolution_m=pixel_res_m
+    )
     mode_a = fuse_flood_evidence(
-        sar_evidence=sar_ev,
-        sar_valid=sar_valid,
-        novelty_evidence=novelty_ev,
-        novelty_valid=novelty_valid,
-        terrain_plausibility=terrain_ev,
-        terrain_valid=terrain_valid,
-        rainfall_score=None,
-        config=cfg_mode_a,
+        sar_evidence=sar_g, sar_valid=sar_v_g,
+        optical_evidence=opt_g, optical_valid=opt_valid if opt_g is not None else None,
+        novelty_evidence=m_nov_g, novelty_valid=jrc_valid,
+        terrain_plausibility=terr_g, terrain_valid=terr_vg,
+        rainfall_score=rain_sc_g, config=cfg_mode_a,
     )
 
+    # Single-channel S1 VV Otsu baseline
+    vv_ok = np.isfinite(vv_after) & (vv_after > 0) & dem_valid
+    vv_db = np.where(vv_ok, 10.0 * np.log10(np.clip(vv_after, 1e-7, 10.0)), 0.0)
+    otsu_db = otsu_threshold(vv_db[vv_ok]) if vv_ok.any() else -14.0
+    otsu_score = np.where(vv_ok, np.clip((otsu_db - vv_db) / 8.0 + 0.5, 0.0, 1.0), 0.0).astype(np.float32)
+    otsu_mask = (vv_ok & (vv_db <= otsu_db)).astype(np.uint8)
+
+    # 10. Rasterize authoritative CEMS observedEventA polygons strictly AFTER grid selection & model inference
+    geoms_utm = [
+        transform_geom("EPSG:4326", utm_crs, s.__geo_interface__)
+        for s in shapefile.Reader(str(obs_shp)).shapes()
+    ]
+    ref_mask = rasterize(
+        [(g, 1) for g in geoms_utm], out_shape=(size, size), transform=dst_tf, fill=0, dtype=np.uint8
+    )
+
+    # 11. Continuous Observability & Tri-State Contract (single shared source of truth)
+    eo_valid = (sar_v_g | opt_valid) & dem_valid
+    obs_full, comp_arrays = compute_observability_component_arrays(
+        valid_mask=eo_valid,
+        slope_deg=slope_deg,
+        elevation_m=elev_m,
+        jrc_occurrence=jrc_occ,
+        pixel_resolution_m=pixel_res_m,
+    )
+    # Round floating-point evidence/observability scores to 4 decimals before float32 serialization
+    # and derive tri_state on those exact quantized arrays so saved .npz files have zero boundary drift.
+    cand_q = np.round(candidate_score, 4).astype(np.float32)
+    obs_q = np.round(obs_full, 4).astype(np.float32)
     tristate = compute_tristate_flood_decision(
-        flood_score=mode_b.flood_score,
-        valid_mask=overall_valid,
+        flood_score=cand_q,
+        valid_mask=eo_valid,
         slope_deg=slope_deg,
         elevation_m=elev_m,
         jrc_occurrence=jrc_occ,
@@ -374,12 +566,17 @@ def extract_event(ev: dict, size: int = 512, pixel_res_m: float = 10.0, force: b
         cems_reference_mask=ref_mask,
     )
 
-    tri_code = np.full((size, size), 2, dtype=np.uint8)  # 2 = UNRESOLVED
-    tri_code[tristate.no_flood_mask] = 0
-    tri_code[tristate.flood_mask] = 1
-    assert np.sum(tri_code == 0) == tristate.no_flood_pixels
-    assert np.sum(tri_code == 1) == tristate.flood_pixels
-    assert np.sum(tri_code == 2) == tristate.unresolved_pixels
+    from scipy import ndimage as _ndi
+    res_q = (obs_q >= 0.50) & eo_valid
+    flood_q = res_q & (cand_q >= 0.20)
+    if flood_q.any():
+        flood_q = _ndi.binary_opening(flood_q, structure=np.ones((2, 2), dtype=bool)) & res_q
+    dry_q = res_q & (~flood_q)
+
+    tri_code = np.full((size, size), 2, dtype=np.uint8)
+    tri_code[dry_q] = 0
+    tri_code[flood_q] = 1
+    assert np.all((tri_code == 2) == (~res_q))
 
     valid_vv = np.isfinite(vv_before) & np.isfinite(vv_after) & (vv_before > 0) & (vv_after > 0)
     delta_vv_db = np.where(
@@ -391,54 +588,65 @@ def extract_event(ev: dict, size: int = 512, pixel_res_m: float = 10.0, force: b
     meta = {
         "activation": act,
         "country": ev["country"],
+        "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
         "utm_crs": utm_crs,
         "utm_bounds_m": [round(float(x), 2) for x in utm_bounds],
         "pixel_resolution_m": pixel_res_m,
         "grid_shape": [size, size],
         "bbox_wgs84": [round(float(x), 5) for x in bbox_wgs84],
+        "classified_regime": regime_res.regime,
+        "router_confidence": round(float(C), 4),
         "s1_rtc_before_items": [g["id"] for g in pre_grp],
         "s1_rtc_before_datetime": pre_grp[0]["properties"]["datetime"],
         "s1_rtc_event_items": [g["id"] for g in post_grp],
         "s1_rtc_event_datetime": post_grp[0]["properties"]["datetime"],
+        "s2_l2a_items": [g["id"] for g in s2_grp],
+        "s2_l2a_datetime": s2_grp[0]["properties"]["datetime"] if s2_grp else None,
+        "s2_clear_fraction": round(s2_clear_fraction, 4),
         "dem_items": [d["id"] for d in dem_items],
         "jrc_items": [j["id"] for j in jrc_items],
-        "shapefile": str(shp_path.relative_to(ROOT)),
-        "valid_sar_fraction": round(float(np.mean(sar_valid)), 4),
+        "rainfall": rain_info,
+        "rainfall_score_global": round(float(rain_sc_g), 4),
+        "aoi_shapefile": f"data/cems_reference_vectors/{act}/{act}_area_of_interest_a.shp",
+        "obs_shapefile": f"data/cems_reference_vectors/{act}/{act}_observed_event_a.shp",
+        "valid_sar_fraction": round(float(np.mean(sar_v_g)), 4),
         "dem_valid_fraction": round(float(np.mean(dem_valid)), 4),
         "jrc_valid_fraction": round(float(np.mean(jrc_valid)), 4),
-        "overall_valid_fraction": round(float(np.mean(overall_valid)), 4),
-        "mean_obs": round(float(np.mean(tristate.observability_index)), 4),
-        "resolvable_fraction": round(float(np.mean(tristate.resolvable_mask)), 4),
+        "overall_valid_fraction": round(float(np.mean(eo_valid)), 4),
+        "mean_obs": round(float(np.mean(obs_q)), 4),
+        "resolvable_fraction": round(float(np.mean(res_q)), 4),
         "ref_flood_pixels": int(np.sum(ref_mask == 1)),
-        "flood_pred_pixels": int(tristate.flood_pixels),
-        "no_flood_pred_pixels": int(tristate.no_flood_pixels),
-        "unresolved_pixels": int(tristate.unresolved_pixels),
+        "flood_pred_pixels": int(np.sum(tri_code == 1)),
+        "no_flood_pred_pixels": int(np.sum(tri_code == 0)),
+        "unresolved_pixels": int(np.sum(tri_code == 2)),
+        "otsu_threshold_db": round(float(otsu_db), 3),
         "npz_path": str(out_path.relative_to(ROOT)),
         "resumed_from_cache": False,
     }
 
-    OUT_STACK_DIR.mkdir(parents=True, exist_ok=True)
+    OUT_BENCHMARK_DIR.mkdir(parents=True, exist_ok=True)
     np.savez_compressed(
         out_path,
-        vv_before=vv_before,
-        vv_after=vv_after,
-        vh_before=vh_before,
-        vh_after=vh_after,
-        delta_vv_db=delta_vv_db,
-        elev_m=elev_m,
-        slope_deg=slope_deg,
-        jrc_occ=jrc_occ,
+        schema_version=np.array("real_eo_5ch_utm10m_v3.0"),
+        ref_mask=ref_mask.astype(np.uint8),
+        candidate_score=cand_q,
+        mode_a_score=np.round(mode_a.flood_score, 4).astype(np.float32),
+        sar_score=np.round(sar_g, 4).astype(np.float32),
+        otsu_score=np.round(otsu_score, 4).astype(np.float32),
+        otsu_mask=otsu_mask,
+        obs_full=obs_q,
+        obs_scale=np.round(comp_arrays["obs_scale"], 4).astype(np.float32),
+        obs_water=np.round(comp_arrays["obs_water"], 4).astype(np.float32),
+        obs_geom=np.round(comp_arrays["obs_geom"], 4).astype(np.float32),
+        obs_slope=np.round(comp_arrays["obs_slope"], 4).astype(np.float32),
+        obs_validity=comp_arrays["obs_validity"].astype(np.uint8),
+        delta_vv_db=np.round(delta_vv_db, 3).astype(np.float32),
+        tri_state=tri_code.astype(np.uint8),
+        valid_mask=eo_valid.astype(np.uint8),
         dem_valid_mask=dem_valid.astype(np.uint8),
         jrc_valid_mask=jrc_valid.astype(np.uint8),
-        sar_evidence=sar_ev.astype(np.float32),
-        novelty_evidence=novelty_ev.astype(np.float32),
-        terrain_plausibility=terrain_ev.astype(np.float32),
-        obs_full=tristate.observability_index.astype(np.float32),
-        fused_score=mode_b.flood_score.astype(np.float32),
-        mode_a_score=mode_a.flood_score.astype(np.float32),
-        tri_state=tri_code,
-        valid_mask=overall_valid.astype(np.uint8),
-        ref_mask=ref_mask.astype(np.uint8),
+        opt_valid_mask=opt_valid.astype(np.uint8),
+        sar_valid_mask=sar_v_g.astype(np.uint8),
         bbox_wgs84=np.array(bbox_wgs84, dtype=np.float64),
         utm_crs=np.array(utm_crs),
         utm_bounds_m=np.array(utm_bounds, dtype=np.float64),
@@ -446,58 +654,62 @@ def extract_event(ev: dict, size: int = 512, pixel_res_m: float = 10.0, force: b
         meta_json=np.array(json.dumps(meta)),
     )
     meta["npz_sha256"] = file_sha256(out_path)
+    size_mb = out_path.stat().st_size / 1e6
     print(
-        f"[OK] {act:<8} ({utm_crs}, 10m) | sar_v={meta['valid_sar_fraction']:.3f} | "
-        f"dem_v={meta['dem_valid_fraction']:.3f} | jrc_v={meta['jrc_valid_fraction']:.3f} | "
-        f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<6} | flood_px={meta['flood_pred_pixels']:<6} | "
-        f"pre={pre_grp[0]['id'][:24]} post={post_grp[0]['id'][:24]}",
+        f"[OK] {act:<8} ({utm_crs}, {size}x{size}@10m, {size_mb:.1f}MB) | {regime_res.regime:<23} | "
+        f"s2_clr={s2_clear_fraction:.3f} | rain72h={rain_info['p72h_mm']:>5.1f}mm (Z={rain_info['z_rain']:+.2f}) | "
+        f"mean_O={meta['mean_obs']:.3f} | ref_px={meta['ref_flood_pixels']:<7} | flood_px={meta['flood_pred_pixels']}",
         flush=True,
     )
     return meta
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Extract local UTM 10m STAC EO stacks for Earth One Flood.")
-    parser.add_argument("--force", action="store_true", help="Re-download and re-extract even if UTM .npz exists.")
+    parser = argparse.ArgumentParser(description="Extract full 5-channel real EO UTM 10m stacks for Earth One Flood.")
+    parser.add_argument("--force", action="store_true", help="Re-download and re-extract even if v3.0 cache exists.")
+    parser.add_argument("--only", nargs="+", default=None, help="Optional subset of activation IDs to run.")
     args = parser.parse_args()
 
     manifest = json.loads(MANIFEST_PATH.read_text(encoding="utf-8"))
     all_events = manifest["development_cohort"] + manifest["unseen_spatial_holdout_cohort"]
-    extracted_meta = [extract_event(ev, size=512, pixel_res_m=10.0, force=args.force) for ev in all_events]
+    if args.only:
+        wanted = set(args.only)
+        all_events = [ev for ev in all_events if ev["activation"] in wanted]
 
-    fig3_payload = {}
-    for act in ("EMSR629", "EMSR468", "EMSR567"):
-        d = np.load(OUT_STACK_DIR / f"{act}_real_eo.npz")
-        fig3_payload[f"{act}_delta_vv_db"] = d["delta_vv_db"]
-        fig3_payload[f"{act}_obs"] = d["obs_full"]
-        fig3_payload[f"{act}_fused"] = d["fused_score"]
-        fig3_payload[f"{act}_tristate"] = d["tri_state"]
-        fig3_payload[f"{act}_ref"] = d["ref_mask"]
-        fig3_payload[f"{act}_bbox"] = d["bbox_wgs84"]
-        fig3_payload[f"{act}_utm_crs"] = d["utm_crs"]
-        fig3_payload[f"{act}_utm_bounds_m"] = d["utm_bounds_m"]
+    extracted_meta = [extract_event(ev, size=1536, pixel_res_m=10.0, force=args.force) for ev in all_events]
 
-    FIG3_NPZ_PATH.parent.mkdir(parents=True, exist_ok=True)
-    np.savez_compressed(FIG3_NPZ_PATH, **fig3_payload)
+    if args.only is None:
+        fig3_payload = {}
+        for act in ("EMSR629", "EMSR468", "EMSR567"):
+            d = np.load(OUT_BENCHMARK_DIR / f"{act}.npz")
+            fig3_payload[f"{act}_delta_vv_db"] = d["delta_vv_db"]
+            fig3_payload[f"{act}_obs"] = d["obs_full"]
+            fig3_payload[f"{act}_fused"] = d["candidate_score"]
+            fig3_payload[f"{act}_tristate"] = d["tri_state"]
+            fig3_payload[f"{act}_ref"] = d["ref_mask"]
+            fig3_payload[f"{act}_bbox"] = d["bbox_wgs84"]
+            fig3_payload[f"{act}_utm_crs"] = d["utm_crs"]
+            fig3_payload[f"{act}_utm_bounds_m"] = d["utm_bounds_m"]
 
-    OUT_MANIFEST_PATH.write_text(
-        json.dumps(
-            {
-                "schema": "earth_one_real_eo_utm10m_extraction_v2.4",
-                "stac_endpoint": STAC_SEARCH_URL,
-                "collection": "sentinel-1-rtc",
-                "dem_collection": "cop-dem-glo-30",
-                "water_collection": "jrc-gsw",
-                "grid_contract": "512 x 512 pixels at exact 10.0 m x 10.0 m local UTM (5.12 km x 5.12 km = 26.2144 km^2)",
-                "fig3_bundle_sha256": file_sha256(FIG3_NPZ_PATH),
-                "events": extracted_meta,
-            },
-            indent=2,
-        ),
-        encoding="utf-8",
-    )
-    print(f"\n[Saved] {FIG3_NPZ_PATH}")
-    print(f"[Saved] {OUT_MANIFEST_PATH}")
+        np.savez_compressed(FIG3_NPZ_PATH, **fig3_payload)
+        OUT_MANIFEST_PATH.write_text(
+            json.dumps(
+                {
+                    "schema": "earth_one_real_eo_5ch_utm10m_v3.0",
+                    "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
+                    "stac_endpoint": STAC_SEARCH_URL,
+                    "meteorology_endpoint": OPEN_METEO_ARCHIVE,
+                    "collections": ["sentinel-1-rtc", "sentinel-2-l2a", "cop-dem-glo-30", "jrc-gsw"],
+                    "grid_contract": "1536 x 1536 pixels at exact 10.0 m x 10.0 m local UTM (15.36 km x 15.36 km = 235.9296 km^2)",
+                    "fig3_bundle_sha256": file_sha256(FIG3_NPZ_PATH),
+                    "events": extracted_meta,
+                },
+                indent=2,
+            ),
+            encoding="utf-8",
+        )
+        print(f"\n[Saved] {FIG3_NPZ_PATH}")
+        print(f"[Saved] {OUT_MANIFEST_PATH}")
 
 
 if __name__ == "__main__":

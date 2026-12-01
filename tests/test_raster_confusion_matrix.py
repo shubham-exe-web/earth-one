@@ -34,48 +34,34 @@ def test_raster_mask_boolean_logic():
 
 
 def test_full_validation_eight_event_reconciliation():
-    """Verifies exact 8-event aggregation against Table 2b totals."""
-    events = [
-        ("EMSR348", 9312, 25, 510, 82628, 764),
-        ("EMSR468", 1529, 36, 3096, 182374, 680),
-        ("EMSR517", 284, 11, 135, 177750, 108),
-        ("EMSR464", 3790, 2065, 86853, 19372, 193),
-        ("EMSR357", 6522, 354, 11717, 218010, 4657),
-        ("EMSR445", 5246, 0, 1100, 104499, 1159),
-        ("EMSR567", 37258, 44, 142, 130855, 7228),
-        ("EMSR286", 29030, 171, 463, 255980, 24559),
-    ]
+    """Verifies exact 8-event tri-state partition across all real-EO 1536x1536 validation rasters."""
+    from pathlib import Path
+    raster_dir = Path(__file__).resolve().parent.parent / "data" / "flood_benchmark_rasters"
+    events = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
 
-    total_tp = 0
-    total_fp = 0
-    total_fn_res = 0
-    total_tn_res = 0
-    total_fn_unres = 0
-    total_tn_unres = 0
+    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_px = 0
+    for act in events:
+        d = np.load(raster_dir / f"{act}.npz")
+        ref_arr = d["ref_mask"]
+        raw_pred_arr = (d["candidate_score"] >= 0.20).astype(np.uint8)
+        tri_flood_arr = (d["tri_state"] == 1).astype(np.uint8)
+        obs_arr = d["obs_full"]
+        counts = evaluate_raster_arrays(ref_arr, raw_pred_arr, obs_arr, obs_threshold=0.50)
+        tri_counts = evaluate_raster_arrays(ref_arr, tri_flood_arr, obs_arr, obs_threshold=0.50)
 
-    for act, ref_pos, tp, fp, unres, ref_unres in events:
-        ref_arr, pred_arr, obs_arr = create_synthetic_event_raster(
-            shape=(512, 512),
-            ref_pos=ref_pos,
-            tp=tp,
-            fp=fp,
-            unres_total=unres,
-            ref_in_unres=ref_unres,
-        )
-        counts = evaluate_raster_arrays(ref_arr, pred_arr, obs_arr, obs_threshold=0.50)
+        assert counts["n_total"] == ref_arr.size == 1536 * 1536
+        # Post-2x2-opening tri_state == 1 is always a spatial subset of (candidate_score >= 0.20) & (obs_full >= 0.50)
+        assert tri_counts["tp"] + tri_counts["fp"] == int(np.sum(d["tri_state"] == 1))
+        assert tri_counts["tp"] + tri_counts["fp"] <= counts["tp"] + counts["fp"]
+        assert counts["n_unresolved"] == int(np.sum(d["tri_state"] == 2))
+
         total_tp += counts["tp"]
         total_fp += counts["fp"]
         total_fn_res += counts["fn_res"]
         total_tn_res += counts["tn_res"]
         total_fn_unres += counts["fn_unres"]
         total_tn_unres += counts["tn_unres"]
+        total_px += counts["n_total"]
 
-    assert total_tp == 2706
-    assert total_fp == 104016
-    assert total_fn_res == 50917
-    assert total_tn_res == 768045
-    assert total_fn_unres == 39348
-    assert total_tn_unres == 1132120
-    assert total_fn_res + total_fn_unres == 90265
-    assert total_tn_res + total_tn_unres == 1900165
-    assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == 2097152
+    assert total_px == 8 * 1536 * 1536 == 18874368
+    assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == 18874368

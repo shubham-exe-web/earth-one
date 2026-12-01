@@ -1,33 +1,41 @@
 {
-  "schema": "earth_one_real_eo_utm10m_extraction_v2.4",
+  "schema": "earth_one_real_eo_5ch_utm10m_v3.0",
+  "window_selection_policy": "Pre-delineation CEMS areaOfInterestA geometric polygon centroid (zero flood-label inspection)",
   "stac_endpoint": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
-  "collection": "sentinel-1-rtc",
-  "dem_collection": "cop-dem-glo-30",
-  "water_collection": "jrc-gsw",
-  "grid_contract": "512 x 512 pixels at exact 10.0 m x 10.0 m local UTM (5.12 km x 5.12 km = 26.2144 km^2)",
-  "fig3_bundle_sha256": "42506ccd8c4df780ef55dd1a7d43d85b00b731fcd1de4e895d2220e0635a3906",
+  "meteorology_endpoint": "https://archive-api.open-meteo.com/v1/archive",
+  "collections": [
+    "sentinel-1-rtc",
+    "sentinel-2-l2a",
+    "cop-dem-glo-30",
+    "jrc-gsw"
+  ],
+  "grid_contract": "1536 x 1536 pixels at exact 10.0 m x 10.0 m local UTM (15.36 km x 15.36 km = 235.9296 km^2)",
+  "fig3_bundle_sha256": "d7626fea0d2249f5f4c98eaa3013258c4552c45caf10205323ce62083a36e5f0",
   "events": [
     {
       "activation": "EMSR439",
       "country": "Bangladesh",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32646",
       "utm_bounds_m": [
-        330630.0,
-        2471420.0,
-        335750.0,
-        2476540.0
+        325650.0,
+        2467120.0,
+        341010.0,
+        2482480.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        91.35481,
-        22.34032,
-        91.40506,
-        22.38705
+        91.30581,
+        22.30099,
+        91.45655,
+        22.44119
       ],
+      "classified_regime": "COASTAL_ESTUARINE_TIDAL",
+      "router_confidence": 0.95,
       "s1_rtc_before_items": [
         "S1A_IW_GRDH_1SDV_20200429T234818_20200429T234843_032349_03BE86_rtc"
       ],
@@ -36,48 +44,78 @@
         "S1A_IW_GRDH_1SDV_20200523T234819_20200523T234844_032699_03C99A_rtc"
       ],
       "s1_rtc_event_datetime": "2020-05-23T23:48:32.470363Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20200526T042711_R133_T46QCK_20200911T001909"
+      ],
+      "s2_l2a_datetime": "2020-05-26T04:27:11.024000Z",
+      "s2_clear_fraction": 0.0509,
       "dem_items": [
         "Copernicus_DSM_COG_10_N22_00_E091_00_DEM"
       ],
       "jrc_items": [
         "90E_30Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR439/EMSR439_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2020-05-17",
+        "end_date": "2020-05-23",
+        "daily_7d_mm": [
+          0.0,
+          0.0,
+          8.4,
+          17.6,
+          11.5,
+          5.3,
+          1.1
+        ],
+        "p72h_mm": 17.9,
+        "climatology_1991_2020_mean_3d_mm": 32.6,
+        "climatology_1991_2020_std_3d_mm": 48.88,
+        "z_rain": -0.301,
+        "hours_since_peak": 72.0
+      },
+      "rainfall_score_global": 0.1213,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR439/EMSR439_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR439/EMSR439_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.7623,
-      "resolvable_fraction": 0.6773,
+      "mean_obs": 0.8937,
+      "resolvable_fraction": 0.8457,
       "ref_flood_pixels": 2707,
-      "flood_pred_pixels": 315,
-      "no_flood_pred_pixels": 177248,
-      "unresolved_pixels": 84581,
-      "npz_path": "data/real_eo_stacks/EMSR439_real_eo.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "5d156aeaafb2aa409717ba8b6ddb1bcbc7283235351a4336b614c8abca29c7ca"
+      "flood_pred_pixels": 68,
+      "no_flood_pred_pixels": 1995140,
+      "unresolved_pixels": 364088,
+      "otsu_threshold_db": -13.634,
+      "npz_path": "data/flood_benchmark_rasters/EMSR439.npz",
+      "resumed_from_cache": true,
+      "npz_sha256": "792ec8d5c3b83e3f0f52fbd53b2333e228a482b53fc1d44400ff152f51b62ee1"
     },
     {
       "activation": "EMSR629",
       "country": "Pakistan",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32642",
       "utm_bounds_m": [
-        432080.0,
-        3046930.0,
-        437200.0,
-        3052050.0
+        418950.0,
+        3042930.0,
+        434310.0,
+        3058290.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        68.3118,
-        27.54446,
-        68.36395,
-        27.59093
+        68.17836,
+        27.50763,
+        68.33489,
+        27.64712
       ],
+      "classified_regime": "INLAND_RIVERINE_MEGA",
+      "router_confidence": 0.9582,
       "s1_rtc_before_items": [
         "S1A_IW_GRDH_1SDV_20220818T012550_20220818T012615_044600_0552D9_rtc"
       ],
@@ -86,48 +124,79 @@
         "S1A_IW_GRDH_1SDV_20220830T012551_20220830T012616_044775_0558C6_rtc"
       ],
       "s1_rtc_event_datetime": "2022-08-30T01:26:03.509461Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20220831T055651_R091_T42RVR_20240720T003836",
+        "S2A_MSIL2A_20220831T055651_R091_T42RVR_20220901T063942"
+      ],
+      "s2_l2a_datetime": "2022-08-31T05:56:51.024000Z",
+      "s2_clear_fraction": 0.7668,
       "dem_items": [
         "Copernicus_DSM_COG_10_N27_00_E068_00_DEM"
       ],
       "jrc_items": [
         "60E_30Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR629/EMSR629_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2022-08-24",
+        "end_date": "2022-08-30",
+        "daily_7d_mm": [
+          42.0,
+          33.3,
+          2.9,
+          0.4,
+          0.0,
+          0.1,
+          0.0
+        ],
+        "p72h_mm": 0.1,
+        "climatology_1991_2020_mean_3d_mm": 4.82,
+        "climatology_1991_2020_std_3d_mm": 13.23,
+        "z_rain": -0.357,
+        "hours_since_peak": 144.0
+      },
+      "rainfall_score_global": 0.05,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR629/EMSR629_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR629/EMSR629_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.9085,
-      "resolvable_fraction": 0.9791,
-      "ref_flood_pixels": 123220,
-      "flood_pred_pixels": 83119,
-      "no_flood_pred_pixels": 173550,
-      "unresolved_pixels": 5475,
-      "npz_path": "data/real_eo_stacks/EMSR629_real_eo.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "f1049679608d1bb3d8209e9b6bf651a98c72f64541682a561b17dd8c01fdc275"
+      "mean_obs": 0.9132,
+      "resolvable_fraction": 0.9768,
+      "ref_flood_pixels": 1053337,
+      "flood_pred_pixels": 1229344,
+      "no_flood_pred_pixels": 1075100,
+      "unresolved_pixels": 54852,
+      "otsu_threshold_db": -12.462,
+      "npz_path": "data/flood_benchmark_rasters/EMSR629.npz",
+      "resumed_from_cache": true,
+      "npz_sha256": "89780bd8d29627653f5ad80609619f1ec40d3143faed695e4ba421fddc283271"
     },
     {
       "activation": "EMSR548",
       "country": "Italy",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32633",
       "utm_bounds_m": [
-        495080.0,
-        4134630.0,
-        500200.0,
-        4139750.0
+        492830.0,
+        4143660.0,
+        508190.0,
+        4159020.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        14.94441,
-        37.35837,
-        15.00226,
-        37.40453
+        14.9188,
+        37.43974,
+        15.09275,
+        37.57823
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.95,
       "s1_rtc_before_items": [
         "S1B_IW_GRDH_1SDV_20211013T165544_20211013T165609_029120_03798F_rtc"
       ],
@@ -136,6 +205,12 @@
         "S1B_IW_GRDH_1SDV_20211025T165544_20211025T165609_029295_037EFF_rtc"
       ],
       "s1_rtc_event_datetime": "2021-10-25T16:55:57.468618Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20211024T095101_R079_T33SWB_20230128T234726",
+        "S2A_MSIL2A_20211024T095101_R079_T33SVB_20230129T074242"
+      ],
+      "s2_l2a_datetime": "2021-10-24T09:51:01.024000Z",
+      "s2_clear_fraction": 0.0,
       "dem_items": [
         "Copernicus_DSM_COG_10_N37_00_E015_00_DEM",
         "Copernicus_DSM_COG_10_N37_00_E014_00_DEM"
@@ -143,42 +218,67 @@
       "jrc_items": [
         "10E_40Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR548/EMSR548_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2021-10-20",
+        "end_date": "2021-10-26",
+        "daily_7d_mm": [
+          0.0,
+          0.0,
+          4.3,
+          0.0,
+          28.4,
+          4.6,
+          40.5
+        ],
+        "p72h_mm": 73.5,
+        "climatology_1991_2020_mean_3d_mm": 6.49,
+        "climatology_1991_2020_std_3d_mm": 12.63,
+        "z_rain": 5.307,
+        "hours_since_peak": 0.0
+      },
+      "rainfall_score_global": 0.841,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR548/EMSR548_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR548/EMSR548_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.913,
-      "resolvable_fraction": 0.9519,
-      "ref_flood_pixels": 73965,
-      "flood_pred_pixels": 27937,
-      "no_flood_pred_pixels": 221605,
-      "unresolved_pixels": 12602,
-      "npz_path": "data/real_eo_stacks/EMSR548_real_eo.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "20ffc5eb1b2c6ddc3db5986c709acfd2ea43c23e3001bdefc3b860a3bbe6ac26"
+      "mean_obs": 0.6327,
+      "resolvable_fraction": 0.6697,
+      "ref_flood_pixels": 5688,
+      "flood_pred_pixels": 22465,
+      "no_flood_pred_pixels": 1557654,
+      "unresolved_pixels": 779177,
+      "otsu_threshold_db": -3.199,
+      "npz_path": "data/flood_benchmark_rasters/EMSR548.npz",
+      "resumed_from_cache": true,
+      "npz_sha256": "5d0dff8311d0e5a5a70502afda5c81098d4c0ba5da86602cd3feb9d289c8fead"
     },
     {
       "activation": "EMSR348",
       "country": "Mozambique",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32737",
       "utm_bounds_m": [
-        275390.0,
-        8013000.0,
-        280510.0,
-        8018120.0
+        271110.0,
+        8015950.0,
+        286470.0,
+        8031310.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        36.87917,
-        -17.96014,
-        36.92802,
-        -17.91337
+        36.8391,
+        -17.93408,
+        36.9856,
+        -17.79379
       ],
+      "classified_regime": "COASTAL_ESTUARINE_TIDAL",
+      "router_confidence": 0.7339,
       "s1_rtc_before_items": [
         "S1A_IW_GRDH_1SDV_20190314T030815_20190314T030840_026328_02F196_rtc"
       ],
@@ -188,48 +288,80 @@
         "S1B_IW_GRDH_1SDV_20190320T030723_20190320T030748_015432_01CE6E_rtc"
       ],
       "s1_rtc_event_datetime": "2019-03-20T03:08:01.394160Z",
+      "s2_l2a_items": [
+        "S2B_MSIL2A_20190401T072619_R049_T37KBA_20201006T210326",
+        "S2B_MSIL2A_20190401T072619_R049_T36KZF_20201006T210326"
+      ],
+      "s2_l2a_datetime": "2019-04-01T07:26:19.024000Z",
+      "s2_clear_fraction": 0.6812,
       "dem_items": [
+        "Copernicus_DSM_COG_10_S18_00_E037_00_DEM",
         "Copernicus_DSM_COG_10_S18_00_E036_00_DEM"
       ],
       "jrc_items": [
         "30E_10Sv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR348/EMSR348_observed_event_a.shp",
-      "valid_sar_fraction": 1.0,
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2019-03-14",
+        "end_date": "2019-03-20",
+        "daily_7d_mm": [
+          12.4,
+          0.5,
+          0.1,
+          0.1,
+          2.8,
+          33.7,
+          25.8
+        ],
+        "p72h_mm": 62.3,
+        "climatology_1991_2020_mean_3d_mm": 15.69,
+        "climatology_1991_2020_std_3d_mm": 26.44,
+        "z_rain": 1.763,
+        "hours_since_peak": 24.0
+      },
+      "rainfall_score_global": 0.558,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR348/EMSR348_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR348/EMSR348_observed_event_a.shp",
+      "valid_sar_fraction": 0.9203,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
-      "overall_valid_fraction": 1.0,
-      "mean_obs": 0.8986,
-      "resolvable_fraction": 0.9286,
-      "ref_flood_pixels": 54264,
-      "flood_pred_pixels": 13437,
-      "no_flood_pred_pixels": 229988,
-      "unresolved_pixels": 18719,
-      "npz_path": "data/real_eo_stacks/EMSR348_real_eo.npz",
-      "resumed_from_cache": false,
-      "npz_sha256": "0c30583718bb9831cecca348045d20e5ee3eb19e543b3d71c761520f93e78307"
+      "overall_valid_fraction": 0.9728,
+      "mean_obs": 0.8312,
+      "resolvable_fraction": 0.8685,
+      "ref_flood_pixels": 123660,
+      "flood_pred_pixels": 140784,
+      "no_flood_pred_pixels": 1908382,
+      "unresolved_pixels": 310130,
+      "otsu_threshold_db": -10.84,
+      "npz_path": "data/flood_benchmark_rasters/EMSR348.npz",
+      "resumed_from_cache": true,
+      "npz_sha256": "f37c810ecb62c485164d7e58f9380ef1d13ab53e041e7e5fdf800052aa4426e6"
     },
     {
       "activation": "EMSR468",
       "country": "Italy",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32632",
       "utm_bounds_m": [
-        415350.0,
-        4892840.0,
-        420470.0,
-        4897960.0
+        407160.0,
+        4894260.0,
+        422520.0,
+        4909620.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        7.94007,
-        44.18387,
-        8.00495,
-        44.23053
+        7.83547,
+        44.19565,
+        8.03038,
+        44.33571
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.95,
       "s1_rtc_before_items": [
         "S1B_IW_GRDH_1SDV_20200927T172230_20200927T172255_023564_02CC5D_rtc",
         "S1B_IW_GRDH_1SDV_20200927T172205_20200927T172230_023564_02CC5D_rtc"
@@ -239,6 +371,14 @@
         "S1A_IW_GRDH_1SDV_20201003T172311_20201003T172336_034635_040884_rtc"
       ],
       "s1_rtc_event_datetime": "2020-10-03T17:23:24.433249Z",
+      "s2_l2a_items": [
+        "S2B_MSIL2A_20201003T101759_R065_T32TMQ_20201005T073836",
+        "S2B_MSIL2A_20201003T101759_R065_T32TMP_20201005T073840",
+        "S2B_MSIL2A_20201003T101759_R065_T32TLQ_20201005T074111",
+        "S2B_MSIL2A_20201003T101759_R065_T32TLP_20201005T073839"
+      ],
+      "s2_l2a_datetime": "2020-10-03T10:17:59.024000Z",
+      "s2_clear_fraction": 0.9819,
       "dem_items": [
         "Copernicus_DSM_COG_10_N44_00_E008_00_DEM",
         "Copernicus_DSM_COG_10_N44_00_E007_00_DEM"
@@ -246,42 +386,67 @@
       "jrc_items": [
         "0E_50Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR468/EMSR468_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2020-09-27",
+        "end_date": "2020-10-03",
+        "daily_7d_mm": [
+          0.0,
+          0.0,
+          0.0,
+          0.0,
+          0.1,
+          76.3,
+          11.4
+        ],
+        "p72h_mm": 87.8,
+        "climatology_1991_2020_mean_3d_mm": 13.47,
+        "climatology_1991_2020_std_3d_mm": 23.63,
+        "z_rain": 3.146,
+        "hours_since_peak": 24.0
+      },
+      "rainfall_score_global": 0.7954,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR468/EMSR468_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR468/EMSR468_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.0443,
-      "resolvable_fraction": 0.024,
-      "ref_flood_pixels": 753,
-      "flood_pred_pixels": 108,
-      "no_flood_pred_pixels": 6172,
-      "unresolved_pixels": 255864,
-      "npz_path": "data/real_eo_stacks/EMSR468_real_eo.npz",
+      "mean_obs": 0.0581,
+      "resolvable_fraction": 0.033,
+      "ref_flood_pixels": 8973,
+      "flood_pred_pixels": 2006,
+      "no_flood_pred_pixels": 75841,
+      "unresolved_pixels": 2281449,
+      "otsu_threshold_db": -8.424,
+      "npz_path": "data/flood_benchmark_rasters/EMSR468.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "445ef9716ad72217010cc7f719787b5a3b12d0dab667e928f69011e0e5aaf597"
+      "npz_sha256": "eb4cef2319e8fa5d28bab412464b7a3fd974d818bd8efdcfeaf89ec33bc65312"
     },
     {
       "activation": "EMSR517",
       "country": "Germany",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32632",
       "utm_bounds_m": [
-        343920.0,
-        5521110.0,
-        349040.0,
-        5526230.0
+        347480.0,
+        5527280.0,
+        362840.0,
+        5542640.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        6.828,
-        49.8221,
-        6.90119,
-        49.86943
+        6.87101,
+        49.87847,
+        7.09075,
+        50.02026
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.95,
       "s1_rtc_before_items": [
         "S1B_IW_GRDH_1SDV_20210709T055001_20210709T055026_027713_034EA7_rtc"
       ],
@@ -290,48 +455,83 @@
         "S1A_IW_GRDH_1SDV_20210715T055052_20210715T055117_038784_049389_rtc"
       ],
       "s1_rtc_event_datetime": "2021-07-15T05:51:04.897499Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20210718T103031_R108_T32ULA_20210719T012510",
+        "S2A_MSIL2A_20210718T103031_R108_T31UGR_20210719T004039"
+      ],
+      "s2_l2a_datetime": "2021-07-18T10:30:31.024000Z",
+      "s2_clear_fraction": 0.9813,
       "dem_items": [
+        "Copernicus_DSM_COG_10_N50_00_E007_00_DEM",
+        "Copernicus_DSM_COG_10_N50_00_E006_00_DEM",
+        "Copernicus_DSM_COG_10_N49_00_E007_00_DEM",
         "Copernicus_DSM_COG_10_N49_00_E006_00_DEM"
       ],
       "jrc_items": [
+        "0E_60Nv1_3_2020",
         "0E_50Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR517/EMSR517_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2021-07-09",
+        "end_date": "2021-07-15",
+        "daily_7d_mm": [
+          1.7,
+          3.2,
+          0.2,
+          3.5,
+          23.4,
+          51.6,
+          2.4
+        ],
+        "p72h_mm": 77.4,
+        "climatology_1991_2020_mean_3d_mm": 6.8,
+        "climatology_1991_2020_std_3d_mm": 7.98,
+        "z_rain": 8.843,
+        "hours_since_peak": 24.0
+      },
+      "rainfall_score_global": 0.7419,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR517/EMSR517_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR517/EMSR517_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.428,
-      "resolvable_fraction": 0.4352,
-      "ref_flood_pixels": 1341,
-      "flood_pred_pixels": 1343,
-      "no_flood_pred_pixels": 112729,
-      "unresolved_pixels": 148072,
-      "npz_path": "data/real_eo_stacks/EMSR517_real_eo.npz",
+      "mean_obs": 0.4244,
+      "resolvable_fraction": 0.4249,
+      "ref_flood_pixels": 614,
+      "flood_pred_pixels": 13654,
+      "no_flood_pred_pixels": 988885,
+      "unresolved_pixels": 1356757,
+      "otsu_threshold_db": -8.113,
+      "npz_path": "data/flood_benchmark_rasters/EMSR517.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "bd48169380a4843d92d5c89e9ac57644efbb2a3aa17e873a8a4706562442563c"
+      "npz_sha256": "2fc062e71b9d3db949afd7921b41ed517b3d3c9036a8089b72bb9955b64f5fff"
     },
     {
       "activation": "EMSR464",
       "country": "Vietnam",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32648",
       "utm_bounds_m": [
-        592000.0,
-        2024090.0,
-        597120.0,
-        2029210.0
+        586690.0,
+        2019980.0,
+        602050.0,
+        2035340.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        105.87053,
-        18.30423,
-        105.91922,
-        18.35073
+        105.82011,
+        18.26686,
+        105.96618,
+        18.40635
       ],
+      "classified_regime": "COASTAL_ESTUARINE_TIDAL",
+      "router_confidence": 0.7314,
       "s1_rtc_before_items": [
         "S1A_IW_GRDH_1SDV_20201006T110532_20201006T110557_034675_0409F4_rtc"
       ],
@@ -340,98 +540,162 @@
         "S1A_IW_GRDH_1SDV_20201018T110532_20201018T110557_034850_041018_rtc"
       ],
       "s1_rtc_event_datetime": "2020-10-18T11:05:44.895529Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20201022T031801_R118_T48QXF_20201024T002937",
+        "S2A_MSIL2A_20201022T031801_R118_T48QWF_20201024T003026"
+      ],
+      "s2_l2a_datetime": "2020-10-22T03:18:01.024000Z",
+      "s2_clear_fraction": 0.0,
       "dem_items": [
         "Copernicus_DSM_COG_10_N18_00_E105_00_DEM"
       ],
       "jrc_items": [
         "100E_20Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR464/EMSR464_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2020-10-13",
+        "end_date": "2020-10-19",
+        "daily_7d_mm": [
+          4.2,
+          4.2,
+          70.5,
+          90.6,
+          145.8,
+          784.1,
+          234.7
+        ],
+        "p72h_mm": 1164.6,
+        "climatology_1991_2020_mean_3d_mm": 52.62,
+        "climatology_1991_2020_std_3d_mm": 92.05,
+        "z_rain": 12.081,
+        "hours_since_peak": 24.0
+      },
+      "rainfall_score_global": 0.8583,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR464/EMSR464_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR464/EMSR464_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.8587,
-      "resolvable_fraction": 0.9346,
-      "ref_flood_pixels": 6578,
-      "flood_pred_pixels": 65614,
-      "no_flood_pred_pixels": 179376,
-      "unresolved_pixels": 17154,
-      "npz_path": "data/real_eo_stacks/EMSR464_real_eo.npz",
+      "mean_obs": 0.8334,
+      "resolvable_fraction": 0.8738,
+      "ref_flood_pixels": 10067,
+      "flood_pred_pixels": 927210,
+      "no_flood_pred_pixels": 1134435,
+      "unresolved_pixels": 297651,
+      "otsu_threshold_db": -8.36,
+      "npz_path": "data/flood_benchmark_rasters/EMSR464.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "ad2effc515f143b5e5973243b25a19cf1220c0b4516e2f2514c14c284583ff1a"
+      "npz_sha256": "f0f2b320a7ca8ac7551e294881d024042335e6f964f08a1d707cce3957f633c5"
     },
     {
       "activation": "EMSR357",
       "country": "India",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32645",
       "utm_bounds_m": [
-        488630.0,
-        2282700.0,
-        493750.0,
-        2287820.0
+        367480.0,
+        2192930.0,
+        382840.0,
+        2208290.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        86.89082,
-        20.64352,
-        86.94,
-        20.68981
+        85.73349,
+        19.82787,
+        85.88124,
+        19.96763
       ],
+      "classified_regime": "COASTAL_ESTUARINE_TIDAL",
+      "router_confidence": 0.7214,
       "s1_rtc_before_items": [
-        "S1A_IW_GRDH_1SDV_20190422T000501_20190422T000530_026895_030652_rtc"
+        "S1A_IW_GRDH_1SDV_20190424T122004_20190424T122029_026932_0307AE_rtc",
+        "S1A_IW_GRDH_1SDV_20190424T121935_20190424T122004_026932_0307AE_rtc"
       ],
-      "s1_rtc_before_datetime": "2019-04-22T00:05:15.804386Z",
+      "s1_rtc_before_datetime": "2019-04-24T12:20:16.756732Z",
       "s1_rtc_event_items": [
-        "S1A_IW_GRDH_1SDV_20190504T000447_20190504T000512_027070_030CB5_rtc"
+        "S1A_IW_GRDH_1SDV_20190506T122004_20190506T122029_027107_030E11_rtc",
+        "S1A_IW_GRDH_1SDV_20190506T121935_20190506T122004_027107_030E11_rtc"
       ],
-      "s1_rtc_event_datetime": "2019-05-04T00:05:00.180471Z",
+      "s1_rtc_event_datetime": "2019-05-06T12:20:16.983604Z",
+      "s2_l2a_items": [
+        "S2B_MSIL2A_20190513T044709_R076_T45QUC_20201006T134217",
+        "S2B_MSIL2A_20190513T044709_R076_T45QUB_20201006T134243"
+      ],
+      "s2_l2a_datetime": "2019-05-13T04:47:09.024000Z",
+      "s2_clear_fraction": 0.3233,
       "dem_items": [
-        "Copernicus_DSM_COG_10_N20_00_E086_00_DEM"
+        "Copernicus_DSM_COG_10_N19_00_E085_00_DEM"
       ],
       "jrc_items": [
-        "80E_30Nv1_3_2020"
+        "80E_20Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR357/EMSR357_observed_event_a.shp",
-      "valid_sar_fraction": 1.0,
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2019-04-28",
+        "end_date": "2019-05-04",
+        "daily_7d_mm": [
+          0.0,
+          0.0,
+          0.0,
+          0.5,
+          95.0,
+          124.4,
+          0.0
+        ],
+        "p72h_mm": 219.4,
+        "climatology_1991_2020_mean_3d_mm": 5.13,
+        "climatology_1991_2020_std_3d_mm": 18.8,
+        "z_rain": 11.399,
+        "hours_since_peak": 24.0
+      },
+      "rainfall_score_global": 0.8583,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR357/EMSR357_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR357/EMSR357_observed_event_a.shp",
+      "valid_sar_fraction": 0.4823,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
-      "overall_valid_fraction": 1.0,
-      "mean_obs": 0.8893,
-      "resolvable_fraction": 0.9489,
-      "ref_flood_pixels": 1288,
-      "flood_pred_pixels": 690,
-      "no_flood_pred_pixels": 248068,
-      "unresolved_pixels": 13386,
-      "npz_path": "data/real_eo_stacks/EMSR357_real_eo.npz",
+      "overall_valid_fraction": 0.5581,
+      "mean_obs": 0.4279,
+      "resolvable_fraction": 0.4344,
+      "ref_flood_pixels": 90804,
+      "flood_pred_pixels": 134252,
+      "no_flood_pred_pixels": 890671,
+      "unresolved_pixels": 1334373,
+      "otsu_threshold_db": -9.358,
+      "npz_path": "data/flood_benchmark_rasters/EMSR357.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "09e3bb657df8116b9d84d5882ecca7d116c0de66b8c7898a237297c4cc4684a3"
+      "npz_sha256": "eb4608d7e79a418c1855221c9ebdf3e91155881db744b1ecd09a19ebb6f9e6a6"
     },
     {
       "activation": "EMSR445",
       "country": "Ukraine",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32635",
       "utm_bounds_m": [
-        481600.0,
-        5340640.0,
-        486720.0,
-        5345760.0
+        466360.0,
+        5328820.0,
+        481720.0,
+        5344180.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        26.75206,
-        48.21872,
-        26.82122,
-        48.26491
+        26.54684,
+        48.11175,
+        26.75441,
+        48.25057
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.8533,
       "s1_rtc_before_items": [
         "S1A_IW_GRDH_1SDV_20200612T042904_20200612T042929_032979_03D1E7_rtc"
       ],
@@ -440,98 +704,163 @@
         "S1A_IW_GRDH_1SDV_20200624T042904_20200624T042929_033154_03D73C_rtc"
       ],
       "s1_rtc_event_datetime": "2020-06-24T04:29:17.379333Z",
+      "s2_l2a_items": [
+        "S2A_MSIL2A_20200702T092031_R093_T35UMP_20200824T221538"
+      ],
+      "s2_l2a_datetime": "2020-07-02T09:20:31.025000Z",
+      "s2_clear_fraction": 0.9849,
       "dem_items": [
         "Copernicus_DSM_COG_10_N48_00_E026_00_DEM"
       ],
       "jrc_items": [
         "20E_50Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR445/EMSR445_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2020-06-18",
+        "end_date": "2020-06-24",
+        "daily_7d_mm": [
+          12.4,
+          13.7,
+          13.4,
+          11.0,
+          18.6,
+          5.6,
+          4.5
+        ],
+        "p72h_mm": 28.7,
+        "climatology_1991_2020_mean_3d_mm": 7.96,
+        "climatology_1991_2020_std_3d_mm": 10.22,
+        "z_rain": 2.029,
+        "hours_since_peak": 48.0
+      },
+      "rainfall_score_global": 0.3595,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR445/EMSR445_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR445/EMSR445_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.6707,
-      "resolvable_fraction": 0.7228,
-      "ref_flood_pixels": 37367,
-      "flood_pred_pixels": 3858,
-      "no_flood_pred_pixels": 185622,
-      "unresolved_pixels": 72664,
-      "npz_path": "data/real_eo_stacks/EMSR445_real_eo.npz",
+      "mean_obs": 0.6204,
+      "resolvable_fraction": 0.6733,
+      "ref_flood_pixels": 22805,
+      "flood_pred_pixels": 27629,
+      "no_flood_pred_pixels": 1560878,
+      "unresolved_pixels": 770789,
+      "otsu_threshold_db": -8.743,
+      "npz_path": "data/flood_benchmark_rasters/EMSR445.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "bb3268ebaf295346412676126094844c87a73cc7a724342a3d39bf6eb1cf5a77"
+      "npz_sha256": "a7e79f82284a622cc6e13be5517f27e1d356392fa9811ec86d3b3fbfda821146"
     },
     {
       "activation": "EMSR567",
       "country": "Australia",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32756",
       "utm_bounds_m": [
-        460960.0,
-        7100000.0,
-        466080.0,
-        7105120.0
+        457920.0,
+        7095250.0,
+        473280.0,
+        7110610.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        152.60918,
-        -26.21917,
-        152.66057,
-        -26.17281
+        152.57859,
+        -26.26221,
+        152.73273,
+        -26.12315
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.7946,
       "s1_rtc_before_items": [
-        "S1A_IW_GRDH_1SDV_20220211T191355_20220211T191420_041869_04FC03_rtc"
+        "S1A_IW_GRDH_1SDV_20220211T191355_20220211T191420_041869_04FC03_rtc",
+        "S1A_IW_GRDH_1SDV_20220211T191330_20220211T191355_041869_04FC03_rtc"
       ],
       "s1_rtc_before_datetime": "2022-02-11T19:14:07.931034Z",
       "s1_rtc_event_items": [
-        "S1A_IW_GRDH_1SDV_20220307T191355_20220307T191420_042219_050811_rtc"
+        "S1A_IW_GRDH_1SDV_20220307T191355_20220307T191420_042219_050811_rtc",
+        "S1A_IW_GRDH_1SDV_20220307T191330_20220307T191355_042219_050811_rtc"
       ],
       "s1_rtc_event_datetime": "2022-03-07T19:14:07.617977Z",
+      "s2_l2a_items": [
+        "S2B_MSIL2A_20220305T000239_R030_T56JMS_20240528T204430",
+        "S2B_MSIL2A_20220305T000239_R030_T56JMS_20220305T153149",
+        "S2B_MSIL2A_20220305T000239_R030_T56JMR_20240528T204430",
+        "S2B_MSIL2A_20220305T000239_R030_T56JMR_20220305T151114"
+      ],
+      "s2_l2a_datetime": "2022-03-05T00:02:39.024000Z",
+      "s2_clear_fraction": 0.4679,
       "dem_items": [
         "Copernicus_DSM_COG_10_S27_00_E152_00_DEM"
       ],
       "jrc_items": [
         "150E_20Sv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR567/EMSR567_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2022-02-21",
+        "end_date": "2022-02-27",
+        "daily_7d_mm": [
+          3.4,
+          8.7,
+          29.7,
+          52.6,
+          84.7,
+          25.0,
+          21.7
+        ],
+        "p72h_mm": 131.4,
+        "climatology_1991_2020_mean_3d_mm": 14.11,
+        "climatology_1991_2020_std_3d_mm": 27.83,
+        "z_rain": 4.214,
+        "hours_since_peak": 48.0
+      },
+      "rainfall_score_global": 0.7567,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR567/EMSR567_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR567/EMSR567_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.555,
-      "resolvable_fraction": 0.5791,
-      "ref_flood_pixels": 53526,
-      "flood_pred_pixels": 206,
-      "no_flood_pred_pixels": 151590,
-      "unresolved_pixels": 110348,
-      "npz_path": "data/real_eo_stacks/EMSR567_real_eo.npz",
+      "mean_obs": 0.4781,
+      "resolvable_fraction": 0.4635,
+      "ref_flood_pixels": 108001,
+      "flood_pred_pixels": 22372,
+      "no_flood_pred_pixels": 1071198,
+      "unresolved_pixels": 1265726,
+      "otsu_threshold_db": -9.521,
+      "npz_path": "data/flood_benchmark_rasters/EMSR567.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "a751474ebeaceef7f37aae013d5919ec9e5aecff8ea0db7f16c3fa3818b149ed"
+      "npz_sha256": "d07e06567642272403946a7c041be7b3e0c1630ddf8e4308ee7860647a6d3cd7"
     },
     {
       "activation": "EMSR286",
       "country": "Colombia",
+      "window_selection": "unbiased_pre_delineation_CEMS_areaOfInterestA_polygon_centroid",
       "utm_crs": "EPSG:32618",
       "utm_bounds_m": [
-        424220.0,
-        785210.0,
-        429340.0,
-        790330.0
+        419830.0,
+        780200.0,
+        435190.0,
+        795560.0
       ],
       "pixel_resolution_m": 10.0,
       "grid_shape": [
-        512,
-        512
+        1536,
+        1536
       ],
       "bbox_wgs84": [
-        -75.6863,
-        7.10317,
-        -75.63987,
-        7.14955
+        -75.72613,
+        7.05779,
+        -75.58684,
+        7.19693
       ],
+      "classified_regime": "INLAND_RIVERINE_PLUVIAL",
+      "router_confidence": 0.95,
       "s1_rtc_before_items": [
         "S1B_IW_GRDH_1SDV_20180509T104932_20180509T104957_010843_013D51_rtc"
       ],
@@ -540,26 +869,54 @@
         "S1B_IW_GRDH_1SDV_20180521T104933_20180521T104958_011018_0142FA_rtc"
       ],
       "s1_rtc_event_datetime": "2018-05-21T10:49:46.234444Z",
+      "s2_l2a_items": [
+        "S2B_MSIL2A_20180517T153619_R068_T18NVP_20201012T110723",
+        "S2B_MSIL2A_20180517T153619_R068_T18NVN_20201012T110720"
+      ],
+      "s2_l2a_datetime": "2018-05-17T15:36:19.027000Z",
+      "s2_clear_fraction": 0.5588,
       "dem_items": [
         "Copernicus_DSM_COG_10_N07_00_W076_00_DEM"
       ],
       "jrc_items": [
         "80W_10Nv1_3_2020"
       ],
-      "shapefile": "data/cems_reference_vectors/EMSR286/EMSR286_observed_event_a.shp",
+      "rainfall": {
+        "source": "ERA5_OpenMeteo_Archive",
+        "start_date": "2018-05-11",
+        "end_date": "2018-05-17",
+        "daily_7d_mm": [
+          15.1,
+          0.2,
+          2.9,
+          5.1,
+          2.5,
+          3.3,
+          7.0
+        ],
+        "p72h_mm": 12.8,
+        "climatology_1991_2020_mean_3d_mm": 47.52,
+        "climatology_1991_2020_std_3d_mm": 27.72,
+        "z_rain": -1.252,
+        "hours_since_peak": 144.0
+      },
+      "rainfall_score_global": 0.05,
+      "aoi_shapefile": "data/cems_reference_vectors/EMSR286/EMSR286_area_of_interest_a.shp",
+      "obs_shapefile": "data/cems_reference_vectors/EMSR286/EMSR286_observed_event_a.shp",
       "valid_sar_fraction": 1.0,
       "dem_valid_fraction": 1.0,
       "jrc_valid_fraction": 1.0,
       "overall_valid_fraction": 1.0,
-      "mean_obs": 0.0218,
-      "resolvable_fraction": 0.0141,
+      "mean_obs": 0.019,
+      "resolvable_fraction": 0.0094,
       "ref_flood_pixels": 14239,
-      "flood_pred_pixels": 418,
-      "no_flood_pred_pixels": 3281,
-      "unresolved_pixels": 258445,
-      "npz_path": "data/real_eo_stacks/EMSR286_real_eo.npz",
+      "flood_pred_pixels": 4558,
+      "no_flood_pred_pixels": 17649,
+      "unresolved_pixels": 2337089,
+      "otsu_threshold_db": -7.664,
+      "npz_path": "data/flood_benchmark_rasters/EMSR286.npz",
       "resumed_from_cache": false,
-      "npz_sha256": "545cc19077b3306b02429eae65268175a61a73ffe646b836d44fe5f82cda58ae"
+      "npz_sha256": "f4f384d3ccb8993333aefeba4b95cbfc02ef5708a7c324a5109d65e4f76b041b"
     }
   ]
 }

@@ -161,38 +161,139 @@ def clean_plain_text(s):
         s = re.sub(pattern, repl, s)
     return s
 
-def add_inline_formatting(paragraph, text, base_font_size=10.5, is_bold_base=False, is_italic_base=False, font_name="Calibri", font_color=None):
-    tokens = re.split(r'(\*\*.*?\*\*|\*.*?\*|`.*?`|\$[^\$]+?\$)', text)
-    for token in tokens:
-        if not token:
-            continue
-        run = paragraph.add_run()
-        run.font.name = font_name
-        run.font.size = Pt(base_font_size)
-        if font_color:
-            run.font.color.rgb = font_color
+def add_hyperlink(paragraph, url, text, font_size=10.5, font_name="Calibri"):
+    """Insert a genuine clickable OpenXML Word hyperlink run."""
+    part = paragraph.part
+    r_id = part.relate_to(
+        url,
+        "http://schemas.openxmlformats.org/officeDocument/2006/relationships/hyperlink",
+        is_external=True,
+    )
+    hyperlink = OxmlElement("w:hyperlink")
+    hyperlink.set(qn("r:id"), r_id)
 
-        if token.startswith('**') and token.endswith('**') and len(token) >= 4:
-            run.text = clean_plain_text(token[2:-2])
-            run.bold = True
-            run.italic = is_italic_base
-        elif token.startswith('*') and token.endswith('*') and len(token) >= 2:
-            run.text = clean_plain_text(token[1:-1])
-            run.bold = is_bold_base
-            run.italic = True
-        elif token.startswith('`') and token.endswith('`') and len(token) >= 2:
-            run.text = token[1:-1]
-            run.font.name = "Consolas"
-            run.font.size = Pt(base_font_size - 1)
-            run.font.color.rgb = RGBColor(0x8B, 0x00, 0x00)
-        elif token.startswith('$') and token.endswith('$') and len(token) >= 2:
-            run.text = clean_math_text(token[1:-1])
-            run.font.name = "Cambria Math"
-            run.italic = True
-        else:
-            run.text = clean_plain_text(token)
-            run.bold = is_bold_base
-            run.italic = is_italic_base
+    new_run = OxmlElement("w:r")
+    rPr = OxmlElement("w:rPr")
+    rFonts = OxmlElement("w:rFonts")
+    rFonts.set(qn("w:ascii"), font_name)
+    rFonts.set(qn("w:hAnsi"), font_name)
+    rPr.append(rFonts)
+    sz = OxmlElement("w:sz")
+    sz.set(qn("w:val"), str(int(font_size * 2)))
+    rPr.append(sz)
+    col = OxmlElement("w:color")
+    col.set(qn("w:val"), "0369A1")
+    rPr.append(col)
+    u = OxmlElement("w:u")
+    u.set(qn("w:val"), "single")
+    rPr.append(u)
+    new_run.append(rPr)
+
+    t = OxmlElement("w:t")
+    t.text = text
+    new_run.append(t)
+    hyperlink.append(new_run)
+    paragraph._p.append(hyperlink)
+
+
+def add_inline_formatting(paragraph, text, base_font_size=10.5, is_bold_base=False, is_italic_base=False, font_name="Calibri", font_color=None):
+    # Pre-split Markdown links [label](url) outside math/code so links never render with raw [ ] ( )
+    link_pattern = re.compile(r'(\[[^\]]+\]\([^\s\)]+\))')
+    for segment in link_pattern.split(text):
+        if not segment:
+            continue
+        lm = re.fullmatch(r'\[([^\]]+)\]\(([^\s\)]+)\)', segment)
+        if lm:
+            label, url = lm.group(1), lm.group(2)
+            if url.startswith(('http://', 'https://', 'mailto:')):
+                display = label if label != url else url
+                add_hyperlink(paragraph, url, clean_plain_text(display), font_size=base_font_size, font_name=font_name)
+            else:
+                r = paragraph.add_run(clean_plain_text(label))
+                r.font.name = font_name
+                r.font.size = Pt(base_font_size)
+                r.bold = is_bold_base
+                r.italic = is_italic_base
+                if font_color:
+                    r.font.color.rgb = font_color
+            continue
+
+        tokens = re.split(
+            r'(\*\*.*?\*\*|\*.*?\*|`.*?`|\$\^\{[^\}]+\}\$|\$\^\*\$|\^\{[^\}]+\}|\$[†‡\*]\$|\$[^\$]+?\$)',
+            segment,
+        )
+        for token in tokens:
+            if not token:
+                continue
+
+            # Explicit standalone superscript tokens ($^{1,*}$, $^{1}$, $^*$, ^{1,*})
+            sup_m = (
+                re.fullmatch(r'\$\^\{([^\}]+)\}\$', token)
+                or re.fullmatch(r'\^\{([^\}]+)\}', token)
+                or (r'\*' if token == r'$^*$' else None)
+            )
+            if token == r'$^*$':
+                sup_text = '*'
+            elif isinstance(sup_m, re.Match):
+                sup_text = sup_m.group(1).replace(r'\dagger', '†').replace(r'\ddagger', '‡')
+            else:
+                sup_text = None
+
+            if sup_text is not None:
+                run = paragraph.add_run(sup_text)
+                run.font.name = font_name
+                run.font.size = Pt(base_font_size)
+                run.font.superscript = True
+                run.bold = is_bold_base
+                run.italic = is_italic_base
+                if font_color:
+                    run.font.color.rgb = font_color
+                continue
+
+            if token.startswith('**') and token.endswith('**') and len(token) >= 4:
+                inner = token[2:-2]
+                if '$^' in inner or '^{' in inner or '$*' in inner or '](' in inner:
+                    add_inline_formatting(
+                        paragraph, inner,
+                        base_font_size=base_font_size,
+                        is_bold_base=True,
+                        is_italic_base=is_italic_base,
+                        font_name=font_name,
+                        font_color=font_color,
+                    )
+                    continue
+                run = paragraph.add_run(clean_plain_text(inner))
+                run.font.name = font_name
+                run.font.size = Pt(base_font_size)
+                run.bold = True
+                run.italic = is_italic_base
+                if font_color:
+                    run.font.color.rgb = font_color
+                continue
+
+            run = paragraph.add_run()
+            run.font.name = font_name
+            run.font.size = Pt(base_font_size)
+            if font_color:
+                run.font.color.rgb = font_color
+
+            if token.startswith('*') and token.endswith('*') and len(token) >= 2:
+                run.text = clean_plain_text(token[1:-1])
+                run.bold = is_bold_base
+                run.italic = True
+            elif token.startswith('`') and token.endswith('`') and len(token) >= 2:
+                run.text = token[1:-1]
+                run.font.name = "Consolas"
+                run.font.size = Pt(base_font_size - 1)
+                run.font.color.rgb = RGBColor(0x8B, 0x00, 0x00)
+            elif token.startswith('$') and token.endswith('$') and len(token) >= 2:
+                run.text = clean_math_text(token[1:-1])
+                run.font.name = "Cambria Math"
+                run.italic = True
+            else:
+                run.text = clean_plain_text(token)
+                run.bold = is_bold_base
+                run.italic = is_italic_base
 
 def markdown_to_docx(md_path, docx_path):
     doc = Document()

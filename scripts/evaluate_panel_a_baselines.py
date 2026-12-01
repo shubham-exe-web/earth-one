@@ -1,14 +1,10 @@
 #!/usr/bin/env python3
-"""Executable Table 4A Auxiliary Real-EO SAR–Terrain–Water-Prior Baseline Evaluator (Local UTM 10 m Grids).
+"""Executable Table 4A Real-EO Multi-Modal Baseline Evaluator (Unbiased Local UTM 10 m 1536x1536 Grids).
 
-Evaluates unconstrained full-domain baselines (Single-Channel SAR Otsu, SAR Amplitude Change Detection,
+Evaluates unconstrained baselines (Single-Channel SAR Otsu, SAR Amplitude Change Detection,
 Additive Linear Blending Mode A, Unconstrained Multiplicative Mode B) and Mode B + Observability Filter
-(O >= 0.50) across the 8 held-out activations projected onto standardized 512 x 512 local UTM 10 m grids
-(data/real_eo_stacks/{act}_real_eo.npz).
-
-Note: This auxiliary real-EO benchmark exercises Sentinel-1 RTC SAR backscatter, Copernicus GLO-30 DEM
-topography, and JRC Global Surface Water occurrence priors (optical_evidence=None, rainfall_score=None),
-and is reported separately from the frozen 8-event multi-modal benchmark cohort (Tables 2, 3, 4B, 4C, 5).
+(O >= 0.50) across the 8 held-out activations projected onto label-blind 1536 x 1536 local UTM 10 m grids
+centered on pre-delineation CEMS areaOfInterestA polygons (data/flood_benchmark_rasters/{act}.npz).
 """
 
 from __future__ import annotations
@@ -24,15 +20,13 @@ from sklearn.metrics import auc, precision_recall_curve
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from earth_one.flood import FloodEvidenceConfig, compute_sar_water_evidence
-
-REAL_EO_DIR = ROOT / "data" / "real_eo_stacks"
+RASTER_DIR = ROOT / "data" / "flood_benchmark_rasters"
 OUT_JSON = ROOT / "results" / "flood_v1.0" / "panel_a_baselines.json"
 
 HELD_OUT_EVENTS = [
     ("EMSR348", "Mozambique"),
     ("EMSR468", "Italy Tanaro"),
-    ("EMSR517", "Germany"),
+    ("EMSR517", "Germany Moselle"),
     ("EMSR464", "Vietnam"),
     ("EMSR357", "India Mahanadi"),
     ("EMSR445", "Ukraine Prut"),
@@ -41,47 +35,18 @@ HELD_OUT_EVENTS = [
 ]
 
 
-def otsu_threshold(values: np.ndarray, nbins: int = 256) -> float:
-    """Deterministic NumPy Otsu threshold maximization for scalar arrays."""
-    v = values[np.isfinite(values)]
-    if v.size == 0:
-        return 0.0
-    hist, bin_edges = np.histogram(v, bins=nbins)
-    bin_centers = 0.5 * (bin_edges[:-1] + bin_edges[1:])
-    weight1 = np.cumsum(hist).astype(np.float64)
-    weight2 = np.cumsum(hist[::-1])[::-1].astype(np.float64)
-    mean1 = np.cumsum(hist * bin_centers) / np.maximum(weight1, 1e-9)
-    mean2 = (np.cumsum((hist * bin_centers)[::-1]) / np.maximum(weight2[::-1], 1e-9))[::-1]
-    var_between = weight1[:-1] * weight2[1:] * (mean1[:-1] - mean2[1:]) ** 2
-    idx = int(np.argmax(var_between))
-    return float(bin_centers[idx])
-
-
-def compute_otsu_score_and_mask(d: np.lib.npyio.NpzFile) -> tuple[np.ndarray, np.ndarray]:
+def compute_otsu_score_and_mask(d: dict) -> tuple[np.ndarray, np.ndarray]:
     """Single-channel Sentinel-1 VV post-event dark-water Otsu score & binary mask."""
-    vv_e = d["vv_after"].astype(np.float32)
-    valid = (d["valid_mask"] > 0) & np.isfinite(vv_e) & (vv_e > 0)
-    vv_db = np.where(valid, 10.0 * np.log10(np.clip(vv_e, 1e-7, 10.0)), 0.0)
-    thresh_db = otsu_threshold(vv_db[valid]) if valid.any() else -14.0
-    # Lower backscatter than Otsu threshold indicates smoother/darker surface (candidate water)
-    score = np.where(valid, np.clip((thresh_db - vv_db) / 8.0 + 0.5, 0.0, 1.0), 0.0).astype(np.float32)
-    mask = valid & (vv_db <= thresh_db)
+    score = d["otsu_score"].astype(np.float32)
+    mask = (d["valid_mask"] > 0) & (d["otsu_mask"] > 0)
     return score, mask
 
 
-def compute_sar_change_score_and_mask(d: np.lib.npyio.NpzFile) -> tuple[np.ndarray, np.ndarray]:
-    """Unconstrained SAR amplitude backscatter drop (Sentinel-1 VV+VH), ignoring DEM & JRC."""
-    cfg = FloodEvidenceConfig(sar_input_units="linear")
-    vh_b = d["vh_before"] if "vh_before" in d and np.isfinite(d["vh_before"]).any() else None
-    vh_e = d["vh_after"] if "vh_after" in d and np.isfinite(d["vh_after"]).any() else None
-    sar_ev, sar_valid = compute_sar_water_evidence(
-        vv_before=d["vv_before"],
-        vv_event=d["vv_after"],
-        vh_before=vh_b,
-        vh_event=vh_e,
-        config=cfg,
-    )
-    return sar_ev.astype(np.float32), sar_valid & (sar_ev >= 0.20)
+def compute_sar_change_score_and_mask(d: dict) -> tuple[np.ndarray, np.ndarray]:
+    """Unconstrained SAR amplitude backscatter drop (Sentinel-1 VV+VH), ignoring DEM, optical & JRC."""
+    sar_ev = d["sar_score"].astype(np.float32)
+    sar_valid = d["sar_valid_mask"] > 0
+    return sar_ev, sar_valid & (sar_ev >= 0.20)
 
 
 def evaluate_method(
@@ -174,16 +139,18 @@ def evaluate_method(
 def main() -> None:
     stacks: dict[str, dict] = {}
     for act, _ in HELD_OUT_EVENTS:
-        p = REAL_EO_DIR / f"{act}_real_eo.npz"
+        p = RASTER_DIR / f"{act}.npz"
         if not p.exists():
             raise FileNotFoundError(
-                f"Missing real EO stack {p}. Run `python scripts/extract_real_eo_validation_stacks.py` first."
+                f"Missing benchmark stack {p}. Run `python scripts/extract_real_eo_validation_stacks.py` first."
             )
         d = dict(np.load(p))
         assert "utm_crs" in d and "pixel_resolution_m" in d and np.isclose(float(d["pixel_resolution_m"]), 10.0), (
             f"{p} is not on a local UTM 10m grid. Re-run `python scripts/extract_real_eo_validation_stacks.py --force`."
         )
         stacks[act] = d
+
+    total_domain_px = sum(int(stacks[act]["ref_mask"].size) for act, _ in HELD_OUT_EVENTS)
 
     def ext_otsu(d: dict):
         sc, mk = compute_otsu_score_and_mask(d)
@@ -199,45 +166,47 @@ def main() -> None:
         return d["ref_mask"], sc, mk
 
     def ext_mode_b_full(d: dict):
-        sc = d["fused_score"].astype(np.float32)
+        sc = d["candidate_score"].astype(np.float32)
         mk = (d["valid_mask"] > 0) & (sc >= 0.20)
         return d["ref_mask"], sc, mk
 
     def ext_mode_b_obs(d: dict):
         is_res = d["obs_full"] >= 0.50
-        sc = d["fused_score"][is_res].astype(np.float32)
-        mk = (d["tri_state"][is_res] == 1)
+        sc = d["candidate_score"][is_res].astype(np.float32)
+        mk = sc >= 0.20
         return d["ref_mask"][is_res], sc, mk
 
     rows = [
         evaluate_method(stacks, "Single-Channel SAR Otsu (S1)", ext_otsu, "Unconstrained S1 VV post-event Otsu threshold"),
         evaluate_method(stacks, "SAR Amplitude Change Detection", ext_sar_chg, "Unconstrained dual-pol delta-sigma0 change score"),
         evaluate_method(stacks, "Additive Linear Blending (Mode A)", ext_mode_a, "Weighted additive linear combination (slope penalty bypassed)"),
-        evaluate_method(stacks, "Unconstrained Multi-Modal Fusion (Mode B)", ext_mode_b_full, "Gated physics fusion without observability filtering (O >= 0.00)"),
-        evaluate_method(stacks, "Mode B + Observability Filter (O >= 0.50)", ext_mode_b_obs, "Gated physics fusion evaluated strictly in resolvable domain"),
+        evaluate_method(stacks, "Unconstrained Multi-Modal Fusion (Mode B)", ext_mode_b_full, "Gated 5-channel fusion without observability filtering (O >= 0.00)"),
+        evaluate_method(stacks, "Mode B + Observability Filter (O >= 0.50)", ext_mode_b_obs, "Gated 5-channel fusion evaluated strictly in resolvable domain"),
     ]
 
     print("=" * 124)
-    print("  EARTH ONE FLOOD: REAL EO TABLE 4 PANEL A BASELINE BENCHMARK (N = 8 HELD-OUT EVENTS)")
+    print(f"  EARTH ONE FLOOD: REAL EO TABLE 4 PANEL A BASELINE BENCHMARK (N = 8 HELD-OUT EVENTS, {total_domain_px:,} PX)")
     print("=" * 124)
     print(f"{'Method':<43} {'Macro PR':<10} {'Pool PR':<10} {'SR_pool':<9} {'SR_macro':<9} {'FP Pixels':<11} {'Area Bias':<10} {'Coverage'}")
     print("-" * 124)
     for r in rows:
-        cov = r["evaluated_pixels"] / (8 * 512 * 512) * 100.0
+        cov = r["evaluated_pixels"] / total_domain_px * 100.0
         print(
             f"{r['name']:<43} {r['macro_pr_auc']:<10.5f} {r['pooled_pr_auc']:<10.5f} "
             f"{r['sr_pool']:>5.2f}x   {r['sr_macro']:>5.2f}x   {r['fp_pixels']:<11,} "
             f"{r['area_bias']:>5.2f}x     {cov:>5.1f}%"
         )
 
+    sample_shape = stacks[HELD_OUT_EVENTS[0][0]]["ref_mask"].shape
     OUT_JSON.parent.mkdir(parents=True, exist_ok=True)
     OUT_JSON.write_text(
         json.dumps(
             {
-                "schema": "earth_one_panel_a_real_eo_utm10m_sar_terrain_water_v2.4",
-                "sensor_modalities": "Sentinel-1 RTC (VV+VH) + Copernicus GLO-30 DEM + JRC GSW (auxiliary SAR-terrain-water benchmark; Sentinel-2 optical and GPM/ERA5 rainfall omitted)",
-                "grid_contract": "512 x 512 pixels at 10.0 m x 10.0 m in activation local UTM CRS",
-                "source_stacks": str(REAL_EO_DIR.relative_to(ROOT)),
+                "schema": "earth_one_panel_a_real_eo_utm10m_v3.0",
+                "sensor_modalities": "Sentinel-1 RTC (VV+VH) + Sentinel-2 L2A (SCL {4,5,6} MNDWI/NDWI) + Copernicus GLO-30 DEM + JRC GSW + Live Open-Meteo ERA5 climatology",
+                "grid_contract": f"{sample_shape[0]} x {sample_shape[1]} pixels at 10.0 m x 10.0 m in activation local UTM CRS centered on CEMS areaOfInterestA",
+                "total_domain_pixels": total_domain_px,
+                "source_stacks": str(RASTER_DIR.relative_to(ROOT)),
                 "methods": rows,
             },
             indent=2,

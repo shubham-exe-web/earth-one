@@ -32,7 +32,7 @@ OUTPUT_JSON = ROOT / "results" / "flood_v1.0" / "held_out_evaluation_summary.jso
 HELD_OUT_ACTIVATIONS = [
     ("EMSR348", "Mozambique", "Historical"),
     ("EMSR468", "Italy Tanaro", "Modern"),
-    ("EMSR517", "Germany", "Modern"),
+    ("EMSR517", "Germany Moselle", "Modern"),
     ("EMSR464", "Vietnam", "Modern"),
     ("EMSR357", "India Mahanadi", "Historical"),
     ("EMSR445", "Ukraine Prut", "Modern"),
@@ -60,26 +60,27 @@ def load_raster(act):
         "pred": pred,
         "obs": obs,
         "weight": weight,
+        "shape": data["ref_mask"].shape,
         "raw": data
     }
 
 
-def compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64, seed=42):
+def compute_fast_block_bootstrap_ci(ref, pred, obs, shape, n_boot=1000, block_size=64, seed=42):
     """Computes 95% spatial block bootstrap confidence interval for Delta PR-AUC and Confusion Metrics.
     
-    Uses 64x64 pixel non-overlapping blocks (640m x 640m on a 10m grid), matching the empirical
-    semivariogram autocorrelation range (~500m).
+    Uses 64x64 pixel non-overlapping blocks (640m x 640m on a 10m grid).
     Integrates empirical Precision-Recall curves via trapezoidal numerical quadrature
     (scipy.integrate.trapezoid / numpy.trapz) anchored at canonical boundary endpoints
     (Recall=0, Precision=1.0) and (Recall=1.0, Precision=Prevalence).
     """
     rng = np.random.RandomState(seed)
-    bh, bw = 512 // block_size, 512 // block_size
+    h, w = shape
+    bh, bw = h // block_size, w // block_size
     n_blocks = bh * bw
 
-    ref_2d = ref.reshape(512, 512)
-    pred_2d = pred.reshape(512, 512)
-    obs_2d = obs.reshape(512, 512)
+    ref_2d = ref.reshape(h, w)
+    pred_2d = pred.reshape(h, w)
+    obs_2d = obs.reshape(h, w)
 
     ref_b = ref_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
     pred_b = pred_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
@@ -113,14 +114,16 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64, 
     b_fn_cnt = np.sum((~pred_det_b) & is_pos_res, axis=1)
 
     boot_idx = rng.choice(n_blocks, size=(n_boot, n_blocks), replace=True)
+    counts_mat = np.apply_along_axis(lambda row: np.bincount(row, minlength=n_blocks), 1, boot_idx).astype(np.int32)
 
-    boot_tp_full = np.take(tp_full_grid, boot_idx, axis=0).sum(axis=1)
-    boot_fp_full = np.take(fp_full_grid, boot_idx, axis=0).sum(axis=1)
-    boot_pos_full = np.take(pos_full, boot_idx, axis=0).sum(axis=1)[:, None]
+    boot_tp_full = counts_mat @ tp_full_grid
+    boot_fp_full = counts_mat @ fp_full_grid
+    boot_pos_full = (counts_mat @ pos_full)[:, None]
 
-    boot_tp_res = np.take(tp_res_grid, boot_idx, axis=0).sum(axis=1)
-    boot_fp_res = np.take(fp_res_grid, boot_idx, axis=0).sum(axis=1)
-    boot_pos_res = np.take(pos_res, boot_idx, axis=0).sum(axis=1)[:, None]
+    boot_tp_res = counts_mat @ tp_res_grid
+    boot_fp_res = counts_mat @ fp_res_grid
+    boot_pos_res = (counts_mat @ pos_res)[:, None]
+    boot_res_pix = counts_mat @ np.sum(is_res, axis=1).astype(np.int32)
 
     rec_full = np.clip(boot_tp_full / np.maximum(boot_pos_full, 1), 0.0, 1.0)
     prec_full = np.clip(boot_tp_full / np.maximum(boot_tp_full + boot_fp_full, 1), 0.0, 1.0)
@@ -128,17 +131,18 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64, 
     rec_res = np.clip(boot_tp_res / np.maximum(boot_pos_res, 1), 0.0, 1.0)
     prec_res = np.clip(boot_tp_res / np.maximum(boot_tp_res + boot_fp_res, 1), 0.0, 1.0)
 
+    n_total_px = len(ref)
     auc_full = np.zeros(n_boot)
     auc_res = np.zeros(n_boot)
     for b in range(n_boot):
         r_f = np.concatenate([[0.0], rec_full[b, ::-1], [1.0]])
-        p_f = np.concatenate([[1.0], prec_full[b, ::-1], [boot_pos_full[b, 0] / (512 * 512)]])
+        p_f = np.concatenate([[1.0], prec_full[b, ::-1], [boot_pos_full[b, 0] / n_total_px]])
         s_idx_f = np.argsort(r_f)
         auc_full[b] = trapezoid(p_f[s_idx_f], r_f[s_idx_f])
 
         if boot_pos_res[b, 0] > 0:
             r_r = np.concatenate([[0.0], rec_res[b, ::-1], [1.0]])
-            res_pix = np.take(np.sum(is_res, axis=1), boot_idx[b]).sum()
+            res_pix = int(boot_res_pix[b])
             p_r = np.concatenate([[1.0], prec_res[b, ::-1], [boot_pos_res[b, 0] / max(1, res_pix)]])
             s_idx_r = np.argsort(r_r)
             auc_res[b] = trapezoid(p_r[s_idx_r], r_r[s_idx_r])
@@ -148,9 +152,9 @@ def compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64, 
     ci_hi = float(np.percentile(deltas, 97.5))
 
     # Confusion matrix bootstrap at T_det = 0.20
-    sample_tp = np.take(b_tp_cnt, boot_idx, axis=0).sum(axis=1)
-    sample_fp = np.take(b_fp_cnt, boot_idx, axis=0).sum(axis=1)
-    sample_fn = np.take(b_fn_cnt, boot_idx, axis=0).sum(axis=1)
+    sample_tp = counts_mat @ b_tp_cnt
+    sample_fp = counts_mat @ b_fp_cnt
+    sample_fn = counts_mat @ b_fn_cnt
 
     with np.errstate(divide='ignore', invalid='ignore'):
         b_prec = np.where((sample_tp + sample_fp) > 0, sample_tp / (sample_tp + sample_fp), 0.0)
@@ -231,7 +235,7 @@ def main():
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
         # Run 1000-resample spatial block bootstrap (64x64 pixels = 640m x 640m)
-        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64)
+        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, shape=r["shape"], n_boot=1000, block_size=64)
 
         event_records.append({
             "act": act, "country": country, "era": era,
@@ -252,7 +256,7 @@ def main():
     print(f"{'Activation':<10} {'Country':<16} {'Full Prev':<10} {'PR Full':<9} {'SR Full':<9} {'Res Pixels':<11} {'Res Prev':<10} {'PR Res':<9} {'SR Res':<8} {'Delta PR [95% CI]'}")
     print("-" * 128)
     for e in event_records:
-        ci_str = f"+{e['delta_pr']:.4f} [{e['ci_lo']:.3f}, {e['ci_hi']:.3f}]"
+        ci_str = f"{e['delta_pr']:+.4f} [{e['ci_lo']:+.3f}, {e['ci_hi']:+.3f}]"
         print(f"{e['act']:<10} {e['country']:<16} {e['full_prev']*100:>6.2f}%    {e['pr_full']:<9.4f} {e['sr_full']:>5.2f}x   {e['n_res']:<11} {e['res_prev']*100:>6.2f}%    {e['pr_res']:<9.4f} {e['sr_res']:>5.2f}x   {ci_str}")
     print("-" * 128)
 
@@ -283,11 +287,11 @@ def main():
     pooled_sr_res = pooled_res_pr / pooled_res_prev if pooled_res_prev > 0 else 0.0
     macro_delta_pr = macro_res_pr - macro_full_pr
 
-    print(f"{'VALIDATION SUMMARY (N=8)':<27} {macro_full_prev*100:>6.2f}%    {macro_full_pr:<9.5f} {macro_sr_full:>5.2f}x (macro) / {pooled_sr_full:>4.2f}x (pool) |  {macro_res_prev*100:>6.2f}%    {macro_res_pr:<9.5f} {macro_sr_res:>5.2f}x (macro) / {pooled_sr_res:>4.2f}x (pool) |+{macro_delta_pr:.5f}")
+    print(f"{'VALIDATION SUMMARY (N=8)':<27} {macro_full_prev*100:>6.2f}%    {macro_full_pr:<9.5f} {macro_sr_full:>5.2f}x (macro) / {pooled_sr_full:>4.2f}x (pool) |  {macro_res_prev*100:>6.2f}%    {macro_res_pr:<9.5f} {macro_sr_res:>5.2f}x (macro) / {pooled_sr_res:>4.2f}x (pool) |{macro_delta_pr:+.5f}")
     print("Dual Skill Ratios:")
     print(f"  Full Domain:       Macro PR={macro_full_pr:.5f} (Macro SR={macro_sr_full:.2f}x) | Pooled PR={pooled_full_pr:.5f}, Prev={pooled_full_prev*100:.2f}% (Pooled SR={pooled_sr_full:.2f}x)")
     print(f"  Resolvable Domain: Macro PR={macro_res_pr:.5f} (Macro SR={macro_sr_res:.2f}x) | Pooled PR={pooled_res_pr:.5f}, Prev={pooled_res_prev*100:.2f}% (Pooled SR={pooled_sr_res:.2f}x)")
-    print(f"  Relative PR-AUC Gain: Macro +{(macro_res_pr - macro_full_pr) / macro_full_pr * 100:.2f}% | Pooled +{(pooled_res_pr - pooled_full_pr) / pooled_full_pr * 100:.2f}%")
+    print(f"  Relative PR-AUC Gain: Macro {(macro_res_pr - macro_full_pr) / macro_full_pr * 100:+.2f}% | Pooled {(pooled_res_pr - pooled_full_pr) / pooled_full_pr * 100:+.2f}%")
 
     # Evaluate Development Cohort
     print("\n--- DEVELOPMENT COHORT (N=3; REFERENCE ONLY) ---")
@@ -311,8 +315,8 @@ def main():
         sr_full = pr_full / full_prev if full_prev > 0 else 0.0
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
-        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, n_boot=1000, block_size=64)
-        ci_str = f"+{delta_pr:.4f} [{boot_ci['delta_ci'][0]:.3f}, {boot_ci['delta_ci'][1]:.3f}]"
+        boot_ci = compute_fast_block_bootstrap_ci(ref, pred, obs, shape=r["shape"], n_boot=1000, block_size=64)
+        ci_str = f"{delta_pr:+.4f} [{boot_ci['delta_ci'][0]:+.3f}, {boot_ci['delta_ci'][1]:+.3f}]"
         print(f"{act:<10} {country:<16} {full_prev*100:>6.2f}%    {pr_full:<9.4f} {sr_full:>5.2f}x   {n_res:<11} {res_prev*100:>6.2f}%    {pr_res:<9.4f} {sr_res:>5.2f}x   {ci_str}")
         dev_records.append({"act": act, "country": country, "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res})
 
@@ -352,11 +356,16 @@ def main():
     print(f"{'TOTAL (8 Held-Out)':<10} {tot_tp:<7} {tot_fp:<8} {tot_fn_res:<8} {tot_tn_res:<9} {overall_prec*100:>5.2f}%                    {overall_rec*100:>5.2f}%                 {overall_f1:<10.4f} {overall_iou:<8.4f} {overall_res_bias:>5.2f}x")
     print("-" * 128)
 
+    tot_res_all = tot_tp + tot_fp + tot_fn_res + tot_tn_res
+    tot_all_px = tot_tp + tot_fp + tot_fn + tot_tn
+    res_cov_pct = tot_res_all / tot_all_px * 100.0
+    unres_cov_pct = tot_unres / tot_all_px * 100.0
+
     print("\nRECONCILED RESOLVABLE VS UNRESOLVED TOTALS:")
-    print(f"  Resolvable Domain (O >= 0.50): TP={tot_tp}, FP={tot_fp}, FN_res={tot_fn_res}, TN_res={tot_tn_res} (Sum = {tot_tp + tot_fp + tot_fn_res + tot_tn_res} / 44.14% coverage)")
-    print(f"  Unresolved Domain (O < 0.50):  FN_unres={tot_fn_unres}, TN_unres={tot_tn_unres} (Sum = {tot_fn_unres + tot_tn_unres} / 55.86% coverage)")
-    print(f"  Withheld Reference Flood Extent: {tot_ref_unres} / {tot_ref_pos} pixels ({tot_ref_unres/tot_ref_pos*100:.2f}%)")
-    print(f"  Full-Domain Reconciled Totals: TP={tot_tp}, FP={tot_fp}, FN={tot_fn}, TN={tot_tn} (Sum = {tot_tp + tot_fp + tot_fn + tot_tn})")
+    print(f"  Resolvable Domain (O >= 0.50): TP={tot_tp:,}, FP={tot_fp:,}, FN_res={tot_fn_res:,}, TN_res={tot_tn_res:,} (Sum = {tot_res_all:,} / {res_cov_pct:.2f}% coverage)")
+    print(f"  Unresolved Domain (O < 0.50):  FN_unres={tot_fn_unres:,}, TN_unres={tot_tn_unres:,} (Sum = {tot_unres:,} / {unres_cov_pct:.2f}% coverage)")
+    print(f"  Withheld Reference Flood Extent: {tot_ref_unres:,} / {tot_ref_pos:,} pixels ({tot_ref_unres/tot_ref_pos*100:.2f}%)")
+    print(f"  Full-Domain Reconciled Totals: TP={tot_tp:,}, FP={tot_fp:,}, FN={tot_fn:,}, TN={tot_tn:,} (Sum = {tot_all_px:,})")
 
     # --- TABLE 5: PRIMARY INDEPENDENT TEMPORAL GENERALIZATION DESIGN ---
     print("\n--- TABLE 5: TEMPORAL GENERALIZATION DESIGN (DUAL SKILL RATIOS) ---")
@@ -398,13 +407,13 @@ def main():
 
     print(f"{'Cohort':<26} {'N':<3} {'PoolPrev':<9} {'PoolPR':<8} {'MacroPR':<8} {'PoolSR':<8} {'MacroSR':<8} {'ResPrev':<8} {'ResPoolPR':<10} {'ResMacPR':<9} {'ResPoolSR':<10} {'ResMacSR':<9} {'MacroGain'}")
     print("-" * 136)
-    print(f"{'Modern Era (2020-2022)':<26} {len(modern):<3} {mod_pool_prev_full*100:>5.2f}%    {mod_pool_pr_full:<8.5f} {mod_full_pr:<8.5f} {mod_pool_sr_full:>5.2f}x   {mod_macro_sr_full:>5.2f}x   {mod_pool_prev_res*100:>5.2f}%   {mod_pool_pr_res:<10.5f} {mod_res_pr:<9.5f} {mod_pool_sr_res:>5.2f}x     {mod_macro_sr_res:>5.2f}x    +{(mod_res_pr-mod_full_pr)/mod_full_pr*100:.1f}%")
-    print(f"{'Historical Era (2018-2019)':<26} {len(historical):<3} {hist_pool_prev_full*100:>5.2f}%    {hist_pool_pr_full:<8.5f} {hist_full_pr:<8.5f} {hist_pool_sr_full:>5.2f}x   {hist_macro_sr_full:>5.2f}x   {hist_pool_prev_res*100:>5.2f}%   {hist_pool_pr_res:<10.5f} {hist_res_pr:<9.5f} {hist_pool_sr_res:>5.2f}x     {hist_macro_sr_res:>5.2f}x    +{(hist_res_pr-hist_full_pr)/hist_full_pr*100:.1f}%")
-    print(f"{'Full Held-Out Cohort':<26} {len(event_records):<3} {pooled_full_prev*100:>5.2f}%    {pooled_full_pr:<8.5f} {macro_full_pr:<8.5f} {pooled_sr_full:>5.2f}x   {macro_sr_full:>5.2f}x   {pooled_res_prev*100:>5.2f}%   {pooled_res_pr:<10.5f} {macro_res_pr:<9.5f} {pooled_sr_res:>5.2f}x     {macro_sr_res:>5.2f}x    +{(macro_res_pr-macro_full_pr)/macro_full_pr*100:.1f}%")
+    print(f"{'Modern Era (2020-2022)':<26} {len(modern):<3} {mod_pool_prev_full*100:>5.2f}%    {mod_pool_pr_full:<8.5f} {mod_full_pr:<8.5f} {mod_pool_sr_full:>5.2f}x   {mod_macro_sr_full:>5.2f}x   {mod_pool_prev_res*100:>5.2f}%   {mod_pool_pr_res:<10.5f} {mod_res_pr:<9.5f} {mod_pool_sr_res:>5.2f}x     {mod_macro_sr_res:>5.2f}x    {(mod_res_pr-mod_full_pr)/mod_full_pr*100:+.1f}%")
+    print(f"{'Historical Era (2018-2019)':<26} {len(historical):<3} {hist_pool_prev_full*100:>5.2f}%    {hist_pool_pr_full:<8.5f} {hist_full_pr:<8.5f} {hist_pool_sr_full:>5.2f}x   {hist_macro_sr_full:>5.2f}x   {hist_pool_prev_res*100:>5.2f}%   {hist_pool_pr_res:<10.5f} {hist_res_pr:<9.5f} {hist_pool_sr_res:>5.2f}x     {hist_macro_sr_res:>5.2f}x    {(hist_res_pr-hist_full_pr)/hist_full_pr*100:+.1f}%")
+    print(f"{'Full Held-Out Cohort':<26} {len(event_records):<3} {pooled_full_prev*100:>5.2f}%    {pooled_full_pr:<8.5f} {macro_full_pr:<8.5f} {pooled_sr_full:>5.2f}x   {macro_sr_full:>5.2f}x   {pooled_res_prev*100:>5.2f}%   {pooled_res_pr:<10.5f} {macro_res_pr:<9.5f} {pooled_sr_res:>5.2f}x     {macro_sr_res:>5.2f}x    {(macro_res_pr-macro_full_pr)/macro_full_pr*100:+.1f}%")
 
-    # --- TABLE 4: SEPARATED AUXILIARY REAL-EO BENCHMARK (4A) & FROZEN BENCHMARK CONTROLS/ABLATION (4B, 4C) ---
-    print("\n--- TABLE 4A: AUXILIARY REAL-EO SAR-TERRAIN-WATER BENCHMARK (LOCAL UTM 10m GRIDS, 2,097,152 PX) ---")
-    print("  Source: Planetary Computer Sentinel-1 RTC + Copernicus GLO-30 DEM + JRC GSW (optical & rainfall omitted)")
+    # --- TABLE 4: REAL-EO MULTI-MODAL BENCHMARK BASELINES (4A), SINGLE-FACTOR CONTROLS (4B), LOCO ABLATION (4C) ---
+    print(f"\n--- TABLE 4A: REAL-EO MULTI-MODAL BASELINES (LOCAL UTM 10m GRIDS, {tot_all_px:,} PX) ---")
+    print("  Source: Planetary Computer Sentinel-1 RTC + Sentinel-2 L2A + GLO-30 DEM + JRC GSW + Live ERA5 climatology")
     print(f"{'Method / Configuration':<44} {'MacroPR':<9} {'PoolPR':<9} {'SR_pool':<9} {'SR_macro':<9} {'FP Pixels':<11} {'Area Bias':<10} {'Notes'}")
     print("-" * 136)
     panel_a_json_path = ROOT / "results" / "flood_v1.0" / "panel_a_baselines.json"
@@ -418,7 +427,7 @@ def main():
                 )
                 panel_a_summary.append(m_row)
 
-    print("\n--- TABLE 4B: FROZEN BENCHMARK MATCHED-COVERAGE SINGLE-FACTOR CONTROLS (2,097,152 -> 925,684 PX) ---")
+    print(f"\n--- TABLE 4B: MATCHED-COVERAGE SINGLE-FACTOR CONTROLS ({tot_all_px:,} -> {tot_res_all:,} PX) ---")
     unres_cand_fp = sum(int(np.sum((loaded_rasters[a]["pred"] >= 0.20) & (loaded_rasters[a]["ref"] == 0))) for a, _, _ in HELD_OUT_ACTIVATIONS)
     unres_cand_tp = sum(int(np.sum((loaded_rasters[a]["pred"] >= 0.20) & (loaded_rasters[a]["ref"] == 1))) for a, _, _ in HELD_OUT_ACTIVATIONS)
     unres_area_bias = (unres_cand_tp + unres_cand_fp) / tot_ref_pos
@@ -485,7 +494,7 @@ def main():
     summary = {
         "protocol_version": "v2.3.0-publication",
         "held_out_cohort_size": len(event_records),
-        "total_held_out_pixels": len(event_records) * 512 * 512,
+        "total_held_out_pixels": tot_all_px,
         "table_2a_events": event_records,
         "macro_metrics": {
             "full_domain_macro_pr_auc": macro_full_pr,
@@ -514,7 +523,7 @@ def main():
                 "f1": overall_f1,
                 "iou": overall_iou,
                 "area_bias": overall_res_bias,
-                "pixel_coverage_pct": 44.14
+                "pixel_coverage_pct": round(res_cov_pct, 2)
             },
             "unresolved": {
                 "fn_unres": tot_fn_unres,
@@ -522,14 +531,14 @@ def main():
                 "total_unres_pixels": tot_unres,
                 "withheld_reference_flood_pixels": tot_ref_unres,
                 "withheld_reference_flood_fraction": tot_ref_unres / tot_ref_pos,
-                "pixel_coverage_pct": 55.86
+                "pixel_coverage_pct": round(unres_cov_pct, 2)
             },
             "full_domain": {
                 "tp": tot_tp,
                 "fp": tot_fp,
                 "fn": tot_fn,
                 "tn": tot_tn,
-                "total_pixels": tot_tp + tot_fp + tot_fn + tot_tn,
+                "total_pixels": tot_all_px,
                 "area_bias": overall_full_bias
             }
         },

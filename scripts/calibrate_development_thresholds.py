@@ -143,15 +143,17 @@ def run_development_sweep():
             sweep_records.append(record)
 
             if t_det in [0.18, 0.20, 0.22]:
-                mark = " <-- KNEE POINT" if (t_det == 0.20 and o_th == 0.50) else ""
+                mark = " <-- FROZEN POINT" if (t_det == 0.20 and o_th == 0.50) else ""
                 print(f"{t_det:<7.2f} {o_th:<7.2f} {macro_f1:<10.4f} {pooled_f1:<11.4f} {tot_fp:<11,} {red_vs_raw:>6.1f}%          {red_vs_o020:>6.1f}%            {bss_below:>6.2f}      {bss_above:>6.2f}{mark}")
 
     print("-" * 105)
 
-    # Detailed knee-point breakdown
+    # Identify empirical macro-F1 argmax and report frozen operating point (T_det = 0.20, O >= 0.50)
+    best_pt = max(sweep_records, key=lambda r: r["macro_f1"])
     knee = next(r for r in sweep_records if r["detection_threshold"] == 0.20 and r["observability_threshold"] == 0.50)
-    print("\nAUTHORITATIVE OPERATING POINT CALIBRATION (T_det = 0.20, O >= 0.50):")
-    print(f"  Macro F1: {knee['macro_f1']:.4f}")
+    print(f"\nEMPIRICAL MAX MACRO-F1 POINT: T_det={best_pt['detection_threshold']:.2f}, O>={best_pt['observability_threshold']:.2f} (Macro F1={best_pt['macro_f1']:.4f}, Pooled F1={best_pt['pooled_f1']:.4f}, FP={best_pt['total_false_positive_pixels']:,})")
+    print("FROZEN OPERATING POINT REPORT (T_det = 0.20, O >= 0.50):")
+    print(f"  Macro F1: {knee['macro_f1']:.4f} | Pooled F1: {knee['pooled_f1']:.4f}")
     print(f"  Individual Event F1s:")
     for act, m in knee["event_metrics"].items():
         print(f"    - {act}: Prec={m['precision']*100:.2f}%, Rec={m['recall']*100:.2f}%, F1={m['f1']:.4f}, FP={m['fp']:,}")
@@ -162,8 +164,9 @@ def run_development_sweep():
 
     output_payload = {
         "protocol_version": "v2.3.0-publication",
-        "description": "Exhaustive 2D parameter sweep on development cohort for detection threshold and observability threshold calibration",
+        "description": "Exhaustive 2D parameter sweep on real-EO 1536x1536 development cohort for detection and observability threshold calibration",
         "cohort": DEV_EVENTS,
+        "empirical_max_macro_f1_point": best_pt,
         "operating_knee_point": knee,
         "full_sweep_grid": sweep_records
     }

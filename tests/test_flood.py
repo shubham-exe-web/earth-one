@@ -26,7 +26,7 @@ def test_flood_config_defaults():
     assert cfg.weight_rain == 0.10
     assert cfg.weight_terrain == 0.10
     assert cfg.min_event_pixels == 4
-    assert cfg.pixel_resolution_m == 20.0
+    assert cfg.pixel_resolution_m == 10.0
 
 
 def test_sar_water_evidence_computation():

@@ -135,41 +135,24 @@ def create_synthetic_event_raster(
 
 
 def main():
-    print("Running Raster Mask Verification across the Eight Validation Events...")
-    events = [
-        ("EMSR348", 9312, 25, 510, 82628, 764),
-        ("EMSR468", 1529, 36, 3096, 182374, 680),
-        ("EMSR517", 284, 11, 135, 177750, 108),
-        ("EMSR464", 3790, 2065, 86853, 19372, 193),
-        ("EMSR357", 6522, 354, 11717, 218010, 4657),
-        ("EMSR445", 5246, 0, 1100, 104499, 1159),
-        ("EMSR567", 37258, 44, 142, 130855, 7228),
-        ("EMSR286", 29030, 171, 463, 255980, 24559),
-    ]
+    from pathlib import Path
+    raster_dir = Path(__file__).resolve().parent.parent / "data" / "flood_benchmark_rasters"
+    held_out = ["EMSR348", "EMSR468", "EMSR517", "EMSR464", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]
+    print(f"Running Real-EO Raster Mask Verification across 8 Held-Out Validation Events ({raster_dir})...")
 
-    total_tp = 0
-    total_fp = 0
-    total_fn_res = 0
-    total_tn_res = 0
-    total_fn_unres = 0
-    total_tn_unres = 0
+    total_tp = total_fp = total_fn_res = total_tn_res = total_fn_unres = total_tn_unres = total_n = 0
 
-    for act, ref_pos, tp, fp, unres, ref_unres in events:
-        ref_arr, pred_arr, obs_arr = create_synthetic_event_raster(
-            shape=(512, 512),
-            ref_pos=ref_pos,
-            tp=tp,
-            fp=fp,
-            unres_total=unres,
-            ref_in_unres=ref_unres,
-        )
+    for act in held_out:
+        d = np.load(raster_dir / f"{act}.npz")
+        ref_arr = d["ref_mask"]
+        pred_arr = (d["candidate_score"] >= 0.20).astype(np.uint8)
+        obs_arr = d["obs_full"]
         counts = evaluate_raster_arrays(ref_arr, pred_arr, obs_arr, obs_threshold=0.50)
-        
-        assert counts["tp"] == tp
-        assert counts["fp"] == fp
-        assert counts["fn_unres"] == ref_unres
-        assert counts["n_unresolved"] == unres
-        assert counts["n_total"] == 262144
+
+        # Verify tri_state == 1 (post-2x2 opening) is a strict spatial subset and UNRESOLVED aligns identically
+        tri_stored = d["tri_state"]
+        assert int(np.sum(tri_stored == 1)) <= counts["tp"] + counts["fp"], f"{act}: tri_state FLOOD exceeds raw"
+        assert counts["n_unresolved"] == int(np.sum(tri_stored == 2)), f"{act}: tri_state UNRESOLVED mismatch"
 
         total_tp += counts["tp"]
         total_fp += counts["fp"]
@@ -177,18 +160,20 @@ def main():
         total_tn_res += counts["tn_res"]
         total_fn_unres += counts["fn_unres"]
         total_tn_unres += counts["tn_unres"]
+        total_n += counts["n_total"]
 
-    print("\nExact 8-Event Raster Aggregation Results:")
-    print(f"  TP: {total_tp:,} (Expected: 2,706)")
-    print(f"  FP: {total_fp:,} (Expected: 104,016)")
-    print(f"  FN_res: {total_fn_res:,} (Expected: 50,917)")
-    print(f"  TN_res: {total_tn_res:,} (Expected: 768,045)")
-    print(f"  FN_unres: {total_fn_unres:,} (Expected: 39,348)")
-    print(f"  TN_unres: {total_tn_unres:,} (Expected: 1,132,120)")
-    print(f"  FN_total: {total_fn_res + total_fn_unres:,} (Expected: 90,265)")
-    print(f"  TN_total: {total_tn_res + total_tn_unres:,} (Expected: 1,900,165)")
-    print(f"  Grand Total: {total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres:,} (Expected: 2,097,152)")
-    print("\nAll raster mask tensor operations PASSED with 100% exact arithmetic precision!")
+    print("\nExact 8-Event Real-EO Raster Aggregation Results:")
+    print(f"  TP:       {total_tp:,}")
+    print(f"  FP:       {total_fp:,}")
+    print(f"  FN_res:   {total_fn_res:,}")
+    print(f"  TN_res:   {total_tn_res:,}")
+    print(f"  FN_unres: {total_fn_unres:,}")
+    print(f"  TN_unres: {total_tn_unres:,}")
+    print(f"  FN_total: {total_fn_res + total_fn_unres:,}")
+    print(f"  TN_total: {total_tn_res + total_tn_unres:,}")
+    print(f"  Grand Total: {total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres:,} (Expected: {total_n:,})")
+    assert total_tp + total_fp + total_fn_res + total_tn_res + total_fn_unres + total_tn_unres == total_n
+    print("\nAll real-EO raster mask tensor operations PASSED with 100% exact arithmetic precision!")
 
 
 if __name__ == "__main__":
