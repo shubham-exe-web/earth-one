@@ -189,6 +189,12 @@ def _validate_reference_lineage(
             prev_obs = [d for d in p_dates if d < edate]
             if not prev_obs or (e_i - date_idx[prev_obs[-1]]) < 2:
                 raise ValueError(f"Lineage edge (reappear on {edate}): track '{parent}' lacks an intervening gap before {edate}")
+            gap_status = edge.get("gap_status", "unknown")
+            valid_gap_statuses = {"observable_absence", "unobservable", "unknown"}
+            if gap_status not in valid_gap_statuses:
+                raise ValueError(
+                    f"Lineage edge (reappear on {edate}): invalid gap_status '{gap_status}' (allowed: {sorted(valid_gap_statuses)})"
+                )
             continue
 
         if parent == child:
@@ -218,9 +224,10 @@ def _validate_reference_lineage(
 
     for (edate, child), parents in merge_groups.items():
         c_dates = [str(h["date"]) for h in lin["tracks"][child]["history"]]
-        n_sources = len(set(parents)) + (1 if any(d < edate for d in c_dates) else 0)
+        prev_epoch = dates[date_idx[edate] - 1]
+        n_sources = len(set(parents)) + (1 if prev_epoch in c_dates else 0)
         if n_sources < 2:
-            raise ValueError(f"Merge on {edate} into '{child}' has only {n_sources} source(s); expected >= 2")
+            raise ValueError(f"Merge on {edate} into '{child}' has only {n_sources} source(s) at {prev_epoch}; expected >= 2")
 
 
 def _extract_per_epoch_ref_components(rmask: np.ndarray, grid: dict, min_px: int = 50) -> dict[str, object]:

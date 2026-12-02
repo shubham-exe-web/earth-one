@@ -207,9 +207,9 @@ def test_evaluator_rejects_invalid_edge_type_and_temporal_order(tmp_path):
     with pytest.raises(ValueError, match="Invalid reference lineage edge type"):
         ev.evaluate_against_reference(*args)
 
-    # 2. Split/merge edge on first epoch (parent has no observation strictly before edge date)
-    lin_bad_time = {**lin, "lineage_edges": [{"date": "2022-08-18", "type": "split", "parent": "REF-1", "child": "REF-1"}]}
-    lin_path.write_text(json.dumps(lin_bad_time))
+    # 2. Self-referential split edge
+    lin_self = {**lin, "lineage_edges": [{"date": "2022-08-30", "type": "split", "parent": "REF-1", "child": "REF-1"}]}
+    lin_path.write_text(json.dumps(lin_self))
     with pytest.raises(ValueError, match="Self-referential"):
         ev.evaluate_against_reference(*args)
 
@@ -225,8 +225,149 @@ def test_evaluator_rejects_invalid_edge_type_and_temporal_order(tmp_path):
     with pytest.raises(ValueError, match="expected >= 2"):
         ev.evaluate_against_reference(*args)
 
-    # 4. Invalid reappear (different parent/child)
+    # 4. Invalid reappear without intervening gap
     lin_bad_reapp = {**lin, "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1"}]}
     lin_path.write_text(json.dumps(lin_bad_reapp))
     with pytest.raises(ValueError, match="intervening gap"):
+        ev.evaluate_against_reference(*args)
+
+
+def test_invalid_non_self_referential_event_on_first_epoch(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    (args[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-08-18", "type": "split", "parent": "REF-1", "child": "REF-2"}],
+    }))
+    with pytest.raises(ValueError, match="no observation before"):
+        ev.evaluate_against_reference(*args)
+
+
+def _add_second_ref_obj(ref_dir, d, oid):
+    gj_p = ref_dir / d / "reference_objects.geojson"
+    gj = json.loads(gj_p.read_text())
+    gj["features"].append({
+        "type": "Feature",
+        "geometry": mapping(box(400.0, 700.0, 500.0, 800.0)),
+        "properties": {"object_id": oid},
+    })
+    gj_p.write_text(json.dumps(gj))
+
+
+def test_valid_two_child_split(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    _add_second_ref_obj(args[3], "2022-08-30", "R-2022-08-30-2")
+    _add_second_ref_obj(args[3], "2022-09-11", "R-2022-09-11-2")
+    (args[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+            "REF-3": {"history": [{"date": "2022-08-30", "polygon_id": "R-2022-08-30-2"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-2"}]},
+        },
+        "lineage_edges": [
+            {"date": "2022-08-30", "type": "split", "parent": "REF-1", "child": "REF-2"},
+            {"date": "2022-08-30", "type": "split", "parent": "REF-1", "child": "REF-3"},
+        ],
+    }))
+    res = ev.evaluate_against_reference(*args)
+    assert res["status"] == "EVALUATED"
+
+
+def test_valid_split_with_continuing_parent(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    _add_second_ref_obj(args[3], "2022-08-30", "R-2022-08-30-2")
+    _add_second_ref_obj(args[3], "2022-09-11", "R-2022-09-11-2")
+    (args[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-30", "polygon_id": "R-2022-08-30-2"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-2"}]},
+        },
+        "lineage_edges": [{"date": "2022-08-30", "type": "split", "parent": "REF-1", "child": "REF-2"}],
+    }))
+    res = ev.evaluate_against_reference(*args)
+    assert res["status"] == "EVALUATED"
+
+
+def test_valid_two_parent_merge(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    _add_second_ref_obj(args[3], "2022-08-18", "R-2022-08-18-2")
+    _add_second_ref_obj(args[3], "2022-08-30", "R-2022-08-30-2")
+    (args[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-2"}, {"date": "2022-08-30", "polygon_id": "R-2022-08-30-2"}]},
+            "REF-3": {"history": [{"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [
+            {"date": "2022-09-11", "type": "merge", "parent": "REF-1", "child": "REF-3"},
+            {"date": "2022-09-11", "type": "merge", "parent": "REF-2", "child": "REF-3"},
+        ],
+    }))
+    res = ev.evaluate_against_reference(*args)
+    assert res["status"] == "EVALUATED"
+
+
+def test_invalid_one_parent_merge_and_stale_child(tmp_path):
+    ev = _load_eval()
+    # 1. One-parent merge into brand-new child -> rejected
+    args = _setup_fixture(tmp_path / "one_p", include_lineage=True)
+    _add_second_ref_obj(args[3], "2022-08-18", "R-2022-08-18-2")
+    (args[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-2"}, {"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}]},
+            "REF-3": {"history": [{"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-09-11", "type": "merge", "parent": "REF-2", "child": "REF-3"}],
+    }))
+    with pytest.raises(ValueError, match="expected >= 2"):
+        ev.evaluate_against_reference(*args)
+
+    # 2. Merge child observed at E1, absent at E2, observed at E3 -> stale E1 must NOT count as incoming source
+    args2 = _setup_fixture(tmp_path / "stale_c", include_lineage=True)
+    _add_second_ref_obj(args2[3], "2022-08-18", "R-2022-08-18-2")
+    (args2[3] / "reference_lineage.json").write_text(json.dumps({
+        "tracks": {
+            "REF-A": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}]},
+            "REF-B": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-2"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-09-11", "type": "merge", "parent": "REF-A", "child": "REF-B"}],
+    }))
+    with pytest.raises(ValueError, match="expected >= 2"):
+        ev.evaluate_against_reference(*args2)
+
+
+def test_valid_reappearance_after_genuine_gap_and_gap_status(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    # Remove E2 object from GeoJSON so E2 is an empty/unobserved gap for REF-1
+    gj_e2 = args[3] / "2022-08-30" / "reference_objects.geojson"
+    gj = json.loads(gj_e2.read_text())
+    gj["features"] = []
+    gj_e2.write_text(json.dumps(gj))
+
+    lin_p = args[3] / "reference_lineage.json"
+    lin_p.write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "observable_absence"}],
+    }))
+    res = ev.evaluate_against_reference(*args)
+    assert res["status"] == "EVALUATED"
+
+    # Invalid gap_status rejected
+    lin_p.write_text(json.dumps({
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "bad_flag"}],
+    }))
+    with pytest.raises(ValueError, match="invalid gap_status"):
         ev.evaluate_against_reference(*args)
