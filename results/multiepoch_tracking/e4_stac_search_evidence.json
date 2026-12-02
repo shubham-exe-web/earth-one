@@ -1,0 +1,42 @@
+{
+  "schema": "earth_one_stac_discovery_evidence_v1",
+  "query_date_utc": "2026-12-02T17:54:22Z",
+  "stac_endpoint": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
+  "target_epoch": "E4 (2022-09-23)",
+  "s1_datetime_utc": "2022-09-23T01:26:03.625534Z",
+  "window_hours": 43,
+  "temporal_interval": "2022-09-21T06:26:03Z/2022-09-24T20:26:03Z",
+  "aoi_bbox_wgs84": [
+    68.17815354511089,
+    27.50753803288775,
+    68.3346929259497,
+    27.647027000420202
+  ],
+  "aoi_grid_crs": "EPSG:32642",
+  "aoi_grid_bounds_m": [
+    418930.0,
+    3042920.0,
+    434290.0,
+    3058280.0
+  ],
+  "collections_searched": [
+    "sentinel-2-l2a",
+    "landsat-c2-l2",
+    "hls"
+  ],
+  "results": {
+    "sentinel-2-l2a": {
+      "item_count": 0,
+      "items": []
+    },
+    "landsat-c2-l2": {
+      "item_count": 0,
+      "items": []
+    },
+    "hls": {
+      "item_count": 0,
+      "items": []
+    }
+  },
+  "scope_note": "Absence in these three Planetary Computer collections within +/-43 h does not preclude commercial or partner acquisitions."
+}
