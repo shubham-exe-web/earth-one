@@ -17,6 +17,16 @@ Place independently interpreted, prediction-blind reference masks here before ru
   2. Calculate and record `inter_annotator_kappa` (Cohen's kappa over pixels where both annotators label `{0, 1}`, excluding `255`) **before** any adjudication.
   3. Preserve both original frozen masks unchanged.
   4. Conduct adjudication on disagreements and save the separate final `reference_mask.npz` (`adjudicated_mask`).
+
+## Independent Object Delineation and Cross-Epoch Reference Lineage
+Pixel-level `reference_mask.npz` alone only supports pixel accuracy and per-epoch object-detection counts. Evaluating temporal track identity (`track_precision`, `track_recall`, `IDF1`, `id_switches`, `fragmentation_rate`, `merge_rate`) requires two additional independently prepared files:
+1. **`<date>/reference_objects.geojson` (for every epoch):**
+   - Must declare explicit `EPSG:32642` CRS matching `../grid.json`.
+   - Annotators delineate and assign unique `object_id` values to hydrologically distinct floodwater bodies directly from the original imagery (without seeing Earth One predictions or `prediction_tracks.geojson`).
+2. **`reference_lineage.json`:**
+   - Annotators independently link `object_id`s across epochs into named reference tracks (`tracks: {REF_ID: {history: [{date, polygon_id}]}}`) and record true hydrological splits/merges (`lineage_edges: [{date, type, parent, child}]`) based on visual continuity and basin connectivity, without consulting `track_lineage.json`.
+   - Both annotators freeze their independent object/lineage assignments prior to adjudication; `scripts/evaluate_track_accuracy.py` enforces strict 1-to-1 completeness (`{objects in GeoJSON} == {objects in lineage}`) before computing identity metrics.
+
 - Do **not** use Roth et al. (2023) or DLR ZKI Sentinel-1 prediction products as ground truth.
 - **Parameter Calibration Governance:** Tracking association weights (`w_iou`, `w_dist`, `w_area`, `iou_threshold`, `max_centroid_distance_m`) must be calibrated on a separate development flood event and frozen prior to evaluating Pakistan 2022 if Pakistan 2022 is reported as held-out tracking validation.
 
