@@ -588,10 +588,20 @@ def main():
         post_fn_res = int(np.sum((~tri_v) & is_pos & is_res))
         post_tn_res = int(np.sum((~tri_v) & (~is_pos) & is_res))
 
+        fn_unres = int(np.sum(is_pos & (~is_res)))
+        tn_unres = int(np.sum((~is_pos) & (~is_res)))
+        tot_dev_pos = int(np.sum(is_pos))
+
         prec = _safe_prec(tp, fp)
         rec = tp / (tp + fn_res) if (tp + fn_res) > 0 else None
+        f1 = (2 * prec * rec) / (prec + rec) if (prec is not None and rec is not None and (prec + rec) > 0) else (0.0 if prec == 0.0 or rec == 0.0 else None)
+        iou = tp / (tp + fp + fn_res) if (tp + fp + fn_res) > 0 else None
+        area_bias = (tp + fp) / (tp + fn_res) if (tp + fn_res) > 0 else None
         post_prec = _safe_prec(post_tp, post_fp)
         post_rec = post_tp / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else None
+        post_f1 = (2 * post_prec * post_rec) / (post_prec + post_rec) if (post_prec is not None and post_rec is not None and (post_prec + post_rec) > 0) else (0.0 if post_prec == 0.0 or post_rec == 0.0 else None)
+        post_iou = post_tp / (post_tp + post_fp + post_fn_res) if (post_tp + post_fp + post_fn_res) > 0 else None
+        post_area_bias = (post_tp + post_fp) / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else None
 
         pr_full = compute_exact_average_precision(ref_v, pred_v, sample_weight=weight_v)
         pr_res = compute_exact_average_precision(ref_v[is_res], pred_v[is_res], sample_weight=weight_v[is_res]) if n_res > 0 else 0.0
@@ -608,13 +618,23 @@ def main():
             "act": act, "country": country,
             "reference_valid_pixels": n_pixels, "n_res": n_res, "n_unres": n_unres,
             "unresolved_fraction": n_unres / n_pixels if n_pixels > 0 else 0.0,
-            "full_prev": full_prev, "pr_full": pr_full, "pr_full_ci": boot_ci["pr_full_ci"], "sr_full": sr_full,
-            "res_prev": res_prev, "pr_res": pr_res, "pr_res_ci": boot_ci["pr_res_ci"], "sr_res": sr_res,
+            "unres_frac_ci": boot_ci["unres_frac_ci"],
+            "withheld_flood_fraction": fn_unres / tot_dev_pos if tot_dev_pos > 0 else 0.0,
+            "withheld_flood_frac_ci": boot_ci["withheld_flood_frac_ci"],
+            "full_prev": full_prev, "full_prev_ci": boot_ci["full_prev_ci"],
+            "pr_full": pr_full, "pr_full_ci": boot_ci["pr_full_ci"], "sr_full": sr_full,
+            "res_prev": res_prev, "res_prev_ci": boot_ci["res_prev_ci"],
+            "pr_res": pr_res, "pr_res_ci": boot_ci["pr_res_ci"], "sr_res": sr_res,
             "delta_pr": delta_pr, "ci_lo": boot_ci["delta_ci"][0], "ci_hi": boot_ci["delta_ci"][1],
             "tp": tp, "fp": fp, "fn_res": fn_res, "tn_res": tn_res,
             "post_tp": post_tp, "post_fp": post_fp, "post_fn_res": post_fn_res, "post_tn_res": post_tn_res,
-            "prec": prec, "rec": rec, "prec_ci": boot_ci["prec_ci"], "rec_ci": boot_ci["rec_ci"],
-            "post_prec": post_prec, "post_rec": post_rec, "post_prec_ci": boot_ci["post_prec_ci"],
+            "fn_unres": fn_unres, "tn_unres": tn_unres,
+            "prec": prec, "rec": rec, "f1": f1, "iou": iou, "area_bias": area_bias,
+            "prec_ci": boot_ci["prec_ci"], "rec_ci": boot_ci["rec_ci"],
+            "f1_ci": boot_ci["f1_ci"], "iou_ci": boot_ci["iou_ci"], "bias_ci": boot_ci["bias_ci"],
+            "post_prec": post_prec, "post_rec": post_rec, "post_f1": post_f1, "post_iou": post_iou, "post_area_bias": post_area_bias,
+            "post_prec_ci": boot_ci["post_prec_ci"], "post_rec_ci": boot_ci["post_rec_ci"],
+            "post_f1_ci": boot_ci["post_f1_ci"], "post_iou_ci": boot_ci["post_iou_ci"], "post_bias_ci": boot_ci["post_bias_ci"],
         })
 
     dev_macro_full_pr = np.mean([e["pr_full"] for e in dev_records])

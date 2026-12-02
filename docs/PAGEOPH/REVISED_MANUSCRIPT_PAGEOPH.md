@@ -72,24 +72,26 @@ In automated STAC retrieval, matching post-event SAR solely by nominal calendar 
 2. **Exact Transformed UTM Polygon Intersection:** Footprint coverage is evaluated via Shapely polygon union intersection against the transformed UTM tile polygon ($\ge 80\%$ pair overlap preferred within $|\Delta t| \le 72\text{ h}$; $\ge 45\%$ floor to retain legitimate half-swath coastal scenes such as EMSR357 orbit 85 at $48.10\%$ pair overlap).
 3. **Strict Repeat-Pass Pairing:** Every candidate post-event overpass must be paired with a pre-event Sentinel-1 baseline scene acquired on the identical relative orbit and pass state (ascending or descending) strictly $5.5\text{–}24.5\text{ days}$ ($6$, $12$, or $24\text{ d}$ repeat cycle) prior to $t_{\mathrm{S1, post}}$, separating pre-event baselines cleanly from flood-peak imagery.
 
-We pre-specified explicit temporal sensitivity windows: Primary Window ($|\Delta t| \le 24\text{ h}$, $N=4$ held-out events), Sensitivity Windows ($|\Delta t| \le 48\text{ h}$, $N=5$; $|\Delta t| \le 72\text{ h}$, $N=7$), and an Out-of-Window Sensitivity Flag ($|\Delta t| > 72\text{ h}$: Australia EMSR567, $\Delta t = -109.96\text{ h}$ prior to the Feb 28 RADARSAT-2/CEMS timestamp, retained in the eight-event master validation table while evaluated separately in Section 3.1b). Furthermore, forensic audit of the official CEMS product attribute tables (source.dbf and dmg_src_id; Supplementary Tables S3a–S3b) confirms both independent commercial/optical references (EMSR357, EMSR567, EMSR286, EMSR464) and Sentinel-derived CEMS products (EMSR348, EMSR468, EMSR445, and same-pass EMSR517), motivating explicit provenance sensitivity subsets in Section 3.1b and governance separation in Supplementary Table S3a. Concise cohort specifications appear in **Table 1**, with complete S1 pre-event timestamps, repeat cycles, causal S2 gaps, CEMS product IDs, and ERA5 windows detailed in **Supplementary Tables S3a, S3b, and S5**.
+We pre-specified explicit temporal sensitivity windows: Primary Window ($|\Delta t| \le 24\text{ h}$, $N=4$ held-out events), Sensitivity Windows ($|\Delta t| \le 48\text{ h}$, $N=5$; $|\Delta t| \le 72\text{ h}$, $N=7$), and an Out-of-Window Sensitivity Flag ($|\Delta t| > 72\text{ h}$: Australia EMSR567, $\Delta t = -109.96\text{ h}$ prior to the Feb 28 RADARSAT-2/CEMS timestamp, retained in the eight-event master validation table while evaluated separately in Section 3.1b). Furthermore, forensic audit of the official CEMS product attribute tables (source.dbf and dmg_src_id; Supplementary Tables S3a–S3b) confirms both non-Sentinel commercial/optical references (EMSR357, EMSR567, EMSR286, EMSR464) and Sentinel-derived CEMS products (EMSR348, EMSR468, EMSR445, and same-pass EMSR517), motivating explicit provenance sensitivity subsets in Section 3.1b and governance separation in Supplementary Table S3a. Concise cohort specifications appear in **Table 1**, with complete S1 pre-event timestamps, repeat cycles, causal S2 gaps, CEMS product IDs, and ERA5 windows detailed in **Supplementary Tables S3a, S3b, and S5**.
 
+<!-- landscape -->
 **Table 1** Master cohort summary across 11 Copernicus EMS activations ($1536 \times 1536$ local UTM at $10.0\text{ m}$, combined CEMS assessed reference)
-| Activation & Country | Hydrologic Regime | UTM CRS | CEMS Reference Time (UTC) & Sensor | S1 Post Time (UTC) & Orbit | $\Delta t = t_{\mathrm{S1}} - t_{\mathrm{ref}}$ ($|\Delta t|$) | Temporal Tier | Valid Pixels (%) | Flood Px ($\pi_{\mathrm{valid}}$) | Role |
+| Activation & Country | Hydrologic Regime | UTM CRS | Manifest Anchor UTC & Nominal Sensor | S1 Post Time UTC & Orbit | Δt = t_S1 − t_ref | Temporal Tier | Valid Pixels (%) | Flood Pixels (π_valid) | Role |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| EMSR439 Bangladesh | Coastal Estuary / Tidal | EPSG:32646 | 2020-05-24 04:36 (Pléiades 0.5m) | 2020-05-23 23:48 (77 Desc) | $-4.79\text{ h}$ ($4.79\text{ h}$) | $\le 24\text{ h}$ Primary | $102,236$ ($4.33\%$) | $2,707$ ($2.65\%$) | Dev |
-| EMSR629 Pakistan | Inland Riverine Mega | EPSG:32642 | 2022-08-30 07:45 (SPOT-6/7 1.5m) | 2022-08-30 01:26 (78 Desc) | $-6.32\text{ h}$ ($6.32\text{ h}$) | $\le 24\text{ h}$ Primary | $2,348,575$ ($99.55\%$) | $1,053,337$ ($44.85\%$) | Dev |
-| EMSR548 Italy (Catania) | Inland Riverine Pluvial | EPSG:32633 | 2021-10-26 10:14 (Pléiades 0.5m) | 2021-10-25 16:55 (44 Asc) | $-17.30\text{ h}$ ($17.30\text{ h}$) | $\le 24\text{ h}$ Primary | $2,289,086$ ($97.02\%$) | $5,688$ ($0.25\%$) | Dev |
-| EMSR348 Mozambique | Coastal Estuarine Tidal | EPSG:32737 | 2019-03-20 08:45 (WV-2 0.5m) | 2019-03-20 03:08 (6 Desc) | $-5.62\text{ h}$ ($5.62\text{ h}$) | $\le 24\text{ h}$ Primary | $2,342,979$ ($99.31\%$) | $123,642$ ($5.28\%$) | Test ($H$) |
-| EMSR468 Italy (Tanaro) | Steep Alpine Pluvial | EPSG:32632 | 2020-10-04 10:30 (SPOT-7+Aerial) | 2020-10-03 17:23 (88 Asc) | $-17.11\text{ h}$ ($17.11\text{ h}$) | $\le 24\text{ h}$ Primary | $1,839,857$ ($77.98\%$) | $8,973$ ($0.49\%$) | Test ($M$) |
-| EMSR517 Germany (Moselle) | Temperate Fluvial Basin | EPSG:32632 | 2021-07-15 11:15 (Pléiades+Aerial) | 2021-07-15 05:51 (37 Desc) | $-5.40\text{ h}$ ($5.40\text{ h}$) | $\le 24\text{ h}$ Primary | $837,973$ ($35.52\%$) | $614$ ($0.07\%$) | Test ($M$) |
-| EMSR464 Vietnam | Tropical Monsoon Pluvial | EPSG:32648 | 2020-10-20 03:20 (S2 & SPOT-6) | 2020-10-18 11:05 (128 Asc) | $-40.24\text{ h}$ ($40.24\text{ h}$) | $\le 48\text{ h}$ Sens. | $595,702$ ($25.25\%$) | $10,067$ ($1.69\%$) | Test ($M$) |
-| EMSR357 India (Mahanadi) | Coastal / Riverine Delta | EPSG:32645 | 2019-05-04 06:00 (Cartosat-2/WV-3) | 2019-05-06 12:20 (85 Asc) | $+54.34\text{ h}$ ($54.34\text{ h}$) | $\le 72\text{ h}$ Sens. | $2,359,296$ ($100.00\%$) | $90,804$ ($3.85\%$) | Test ($H$) |
-| EMSR445 Ukraine (Prut) | Fluvial Valley | EPSG:32635 | 2020-06-25 08:30 (SPOT-6/7 1.5m) | 2020-06-25 04:20 (109 Desc) | $-4.16\text{ h}$ ($4.16\text{ h}$) | $\le 24\text{ h}$ Primary | $858,795$ ($36.40\%$) | $22,805$ ($2.66\%$) | Test ($M$) |
-| EMSR567 Australia (Mary) | Inland Fluvial Basin | EPSG:32756 | 2022-02-28 09:12 (RS-2 3m/SPOT-7) | 2022-02-23 19:14 (147 Desc) | $-109.96\text{ h}$ ($109.96\text{ h}$) | $> 72\text{ h}$ Excluded* | $796,419$ ($33.76\%$) | $108,001$ ($13.56\%$) | Test ($M$) |
-| EMSR286 Colombia (Cauca) | Dissected Alpine Valley | EPSG:32618 | 2018-05-18 15:30 (Pléiades 0.5m) | 2018-05-21 10:49 (142 Desc) | $+67.33\text{ h}$ ($67.33\text{ h}$) | $\le 72\text{ h}$ Sens. | $96,850$ ($4.11\%$) | $13,389$ ($13.82\%$) | Test ($H$) |
+| EMSR439 Bangladesh | Coastal Estuary / Tidal | EPSG:32646 | 2020-05-24 04:36 (COSMO-SkyMed 1m) | 2020-05-23 23:48 (77 Desc) | −4.79 h | ≤24 h Primary | 102,236 (4.33%) | 2,707 (2.65%) | Dev |
+| EMSR629 Pakistan | Inland Riverine Mega | EPSG:32642 | 2022-08-30 07:45 (SPOT-6/7 6.0m) | 2022-08-30 01:26 (78 Desc) | −6.32 h | ≤24 h Primary | 2,348,575 (99.55%) | 1,053,337 (44.85%) | Dev |
+| EMSR548 Italy (Catania) | Inland Riverine Pluvial | EPSG:32633 | 2021-10-26 10:14 (SPOT-6/7 + S1) | 2021-10-25 16:55 (44 Asc) | −17.30 h | ≤24 h Primary | 2,289,086 (97.02%) | 5,688 (0.25%) | Dev |
+| EMSR348 Mozambique | Coastal Estuarine Tidal | EPSG:32737 | 2019-03-20 08:45 (S1 2019-03-15) | 2019-03-20 03:08 (6 Desc) | −5.62 h | ≤24 h Primary | 2,342,979 (99.31%) | 123,642 (5.28%) | Test (H) |
+| EMSR468 Italy (Tanaro) | Steep Alpine Pluvial | EPSG:32632 | 2020-10-04 10:30 (S2 2020-10-03) | 2020-10-03 17:23 (88 Asc) | −17.11 h | ≤24 h Primary | 1,839,857 (77.98%) | 8,973 (0.49%) | Test (M) |
+| EMSR517 Germany (Moselle) | Temperate Fluvial Basin | EPSG:32632 | 2021-07-15 11:15 (Same-pass S1) | 2021-07-15 05:51 (37 Desc) | −5.40 h | ≤24 h Primary | 837,973 (35.52%) | 614 (0.07%) | Test (M) |
+| EMSR464 Vietnam | Tropical Monsoon Pluvial | EPSG:32648 | 2020-10-20 03:20 (CSK Sept 18*) | 2020-10-18 11:05 (128 Asc) | −40.24 h | ≤48 h Sens. | 595,702 (25.25%) | 10,067 (1.69%) | Test (M) |
+| EMSR357 India (Mahanadi) | Coastal / Riverine Delta | EPSG:32645 | 2019-05-04 06:00 (TSX / CSK) | 2019-05-06 12:20 (85 Asc) | +54.34 h | ≤72 h Sens. | 2,359,296 (100.00%) | 90,804 (3.85%) | Test (H) |
+| EMSR445 Ukraine (Prut) | Fluvial Valley | EPSG:32635 | 2020-06-25 08:30 (S1 2020-06-26) | 2020-06-25 04:20 (109 Desc) | −4.16 h | ≤24 h Primary | 858,795 (36.40%) | 22,805 (2.66%) | Test (M) |
+| EMSR567 Australia (Mary) | Inland Fluvial Basin | EPSG:32756 | 2022-02-28 09:12 (RADARSAT-2 3m) | 2022-02-23 19:14 (147 Desc) | −109.96 h | >72 h Excluded* | 796,419 (33.76%) | 108,001 (13.56%) | Test (M) |
+| EMSR286 Colombia (Cauca) | Dissected Alpine Valley | EPSG:32618 | 2018-05-18 15:30 (Pléiades 0.5–1.5m) | 2018-05-21 10:49 (142 Desc) | +67.33 h | ≤72 h Sens. | 96,850 (4.11%) | 13,389 (13.82%) | Test (H) |
 
-*Notes:* Held-out activations ($N=8$) divide chronologically into Modern ($M$, 2020–2022, $N=5$) and Historical ($H$, 2018–2019, $N=3$). Complete pre-event timestamps, repeat cycles (6–24 d), causal S2 gaps, and ERA5 windows appear in Supplementary Table S5.
+*Notes:* Held-out activations ($N=8$) divide chronologically into Modern ($M$, 2020–2022, $N=5$) and Historical ($H$, 2018–2019, $N=3$). Official CEMS source.dbf imagery attribution and provenance classifications appear in Supplementary Table S3b; complete pre-event timestamps, repeat cycles (6–24 d), causal S2 gaps, and ERA5 windows appear in Supplementary Table S5.
+<!-- portrait -->
 
 ---
 
@@ -147,7 +149,7 @@ All thresholds and ranges reflect physical bounds fixed prior to held-out testin
 
 ### 2.4 Biophysical Regime Routing and Configuration Parameters
 Pre-event DEM elevation, slope, and JRC water occurrence descriptors computed over each $1536 \times 1536$ tile deterministically classify each AOI (version 0.2):
-- **Separation of Config-Driven Presets vs. Branch-Selection Rules:** Numeric fusion parameter presets for all five branches ($w_{\mathrm{SAR}}$, $w_{\mathrm{opt}}$, linear weights, $\Delta\sigma^0_{\mathrm{thresh}}$, $f_{\mathrm{max}}$, and slope transition angles) are stored declaratively in operative_config.json and loaded via load_regime_router_config() (Supplementary Table S6). Conversely, the biophysical branch-selection thresholds (e.g., relief $> 60\text{ m}$, steep $> 10\%$, coastal/marine $> 4\%$, elevation percentiles) and linear confidence formulas ($C$) remain encoded programmatically inside classify_biophysical_regime().
+- **Separation of Config-Driven Presets vs. Branch-Selection Rules:** Numeric fusion parameter presets for all five branches ($w_{\mathrm{SAR}}$, $w_{\mathrm{opt}}$, linear weights, $\Delta\sigma^0_{\mathrm{thresh}}$, $f_{\mathrm{max}}$, and slope transition angles) are stored declaratively in operative_config.json and loaded via load_regime_router_config() (Supplementary Table S6). Conversely, the biophysical branch-selection thresholds (e.g., tile relief $P_{90} - P_{10} > 60\text{ m}$, steep fraction $> 10\%$, coastal marine fraction $> 4\%$, elevation percentiles) and linear confidence formulas ($C$) remain encoded programmatically inside classify_biophysical_regime().
 - **INLAND_RIVERINE_PLUVIAL** (EMSR548, EMSR468, EMSR517, EMSR445, EMSR567, EMSR286): $w_{\mathrm{SAR}}=0.35$, $w_{\mathrm{opt}}=0.25$, tightened slope ramp $6^\circ\text{–}12^\circ$.
 - **COASTAL_ESTUARINE_TIDAL** (EMSR439, EMSR348, EMSR464, EMSR357): $w_{\mathrm{SAR}}=0.32$, $w_{\mathrm{opt}}=0.28$, stricter backscatter change threshold $\Delta\sigma^0_{\mathrm{VV}} \le -2.2\text{ dB}$, permanent water cap $f_{\mathrm{max}} = 0.75$.
 - **INLAND_RIVERINE_MEGA** (EMSR629): $w_{\mathrm{SAR}}=0.40$, $w_{\mathrm{opt}}=0.25$, global slope $8^\circ\text{–}15^\circ$ and $f_{\mathrm{max}} = 0.80$.
@@ -170,28 +172,33 @@ $$O = S_{\mathrm{scale}} \times W_{\mathrm{water}} \times G_{\mathrm{geom}} \tim
 #### Development Calibration Sweep ($T_{\mathrm{det}} = 0.20, O \ge 0.50$)
 Executed strictly across the CEMS-assessed pixels ($M_{\mathrm{ref\text{-}valid}}$) of the three development events (EMSR439 $102,236$ px, EMSR629 $2,348,575$ px, EMSR548 $2,289,086$ px; $4,739,897$ total valid px), the pre-frozen operating point $(T_{\mathrm{det}} = 0.20, O \ge 0.50)$ yielded development macro $F_1 = 0.2722$ and pooled $F_1 = 0.7491$ (EMSR439: $F_1 = 0.0000$, $60$ FP; EMSR629: Precision $69.77\%$, Recall $84.07\%$, $F_1 = 0.7626$, $380,672$ FP; EMSR548: Precision $3.08\%$, Recall $22.28\%$, $F_1 = 0.0541$, $35,516$ FP), reducing development false positives by $4.3\%$ ($434,843$ to $416,248$ px) and separating raw ranking Brier Skill Score from $+0.12$ ($O < 0.50$) to $+0.43$ ($O \ge 0.50$). Although the empirical development discrete maximum lay at $(0.25, 0.70)$ (macro $F_1 = 0.2812$, pooled $F_1 = 0.7653$), $(0.20, 0.50)$ was retained zero-shot prior to held-out evaluation.
 
-| Threshold Pair $(T_{\mathrm{det}}, O_{\mathrm{thresh}})$ | Dev Macro $F_1$ | Dev Pooled $F_1$ | Dev FP Pixels | Raw FP Suppression vs. $O \ge 0$ |
+| Threshold Pair (T_det, O_thresh) | Dev Macro F1 | Dev Pooled F1 | Dev FP Pixels | Raw FP Suppression vs. O ≥ 0 |
 | :--- | :--- | :--- | :--- | :--- |
-| $(0.18, 0.50)$ | $0.2693$ | $0.7423$ | $471,402$ | $-8.41\%$ (more FPs) |
-| **$(0.20, 0.50)$ Frozen** | **$0.2722$** | **$0.7491$** | **$416,248$** | **$+4.28\%$** ($434,843 \to 416,248$) |
-| $(0.22, 0.50)$ | $0.2741$ | $0.7538$ | $366,374$ | $+15.75\%$ |
-| $(0.25, 0.70)$ Empirical Max | $0.2812$ | $0.7653$ | $274,852$ | $+36.79\%$ |
+| (0.18, 0.50) | 0.2693 | 0.7423 | 471,402 | −8.41% (more FPs) |
+| **(0.20, 0.50) Frozen** | **0.2722** | **0.7491** | **416,248** | **+4.28%** (434,843 to 416,248) |
+| (0.22, 0.50) | 0.2741 | 0.7538 | 366,374 | +15.75% |
+| (0.25, 0.70) Empirical Max | 0.2812 | 0.7653 | 274,852 | +36.79% |
 
-#### Physical Variable Sharing and Pipeline Dependency Structure
-Table 1b audits every biophysical variable across all four pipeline modules to distinguish shared dependencies from variables exclusive to physical observability ($O$). While topographic slope $\theta$ and JRC water occurrence $f_{\mathrm{perm}}$ enter both candidate fusion ($M_{\mathrm{terrain}}$, $M_{\mathrm{novelty}}$) and observability ($T_{\mathrm{terrain}}$, $W_{\mathrm{water}}$, $S_{\mathrm{scale}}$), four structural signals enter $O$ without entering $S_{\mathrm{cand}}$: local $50\text{ m}$ relief roughness ($\Delta h_{50\mathrm{m}} \to G_{\mathrm{geom}}$), potential-valley Euclidean corridor inradius ($d_{\mathrm{valley}} \to S_{\mathrm{scale}}$), coastal elevation threshold ($h \le 2.5\text{ m} \to W_{\mathrm{water}}$), and missing-swath/cloud telemetry completeness ($D_{\mathrm{validity}}$). Conversely, reference-validity masking ($M_{\mathrm{ref\text{-}valid}}$) depends solely on external CEMS analyst boundaries (areaOfInterestA, imageFootprintA, and Not Analysed) and shares zero physical inputs with any model channel. Section 3.3 (Tables 4c and 4e) evaluates circularity directly via disjoint component ablation ($O_{\mathrm{excl}} = G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$) and score-stratified conditional error tests.
+#### Physical Variable Sharing and Partial Non-Circularity
+The dependency audit in Table 1b distinguishes direct evidence-fusion inputs from variables used in observability assessment and regime routing across three explicit dependency categories: (1) variables directly shared between evidence fusion and observability, (2) structural descriptors used in observability without directly entering global evidence fusion—although contributing to regime routing or auxiliary masks—and (3) indicators exclusive to observability that enter neither evidence fusion nor regime routing. Topographic slope ($\theta$), historical water occurrence ($f_{\mathrm{perm}}$), and coastal elevation ($h$) are shared physical predictors, while local $50\text{ m}$ DEM relief ($\Delta h_{50\mathrm{m}}$), potential-valley corridor inradius ($d_{\mathrm{valley}}$), and binary sensor-availability completeness ($D_{\mathrm{validity}}$) contribute to observability without directly entering the continuous global flood-evidence formula.
 
-**Table 1b** Complete input-variable dependency matrix across Evidence Fusion ($S_{\mathrm{cand}}$), Regime Routing, Continuous Observability ($O$), and Reference Evaluation Mask ($M_{\mathrm{ref\text{-}valid}}$)
-| Input Variable / Layer | Source Dataset | Evidence Fusion ($S_{\mathrm{cand}}$) | Regime Router (v0.2) | Observability Index ($O$) | Evaluation Domain ($M_{\mathrm{ref\text{-}valid}}$) | Exclusivity Status |
+However, the absence of a direct evidence-fusion term does not establish complete statistical independence, because scene-level elevation relief ($P_{90} - P_{10}$) influences regime selection in classify_biophysical_regime(), potential-valley mask $V$ references $\theta \le 5^\circ \lor f_{\mathrm{perm}} > 0$, and coastal intertidal pre-masking uses DEM elevation and JRC occurrence on coastal tiles. Even when regime assignments are held fixed to the unrouted Global Baseline ($C = 0$, removing regime-router dependencies; Section 3.3), retaining only $G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$ ($0.25866$ Macro AP) or strictly $G_{\mathrm{geom}} \cdot D_{\mathrm{validity}}$ ($0.26250$ Macro AP vs. $0.20437$ full / $0.20596$ random) preserves the ranking lift, yet underlying terrain morphology remains physically coupled across landforms. We therefore interpret the disjoint-component and unrouted experiments strictly as a **partial non-circularity assessment** rather than proof of complete independence between the two branches. The reference-validity mask ($M_{\mathrm{ref\text{-}valid}}$) remains separately derived from external CEMS analyst-defined boundaries and does not use model-predicted flood labels.
+
+<!-- landscape -->
+**Table 1b** Input-variable dependency audit across Evidence Fusion ($S_{\mathrm{cand}}$), Regime Routing, Continuous Observability ($O$), and Reference Validity ($M_{\mathrm{ref\text{-}valid}}$)
+| Input Variable / Layer | Source Dataset | Evidence Fusion (S_cand) | Regime Router (v0.2) | Observability Index (O) | Reference Mask (M_ref-valid) | Three-Category Dependency Classification |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Backscatter $\sigma^0_{\mathrm{VV}}, \sigma^0_{\mathrm{VH}}$ | Sentinel-1 RTC | $S_{\mathrm{SAR}}$ amplitude & change | Not used | $D_{\mathrm{SAR}}$ validity indicator only | Not used | Value in $S_{\mathrm{cand}}$; binary validity in $O$ |
-| Reflectances B03/B08/B11 & SCL | Sentinel-2 L2A | $S_{\mathrm{opt}}$ (clear $\mathrm{SCL} \in \{4,5,6\}$) | Not used | $D_{\mathrm{opt}}$ clear indicator only | Not used | Reflectance in $S_{\mathrm{cand}}$; clear flag in $O$ |
-| ERA5 hourly $P_{72\mathrm{h}}, Z_{\mathrm{rain}}$ | Open-Meteo ERA5 | Uniform tile gate $M_{\mathrm{rain}}$ | Not used | Not used | Not used | Exclusive to $S_{\mathrm{cand}}$ |
-| Local DEM slope $\theta$ (deg) | Copernicus DEM | Plausibility $M_{\mathrm{terrain}}$ ($\theta_{\mathrm{flat}}\text{–}\theta_{\mathrm{cut}}$) | Steepness branch rules | $T_{\mathrm{terrain}}$ & valley mask $V$ | Not used | Shared physical driver |
-| Local $50\text{ m}$ relief $\Delta h_{50\mathrm{m}}$ | Copernicus DEM | Not used | Scene summary relief | $G_{\mathrm{geom}}$ ($1 - \Delta h_{50\mathrm{m}}/150$) | Not used | **Exclusive to $O$** (vs. $S_{\mathrm{cand}}$) |
-| DEM elevation $h$ (m) | Copernicus DEM | Coastal intertidal mask only | Coastal $P_{10} \le 3\text{ m}$ | $W_{\mathrm{water}}$ ($h \le 2.5\text{ m}$) | Not used | Shared in coastal $W_{\mathrm{water}}$ only |
-| Potential-valley inradius $d_{\mathrm{valley}}$ | DEM + JRC | Not used | Not used | $S_{\mathrm{scale}}$ ($20\text{ m}$ cutoff) | Not used | **Exclusive to $O$** |
-| Historical occurrence $f_{\mathrm{perm}}$ | JRC GSW | Novelty gate $M_{\mathrm{novelty}}$ | Coastal/wetland shares | $W_{\mathrm{water}}$ & valley mask $V$ | Not used | Shared water baseline |
-| Analyst AOI / Footprint polygons | Copernicus EMS | Not used (label-blind) | Not used | Not used | $M_{\mathrm{AOI}} \cap M_{\mathrm{Footprint}} \cap \neg M_{\mathrm{NA}}$ | **Exclusive to Reference** |
+| Backscatter σ⁰_VV, σ⁰_VH | Sentinel-1 RTC | Continuous S_SAR amplitude & change | Not used | Binary swath validity D_SAR only | Not used | Continuous value in S_cand; Cat. 3 binary availability in O |
+| Reflectance B03/B08/B11 & SCL | Sentinel-2 L2A | Continuous S_opt (clear SCL 4,5,6) | Not used | Binary clear-sky flag D_opt only | Not used | Continuous reflectance in S_cand; Cat. 3 binary flag in O |
+| Antecedent ERA5 P_72h, Z_rain | Open-Meteo ERA5 | Uniform tile scalar gate M_rain | Not used | Not used | Not used | Exclusive to evidence fusion S_cand (not in O or routing) |
+| Local DEM slope θ (deg) | Copernicus DEM | Plausibility ramp M_terrain | Steep/flat branch fractions | Slope gate T_terrain & mask V | Not used | **Category 1:** Directly shared between fusion, routing, and O |
+| Historical occurrence f_perm | JRC GSW v1.3 | Novelty gate M_novelty | Coastal/wetland/dry shares | Intertidal W_water & mask V | Not used | **Category 1:** Directly shared between fusion, routing, and O |
+| DEM elevation h (m) | Copernicus DEM | Coastal M_intertidal mask only | Mean, P_10, & P_90−P_10 relief | Coastal intertidal W_water (h ≤ 2.5 m) | Not used | **Category 1:** Shared in coastal fusion, routing, and W_water |
+| Local 50 m relief Δh_50m | Copernicus DEM | Not in direct fusion formula | Related via P_90−P_10 scene relief | Radar relief G_geom (1 − Δh_50m/150) | Not used | **Category 2:** In O (not direct fusion), but relief used in routing |
+| Valley corridor inradius d_valley | DEM + JRC | Not in direct fusion formula | Not used in regime router | Corridor proxy S_scale (d_valley/20 m) | Not used | **Category 2:** In O (not fusion/routing); mask V uses θ and f_perm |
+| Combined validity D_validity | S1 + S2 + DEM | Single-sensor fallback in S_water | Finite raster check only | Abstention gate (D_SAR ∨ D_opt) ∧ D_DEM | Not used | **Category 3:** Exclusive to O as binary abstention indicator |
+| CEMS AOI & footprint polygons | Copernicus EMS | Not used (label-blind) | Not used | Not used | M_AOI ∩ M_Footprint ∩ ¬M_NotAnalysed | **External reference only:** Zero model or physical sharing |
+<!-- portrait -->
 
 The tri-state partition ($F \cup N \cup U = \Omega$) guarantees zero affirmative false positives inside $O < 0.50$, and in discrete delivery applies deterministic $2 \times 2$ morphological opening; Section 3.1 reconciles both pre-morphology ($S_{\mathrm{cand}} \ge 0.20$) and post-morphology discrete outputs explicitly.
 
@@ -213,84 +220,136 @@ The tri-state partition ($F \cup N \cup U = \Omega$) guarantees zero affirmative
 
 ### 3.1 Multi-Regime Held-Out Evaluation and Temporal-Matching Sensitivity
 Across all eight held-out unseen validation events ($9,727,871$ CEMS-assessed pixels inside $M_{\mathrm{AOI}} \cap M_{\mathrm{ImageFootprint}} \cap \neg M_{\mathrm{NotAnalysed}}$ out of $18,874,368$ tile pixels; $9,146,497$ unanalyzed pixels excluded under reference_invalid_excluded_pixels), unconstrained multi-modal fusion (Mode B) achieved a macro PR-AUC of $0.20298$ ($\overline{SR}_{\mathrm{event}} = 27.04\times$; direct $\mathrm{AP}_{\mathrm{macro}}/\bar{\pi} = 3.92\times$) and a concatenated pixel-pooled PR-AUC of $0.10999$ ($SR_{\mathrm{pool}} = 2.83\times$ against $\pi_{\mathrm{pool}} = 3.89\%$). Restricting evaluation to the physically resolvable domain ($O \ge 0.50$, $48.69\%$ coverage, $4,736,281$ pixels) increased macro PR-AUC by $+27.7\%$ to $0.25929$ ($\overline{SR}_{\mathrm{event}} = 13.07\times$; direct $\mathrm{AP}_{\mathrm{macro}}/\bar{\pi} = 3.24\times$, with all $8$ of $8$ held-out events exceeding random chance, range $1.79\times\text{–}75.26\times$) and increased concatenated pixel-pooled PR-AUC by $+12.1\%$ to $0.12326$ ($SR_{\mathrm{pool}} = 2.17\times$ against $\pi_{\mathrm{pool, res}} = 5.67\%$) (Table 2a, Fig. 3, Supplementary Figs. S1–S2):
-- In **Ukraine Prut** (EMSR445, $\Delta t = -4.16\text{ h}$), excluding outside-AOI hillsides left $858,795$ valid pixels where AP reached $0.54279$ full ($20.44\times$ chance) and $0.56233$ resolvable ($14.22\times$; $\Delta\mathrm{AP} = +0.01954\;[+0.0121, +0.0296]$; pre-morphology precision $36.36\%$, recall $96.84\%$, $F_1 = 0.5287$; post-$2 \times 2$-opening precision $42.29\%$, $F_1 = 0.5859$).
-- In **Italy Tanaro** (EMSR468, $\Delta t = -17.11\text{ h}$), abstaining on $96.55\%$ steep alpine terrain ($1,776,411 / 1,839,857$ valid px) lifted AP from $0.15435$ to $0.20273$ ($\Delta\mathrm{AP} = +0.04838\;[+0.0244, +0.0797]$; pre-morph precision $28.37\%$; post-morph precision $49.14\%$).
-- In **India Mahanadi** (EMSR357, $\Delta t = +54.34\text{ h}$, orbit 85 ascending), excluding coastal mudflats and the missing western Sentinel-1 swath edge ($D_{\mathrm{SAR}} = 0.4823$) lifted AP from $0.12134$ to $0.18508$ ($\Delta\mathrm{AP} = +0.06374\;[+0.0506, +0.0791]$; precision $18.85\%$, post-morph $21.51\%$).
-- In **Colombia Cauca** (EMSR286, $\Delta t = +67.33\text{ h}$, flood-only), evaluating strictly within its $96,850$-px analyzed canyon footprint (excluding $10,581$ Not Analysed - No data pixels) lifted AP from $0.15208$ to $0.40700$ ($\Delta\mathrm{AP} = +0.25492\;[+0.0971, +0.4655]$; post-morph precision $28.74\%$, recall $87.57\%$).
+- In **Ukraine Prut** (EMSR445, $\Delta t = -4.16\text{ h}$), excluding outside-AOI hillsides left $858,795$ valid pixels where AP reached $0.54279$ full ($20.44\times$ chance) and $0.56233$ resolvable ($14.22\times$; $\Delta\mathrm{AP} = +0.01954$, 95% CI $+0.0121$ to $+0.0296$; pre-morphology precision $36.36\%$, recall $96.84\%$, $F_1 = 0.5287$; post-$2 \times 2$-opening precision $42.29\%$, $F_1 = 0.5859$).
+- In **Italy Tanaro** (EMSR468, $\Delta t = -17.11\text{ h}$), abstaining on $96.55\%$ steep alpine terrain ($1,776,411 / 1,839,857$ valid px) lifted AP from $0.15435$ to $0.20273$ ($\Delta\mathrm{AP} = +0.04838$, 95% CI $+0.0244$ to $+0.0797$; pre-morph precision $28.37\%$; post-morph precision $49.14\%$).
+- In **India Mahanadi** (EMSR357, $\Delta t = +54.34\text{ h}$, orbit 85 ascending), excluding coastal mudflats and the missing western Sentinel-1 swath edge ($D_{\mathrm{SAR}} = 0.4823$) lifted AP from $0.12134$ to $0.18508$ ($\Delta\mathrm{AP} = +0.06374$, 95% CI $+0.0506$ to $+0.0791$; precision $18.85\%$, post-morph $21.51\%$).
+- In **Colombia Cauca** (EMSR286, $\Delta t = +67.33\text{ h}$, flood-only), evaluating strictly within its $96,850$-px analyzed canyon footprint (excluding $10,581$ Not Analysed - No data pixels) lifted AP from $0.15208$ to $0.40700$ ($\Delta\mathrm{AP} = +0.25492$, 95% CI $+0.0971$ to $+0.4655$; post-morph precision $28.74\%$, recall $87.57\%$).
 
-**Table 2a** Event ranking performance, no-skill prevalence ($95\%$ CI), full vs. resolvable PR-AUC ($95\%$ CI), and dual skill ratios ($64 \times 64$ blocks, $B=2,000$; development reference included)
-| Activation & Country | $\Delta t$ (h) & Tier | Valid Px ($N_{\mathrm{valid}}$) | No-Skill AP ($\pi_{\mathrm{full}}$) [$95\%$ CI] | AP (Full) [$95\%$ CI] | Ev. $SR_i$ | Res. Px ($N_{\mathrm{res}}$) | Unres. Frac. [$95\%$ CI] | AP (Res.) [$95\%$ CI] | $\Delta\mathrm{AP}$ [$95\%$ CI] | Res. $SR_i$ |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **Held-Out Pool (N = 8):** | | | | | | | | | | |
-| EMSR348 (Mozambique) | $-5.62$ ($\le 24\text{h}$) | $2,342,979$ | $5.28\%$ [$4.10, 6.51$] | $0.15990$ [$0.1254, 0.1973$] | $3.03\times$ | $1,943,888$ | $17.03\%$ [$14.92, 19.10$] | $0.16086$ [$0.1242, 0.2003$] | $+0.00097$ [$-0.0056, +0.0058$] | $3.10\times$ |
-| EMSR468 (Italy Tanaro) | $-17.11$ ($\le 24\text{h}$) | $1,839,857$ | $0.49\%$ [$0.30, 0.71$] | $0.15435$ [$0.0734, 0.2431$] | $31.65\times$ | $63,446$ | $96.55\%$ [$95.62, 97.40$] | $0.20273$ [$0.1049, 0.3019$] | $+0.04838$ [$+0.0244, +0.0797$] | $3.05\times$ |
-| EMSR517 (Germany Mos.) | $-5.40$ ($\le 24\text{h}$) | $837,973$ | $0.07\%$ [$0.00, 0.18$] | $0.11169$ [$0.0000, 0.3073$] | $152.43\times$ | $306,321$ | $63.45\%$ [$60.08, 66.72$] | $0.14028$ [$0.0000, 0.3504$] | $+0.02860$ [$+0.0000, +0.0519$] | $75.26\times$ |
-| EMSR464 (Vietnam) | $-40.24$ ($\le 48\text{h}$) | $595,702$ | $1.69\%$ [$1.16, 2.27$] | $0.03256$ [$0.0198, 0.0493$] | $1.93\times$ | $549,911$ | $7.69\%$ [$6.46, 9.02$] | $0.03287$ [$0.0198, 0.0503$] | $+0.00030$ [$-0.0002, +0.0010$] | $1.94\times$ |
-| EMSR357 (India Mahanadi) | $+54.34$ ($\le 72\text{h}$) | $2,359,296$ | $3.85\%$ [$3.15, 4.63$] | $0.12134$ [$0.0891, 0.1538$] | $3.15\times$ | $892,262$ | $62.18\%$ [$59.06, 65.57$] | $0.18508$ [$0.1445, 0.2249$] | $+0.06374$ [$+0.0506, +0.0791$] | $3.00\times$ |
-| EMSR445 (Ukraine Prut) | $-4.16$ ($\le 24\text{h}$) | $858,795$ | $2.66\%$ [$1.59, 3.82$] | $0.54279$ [$0.4117, 0.6578$] | $20.44\times$ | $539,658$ | $37.16\%$ [$34.46, 39.94$] | $0.56233$ [$0.4292, 0.6799$] | $+0.01954$ [$+0.0121, +0.0296$] | $14.22\times$ |
-| EMSR567 (Australia Mary)* | $-109.96$ ($> 72\text{h}^*$) | $796,419$ | $13.56\%$ [$10.51, 16.67$] | $0.34912$ [$0.2836, 0.4096$] | $2.57\times$ | $438,283$ | $44.97\%$ [$43.00, 47.17$] | $0.38316$ [$0.3095, 0.4517$] | $+0.03404$ [$+0.0210, +0.0459$] | $2.19\times$ |
-| EMSR286 (Colombia Cauca) | $+67.33$ ($\le 72\text{h}$) | $96,850$ | $13.82\%$ [$5.66, 23.13$] | $0.15208$ [$0.0736, 0.2422$] | $1.10\times$ | $2,512$ | $97.41\%$ [$95.72, 98.91$] | $0.40700$ [$0.2358, 0.6160$] | $+0.25492$ [$+0.0971, +0.4655$] | $1.79\times$ |
-| **Validation Macro (Mean/Ev)** | — | **$1,215,984$** | **$\bar{\pi}=5.18\%$** | **$0.20298$** | **$\overline{SR}_{\mathrm{event}}=27.04\times$** | **$592,035$** | **$50.80\%$** | **$0.25929$** | **$+0.05631$ ($+27.7\%$)** | **$\overline{SR}_{\mathrm{event}}=13.07\times$** |
-| **Validation Pool (Total Px)** | — | **$9,727,871$** | **$\pi_{\mathrm{pool}}=3.89\%$** | **$0.10999$** | **$SR_{\mathrm{pool}}=2.83\times$** | **$4,736,281$** | **$51.31\%$** | **$0.12326$** | **$+0.01327$ ($+12.1\%$)** | **$SR_{\mathrm{pool}}=2.17\times$** |
-| *Development Cohort (N=3):* | | | | | | | | | | |
-| EMSR439 (Bangladesh)† | $-4.79$ ($\le 24\text{h}$) | $102,236$ | $2.65\%$ | $0.03797$ [$0.0209, 0.0604$] | $1.43\times$ | $92,548$ | $9.48\%$ | $0.04186$ [$0.0231, 0.0654$] | $+0.00389$ [$-0.0028, +0.0108$] | $1.54\times$ |
-| EMSR629 (Pakistan)† | $-6.32$ ($\le 24\text{h}$) | $2,348,575$ | $44.85\%$ | $0.85381$ [$0.8364, 0.8691$] | $1.90\times$ | $2,294,246$ | $2.31\%$ | $0.85751$ [$0.8401, 0.8725$] | $+0.00370$ [$+0.0032, +0.0043$] | $1.88\times$ |
-| EMSR548 (Italy Catania)† | $-17.30$ ($\le 24\text{h}$) | $2,289,086$ | $0.25\%$ | $0.01901$ [$0.0042, 0.0446$] | $7.65\times$ | $1,520,656$ | $33.57\%$ | $0.02090$ [$0.0048, 0.0486$] | $+0.00188$ [$-0.0009, +0.0053$] | $6.28\times$ |
-| *Development Macro (Mean/Ev)* | — | *$1,579,966$* | *$15.92\%$* | *$0.30360$* | *$\overline{SR}_{\mathrm{event}}=3.66\times$* | *$1,302,483$* | *$15.12\%$* | *$0.30676$* | *$+0.00316$* | *$\overline{SR}_{\mathrm{event}}=3.23\times$* |
+<!-- landscape -->
+**Table 2a** Event-level ranking performance across held-out validation ($N = 8$) and development ($N = 3$) activations ($64 \times 64$ pixel / $640\text{ m}$ spatial block bootstrap, $B = 2,000$)
 
-† Development activation (excluded from held-out summaries; note favorable Pakistan EMSR629 is a development calibration site rather than representative held-out terrain); * EMSR567 exceeds the $72\text{ h}$ window ($\Delta t = -109.96\text{ h}$). Complete cluster-bootstrap CIs appear in Table 3c; direct $\mathrm{AP}_{\mathrm{macro}}/\bar{\pi}$ is $3.92\times$ (full) and $3.24\times$ (resolvable).
+**Panel A: Full-domain ranking**
+| Event | Δt (h) & Tier | Valid pixels | Prevalence | Prevalence 95% CI | Full AP | Full AP 95% CI | Full skill ratio |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Held-out validation pool (N = 8)** | | | | | | | |
+| EMSR348 (Mozambique) | -5.62 (≤24 h) | 2,342,979 | 5.28% | 4.10% to 6.51% | 0.15990 | 0.1254 to 0.1973 | 3.03× |
+| EMSR468 (Italy Tanaro) | -17.11 (≤24 h) | 1,839,857 | 0.49% | 0.30% to 0.71% | 0.15435 | 0.0734 to 0.2431 | 31.65× |
+| EMSR517 (Germany Moselle) | -5.40 (≤24 h) | 837,973 | 0.07% | 0.00% to 0.18% | 0.11169 | 0.0000 to 0.3073 | 152.43× |
+| EMSR464 (Vietnam) | -40.24 (≤48 h) | 595,702 | 1.69% | 1.16% to 2.27% | 0.03256 | 0.0198 to 0.0493 | 1.93× |
+| EMSR357 (India Mahanadi) | +54.34 (≤72 h) | 2,359,296 | 3.85% | 3.15% to 4.63% | 0.12134 | 0.0891 to 0.1538 | 3.15× |
+| EMSR445 (Ukraine Prut) | -4.16 (≤24 h) | 858,795 | 2.66% | 1.59% to 3.82% | 0.54279 | 0.4117 to 0.6578 | 20.44× |
+| EMSR567 (Australia Mary)* | -109.96 (>72 h*) | 796,419 | 13.56% | 10.51% to 16.67% | 0.34912 | 0.2836 to 0.4096 | 2.57× |
+| EMSR286 (Colombia Cauca) | +67.33 (≤72 h) | 96,850 | 13.82% | 5.66% to 23.13% | 0.15208 | 0.0736 to 0.2422 | 1.10× |
+| **Validation Macro (Mean/Ev)†** | — | **1,215,984** | **5.18%** | — | **0.20298** | **0.1022 to 0.3236** | **27.04×** |
+| **Validation Pool (Total Px)‡** | — | **9,727,871** | **3.89%** | — | **0.10999** | **0.0938 to 0.1265** | **2.83×** |
+| *Development cohort (N = 3, reference only)§* | | | | | | | |
+| EMSR439 (Bangladesh)§ | -4.79 (≤24 h) | 102,236 | 2.65% | 1.56% to 3.89% | 0.03797 | 0.0214 to 0.0588 | 1.43× |
+| EMSR629 (Pakistan)§ | -6.32 (≤24 h) | 2,348,575 | 44.85% | 42.11% to 47.49% | 0.85381 | 0.8363 to 0.8691 | 1.90× |
+| EMSR548 (Italy Catania)§ | -17.30 (≤24 h) | 2,289,086 | 0.25% | 0.11% to 0.41% | 0.01901 | 0.0045 to 0.0436 | 7.65× |
+| *Development Macro (Mean/Ev)* | — | *1,579,966* | *15.92%* | — | *0.30360* | — | *3.66×* |
+
+**Panel B: Resolvable-domain performance (O ≥ 0.50)**
+| Event | Resolvable pixels | Coverage | Unresolved % (95% CI) | Resolvable AP | Resolvable AP 95% CI | AP difference | AP diff. 95% CI | Res. skill ratio |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| **Held-out validation pool (N = 8)** | | | | | | | | |
+| EMSR348 (Mozambique) | 1,943,888 | 82.97% | 17.03%<br>(14.92% to 19.10%) | 0.16086 | 0.1242 to 0.2003 | +0.00097 | -0.0056 to +0.0058 | 3.10× |
+| EMSR468 (Italy Tanaro) | 63,446 | 3.45% | 96.55%<br>(95.62% to 97.40%) | 0.20273 | 0.1049 to 0.3019 | +0.04838 | +0.0244 to +0.0797 | 3.05× |
+| EMSR517 (Germany Moselle) | 306,321 | 36.55% | 63.45%<br>(60.08% to 66.72%) | 0.14028 | 0.0000 to 0.3504 | +0.02860 | +0.0000 to +0.0519 | 75.26× |
+| EMSR464 (Vietnam) | 549,911 | 92.31% | 7.69%<br>(6.46% to 9.02%) | 0.03287 | 0.0198 to 0.0503 | +0.00030 | -0.0002 to +0.0010 | 1.94× |
+| EMSR357 (India Mahanadi) | 892,262 | 37.82% | 62.18%<br>(59.06% to 65.57%) | 0.18508 | 0.1445 to 0.2249 | +0.06374 | +0.0506 to +0.0791 | 3.00× |
+| EMSR445 (Ukraine Prut) | 539,658 | 62.84% | 37.16%<br>(34.46% to 39.94%) | 0.56233 | 0.4292 to 0.6799 | +0.01954 | +0.0121 to +0.0296 | 14.22× |
+| EMSR567 (Australia Mary)* | 438,283 | 55.03% | 44.97%<br>(43.00% to 47.17%) | 0.38316 | 0.3095 to 0.4517 | +0.03404 | +0.0210 to +0.0459 | 2.19× |
+| EMSR286 (Colombia Cauca) | 2,512 | 2.59% | 97.41%<br>(95.72% to 98.91%) | 0.40700 | 0.2358 to 0.6160 | +0.25492 | +0.0971 to +0.4655 | 1.79× |
+| **Validation Macro (Mean/Ev)†** | **592,035** | **46.70%** | **53.30%** | **0.25929** | **0.1404 to 0.3894** | **+0.05631 (+27.7%)** | **+0.0157 to +0.1297** | **13.07×** |
+| **Validation Pool (Total Px)‡** | **4,736,281** | **48.69%** | **51.31%** | **0.12326** | **0.1052 to 0.1422** | **+0.01327 (+12.1%)** | **+0.0087 to +0.0181** | **2.17×** |
+| *Development cohort (N = 3, reference only)§* | | | | | | | | |
+| EMSR439 (Bangladesh)§ | 92,548 | 90.52% | 9.48%<br>(5.40% to 15.37%) | 0.04186 | 0.0231 to 0.0654 | +0.00389 | -0.0028 to +0.0108 | 1.54× |
+| EMSR629 (Pakistan)§ | 2,294,246 | 97.69% | 2.31%<br>(2.06% to 2.56%) | 0.85751 | 0.8401 to 0.8725 | +0.00370 | +0.0032 to +0.0043 | 1.88× |
+| EMSR548 (Italy Catania)§ | 1,520,656 | 66.43% | 33.57%<br>(31.61% to 35.45%) | 0.02090 | 0.0048 to 0.0486 | +0.00188 | -0.0009 to +0.0053 | 6.28× |
+| *Development Macro (Mean/Ev)* | *1,302,483* | *84.88%* | *15.12%* | *0.30676* | — | *+0.00316* | — | *3.23×* |
+
+*Notes:* † Validation Macro 95% CIs come from two-stage hierarchical event-cluster bootstrapping ($N=8$, $B=2,000$; Table 3c); ‡ Validation Pool 95% CIs come from paired $640\text{ m}$ pooled block bootstrapping ($2,515$ AOI blocks, $B=2,000$; Table 3b); § Development activations are excluded from held-out summaries (favorable Pakistan EMSR629 is a development calibration site rather than representative held-out terrain); * EMSR567 exceeds the $72\text{ h}$ window ($\Delta t = -109.96\text{ h}$). Direct $\mathrm{AP}_{\mathrm{macro}}/\bar{\pi}$ equals $3.92\times$ (full) and $3.24\times$ (resolvable).
+<!-- portrait -->
 
 #### 3.1b Temporal-Matching and CEMS Reference-Provenance Sensitivity
 Stratifying the CEMS-assessed held-out pool both by Sentinel-1-to-reference temporal offset and by official CEMS source-sensor provenance (Supplementary Table S3b) confirms consistent observability gains:
-- **Primary $\le 24\text{ h}$ Cohort ($N=4$: EMSR348, EMSR468, EMSR517, EMSR445; $5,879,604$ valid px, $48.53\%$ coverage):** Mode B Macro AP climbs $0.24218 \to 0.26655$ ($+10.1\%$) and Pooled AP climbs $0.18963 \to 0.20474$ (pre-morph precision $21.10\%$, recall $57.50\%$, $272,784$ FP; post-morph precision $26.83\%$, $187,133$ FP), outperforming unconstrained S1 Otsu ($0.13683$ / $0.15433$), SAR Change ($0.19684$ / $0.18938$), and Mode A ($0.25139$ / $0.18393$).
-- **Sensitivity $\le 48\text{ h}$ ($N=5$, adding EMSR464) & $\le 72\text{ h}$ ($N=7$, excluding EMSR567):** Macro AP rises $0.20026 \to 0.21981$ ($+9.8\%$) and $0.18210 \to 0.24159$ ($+32.7\%$); Pooled AP rises $0.10886 \to 0.11036$ and $0.10024 \to 0.11839$.
-- **CEMS Reference-Source Provenance Subsets (Comment 5):** Auditing CEMS source.dbf metadata reveals four held-out events mapped exclusively with non-Sentinel commercial sensors (EMSR357 TerraSAR-X/COSMO-SkyMed, EMSR464 COSMO-SkyMed, EMSR567 RADARSAT-2, EMSR286 Pléiades) and four with Sentinel-derived CEMS products (EMSR348, EMSR468, EMSR445, plus same-minute S1 overlap in EMSR517). On strictly **non-Sentinel references ($N=4$)**, $O \ge 0.50$ lifts Macro AP $+53.9\%$ ($0.16378 \to 0.25203$) and Pooled AP $0.08760 \to 0.09688$; excluding EMSR464’s Sept-18 product vs. Oct-18 S1 storm offset (**non-Sentinel date-matched $N=3$**), Macro AP lifts $+56.7\%$ ($0.20751 \to 0.32508$, Pooled AP $0.16019 \to 0.20130$, Prec $26.21\%$); and excluding both same-pass EMSR517 and EMSR464 (**$N=6$**), Macro AP lifts $+28.5\%$ ($0.24660 \to 0.31686$, Pooled AP $0.16790 \to 0.19697$, Prec $23.44\%$).
+- **Primary $\le 24\text{ h}$ Cohort ($N=4$: EMSR348, EMSR468, EMSR517, EMSR445; $5,879,604$ valid px, $48.53\%$ coverage):** Mode B Macro AP climbs $0.24218$ to $0.26655$ ($+10.1\%$) and Pooled AP climbs $0.18963$ to $0.20474$ (pre-morph precision $21.10\%$, recall $57.50\%$, $272,784$ FP; post-morph precision $26.83\%$, $187,133$ FP), outperforming unconstrained S1 Otsu ($0.13683$ / $0.15433$), SAR Change ($0.19684$ / $0.18938$), and Mode A ($0.25139$ / $0.18393$).
+- **Sensitivity $\le 48\text{ h}$ ($N=5$, adding EMSR464) & $\le 72\text{ h}$ ($N=7$, excluding EMSR567):** Macro AP rises $0.20026$ to $0.21981$ ($+9.8\%$) and $0.18210$ to $0.24159$ ($+32.7\%$); Pooled AP rises $0.10886$ to $0.11036$ and $0.10024$ to $0.11839$.
+- **CEMS Reference-Source Provenance Subsets:** Auditing CEMS source.dbf metadata reveals four held-out events mapped exclusively with non-Sentinel commercial sensors (EMSR357 TerraSAR-X/COSMO-SkyMed, EMSR464 COSMO-SkyMed, EMSR567 RADARSAT-2, EMSR286 Pléiades) and four with Sentinel-derived CEMS products (EMSR348, EMSR468, EMSR445, plus same-minute S1 overlap in EMSR517). On strictly **non-Sentinel references ($N=4$)**, $O \ge 0.50$ lifts Macro AP by $+53.9\%$ ($0.16378$ to $0.25203$) and Pooled AP from $0.08760$ to $0.09688$; excluding EMSR464 (**non-Sentinel date-matched $N=3$: EMSR357, EMSR567, EMSR286**), Macro AP lifts by $+56.7\%$ ($0.20751$ to $0.32508$, Pooled AP $0.16019$ to $0.20130$, precision $26.21\%$). A sensitivity analysis excluding the same-pass Sentinel-1 reference event EMSR517 and the temporally mismatched reference event EMSR464 was additionally conducted ($N=6$: EMSR348, EMSR468, EMSR357, EMSR445, EMSR567, EMSR286; Macro AP $0.24660$ to $0.31686$, $+28.5\%$; Pooled AP $0.16790$ to $0.19697$; precision $23.44\%$). EMSR517 shares the Sentinel-1 acquisition used as model input, whereas EMSR464 relies on a COSMO-SkyMed reference product acquired approximately 30 days before the October 2020 Sentinel-1 model acquisition. This analysis therefore evaluates sensitivity to two distinct reference-provenance limitations rather than treating both cases as same-pass observations.
 
 #### Tri-State Operational Confusion Matrix: Pre- vs. Post-Morphology Reconciliation (Table 2b)
-To report complete event-level operational performance with $640\text{ m}$ spatial uncertainty, Table 2b lists raw pre-morphology resolvable detections (**Panel A:** $S_{\mathrm{cand}} \ge 0.20 \land O \ge 0.50$), deterministic post-$2 \times 2$-opening discrete FLOOD outputs (**Panel B:** removing $127,739$ [$20.7\%$] isolated false-alarm pixels while trading $9,982$ [$8.2\%$] true positives), and unresolved abstention (**Panel C**), with $95\%$ CIs in Table 2b and full confusion/CI ledgers in Supplementary Table S4a. Precision is defined strictly for $TP + FP > 0$ (NA otherwise).
+To separate raw confusion counts cleanly from classification metrics and $640\text{ m}$ spatial block-bootstrap $95\%$ confidence intervals ($B = 2,000$), Table 2b presents pre-morphology resolvable confusion counts (**Panel A**) and classification performance (**Panel B**) for $S_{\mathrm{cand}} \ge 0.20 \land O \ge 0.50$, deterministic post-$2 \times 2$-opening confusion counts (**Panel C**) and classification performance (**Panel D**, removing $127,739$ [$20.7\%$] isolated false-alarm pixels while trading $9,982$ [$8.2\%$] true positives), and unresolved-domain abstention accounting (**Panel E**). Precision is defined strictly when $TP + FP > 0$ (reported as NA otherwise).
 
-**Table 2b** Tri-state operational decomposition inside CEMS assessed footprint $M_{\mathrm{AOI}} \cap M_{\mathrm{ImageFootprint}} \cap \neg M_{\mathrm{NotAnalysed}}$ ($9,727,871$ validated pixels; excluding $9,146,497$ unanalyzed pixels; $95\%$ $640\text{ m}$ block CIs in brackets)
+<!-- landscape -->
+**Table 2b** Tri-state operational confusion matrices and classification performance inside CEMS assessed footprint $M_{\mathrm{AOI}} \cap M_{\mathrm{ImageFootprint}} \cap \neg M_{\mathrm{NotAnalysed}}$ ($9,727,871$ validated pixels; $640\text{ m}$ block-bootstrap $95\%$ CIs in parentheses underneath estimates)
 
-**Panel A: Pre-Morphology Classifier within the Resolvable Domain ($S_{\mathrm{cand}} \ge 0.20 \land O \ge 0.50$, $4,736,281$ Pixels)**
-| Activation & Country | Res. Pixels ($N_{\mathrm{res}}$) | $TP$ | $FP$ | $FN_{\mathrm{res}}$ | $TN_{\mathrm{res}}$ | Precision [$95\%\text{ CI}$] | Recall [$95\%\text{ CI}$] | $F_1$ [$95\%$ CI] | IoU [$95\%$ CI] | Area Bias ($\Delta A/A_{\mathrm{ref}}$) |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| EMSR348 (Mozambique) | $1,943,888$ | $51,089$ | $217,216$ | $49,632$ | $1,625,951$ | $19.04\%$ [$14.71, 23.66$] | $50.72\%$ [$45.23, 55.86$] | $0.2769$ [$0.224, 0.328$] | $0.1607$ [$0.126, 0.196$] | $2.66\times$ ($+166.4\%$) |
-| EMSR468 (Italy Tanaro) | $63,446$ | $756$ | $1,909$ | $3,459$ | $57,322$ | $28.37\%$ [$14.78, 42.25$] | $17.94\%$ [$10.88, 24.61$] | $0.2198$ [$0.129, 0.301$] | $0.1234$ [$0.069, 0.177$] | $0.63\times$ ($-36.8\%$) |
-| EMSR517 (Germany Moselle) | $306,321$ | $424$ | $17,480$ | $147$ | $288,270$ | $2.37\%$ [$0.00, 5.91$] | $74.26\%$ [$53.65, 85.53$] | $0.0459$ [$0.006, 0.111$] | $0.0235$ [$0.000, 0.059$] | $31.36\times$ ($+3,035.6\%$) |
-| EMSR464 (Vietnam) | $549,911$ | $7,374$ | $230,659$ | $1,952$ | $309,926$ | $3.10\%$ [$2.07, 4.22$] | $79.07\%$ [$72.12, 85.04$] | $0.0596$ [$0.040, 0.080$] | $0.0307$ [$0.021, 0.042$] | $25.52\times$ ($+2,452.4\%$) |
-| EMSR357 (India Mahanadi) | $892,262$ | $25,251$ | $108,724$ | $29,769$ | $728,518$ | $18.85\%$ [$14.94, 22.42$] | $45.89\%$ [$40.12, 51.83$] | $0.2672$ [$0.221, 0.307$] | $0.1542$ [$0.125, 0.182$] | $2.44\times$ ($+143.5\%$) |
-| EMSR445 (Ukraine Prut) | $539,658$ | $20,668$ | $36,179$ | $675$ | $482,136$ | $36.36\%$ [$26.05, 45.67$] | $96.84\%$ [$92.50, 98.79$] | $0.5287$ [$0.410, 0.622$] | $0.3593$ [$0.258, 0.452$] | $2.66\times$ ($+166.3\%$) |
-| EMSR567 (Australia Mary) | $438,283$ | $14,964$ | $4,590$ | $61,820$ | $356,909$ | $76.53\%$ [$68.44, 82.02$] | $19.49\%$ [$14.61, 24.49$] | $0.3107$ [$0.242, 0.375$] | $0.1839$ [$0.138, 0.231$] | $0.25\times$ ($-74.5\%$) |
-| EMSR286 (Colombia Cauca) | $2,512$ | $531$ | $1,381$ | $40$ | $560$ | $27.77\%$ [$9.11, 51.72$] | $92.99\%$ [$78.99, 100.0$] | $0.4277$ [$0.164, 0.666$] | $0.2720$ [$0.089, 0.499$] | $3.35\times$ ($+234.9\%$) |
-| **Pre-Morphology Total** | **$4,736,281$** | **$121,057$** | **$618,138$** | **$147,494$** | **$3,849,592$** | **$16.38\%$** | **$45.08\%$** | **$0.2403$** | **$0.1365$** | **$2.75\times$ ($+175.3\%$)** |
+**Panel A: Pre-morphology confusion matrix (resolvable domain: S_cand ≥ 0.20 and O ≥ 0.50, 4,736,281 pixels)**
+| Event | Resolvable pixels | TP | FP | FN | TN |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | 1,943,888 | 51,089 | 217,216 | 49,632 | 1,625,951 |
+| EMSR468 (Italy Tanaro) | 63,446 | 756 | 1,909 | 3,459 | 57,322 |
+| EMSR517 (Germany Moselle) | 306,321 | 424 | 17,480 | 147 | 288,270 |
+| EMSR464 (Vietnam) | 549,911 | 7,374 | 230,659 | 1,952 | 309,926 |
+| EMSR357 (India Mahanadi) | 892,262 | 25,251 | 108,724 | 29,769 | 728,518 |
+| EMSR445 (Ukraine Prut) | 539,658 | 20,668 | 36,179 | 675 | 482,136 |
+| EMSR567 (Australia Mary) | 438,283 | 14,964 | 4,590 | 61,820 | 356,909 |
+| EMSR286 (Colombia Cauca) | 2,512 | 531 | 1,381 | 40 | 560 |
+| **Pre-morphology total** | **4,736,281** | **121,057** | **618,138** | **147,494** | **3,849,592** |
 
-**Panel B: Post-Morphology Operational Output (Discrete FLOOD after $2 \times 2$ Opening, $4,736,281$ Pixels)**
-| Activation & Country | $TP_{\mathrm{post}}$ | $FP_{\mathrm{post}}$ | $FN_{\mathrm{post}}$ | $TN_{\mathrm{post}}$ | Precision [$95\%$ CI] | Recall [$95\%$ CI] | $F_1$ [$95\%$ CI] | IoU [$95\%$ CI] | Area Bias [$95\%$ CI] | FP Removed |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| EMSR348 (Mozambique) | $47,528$ | $150,466$ | $53,193$ | $1,692,701$ | $24.00\%$ [$18.69, 29.60$] | $47.19\%$ [$41.42, 52.59$] | $0.3182$ [$0.262, 0.372$] | $0.1892$ [$0.151, 0.229$] | $1.97\times$ [$1.64, 2.43$] | $-66,750$ ($-30.7\%$) |
-| EMSR468 (Italy Tanaro) | $342$ | $354$ | $3,873$ | $58,877$ | $49.14\%$ [$21.63, 69.66$] | $8.11\%$ [$3.33, 12.80$] | $0.1393$ [$0.058, 0.212$] | $0.0749$ [$0.030, 0.119$] | $0.17\times$ [$0.11, 0.24$] | $-1,555$ ($-81.5\%$) |
-| EMSR517 (Germany Moselle) | $402$ | $8,555$ | $169$ | $297,195$ | $4.49\%$ [$0.00, 11.04$] | $70.40\%$ [$46.35, 83.92$] | $0.0844$ [$0.012, 0.195$] | $0.0440$ [$0.000, 0.107$] | $15.69\times$ [$6.78, 122.8$] | $-8,925$ ($-51.1\%$) |
-| EMSR464 (Vietnam) | $7,156$ | $216,016$ | $2,170$ | $324,569$ | $3.21\%$ [$2.12, 4.38$] | $76.73\%$ [$68.96, 83.38$] | $0.0616$ [$0.041, 0.083$] | $0.0318$ [$0.021, 0.043$] | $23.93\times$ [$17.87, 35.01$] | $-14,643$ ($-6.3\%$) |
-| EMSR357 (India Mahanadi) | $23,282$ | $84,935$ | $31,738$ | $752,307$ | $21.51\%$ [$17.27, 25.54$] | $42.32\%$ [$36.24, 48.51$] | $0.2853$ [$0.238, 0.324$] | $0.1664$ [$0.135, 0.194$] | $1.97\times$ [$1.62, 2.41$] | $-23,789$ ($-21.9\%$) |
-| EMSR445 (Ukraine Prut) | $20,342$ | $27,758$ | $1,001$ | $490,557$ | $42.29\%$ [$30.97, 53.24$] | $95.31\%$ [$90.47, 97.74$] | $0.5859$ [$0.465, 0.683$] | $0.4143$ [$0.303, 0.519$] | $2.25\times$ [$1.80, 3.04$] | $-8,421$ ($-23.3\%$) |
-| EMSR567 (Australia Mary) | $11,523$ | $1,075$ | $65,261$ | $360,424$ | $91.47\%$ [$86.86, 94.42$] | $15.01\%$ [$10.56, 19.51$] | $0.2578$ [$0.189, 0.323$] | $0.1480$ [$0.105, 0.192$] | $0.16\times$ [$0.12, 0.21$] | $-3,515$ ($-76.6\%$) |
-| EMSR286 (Colombia Cauca) | $500$ | $1,240$ | $71$ | $701$ | $28.74\%$ [$8.23, 55.00$] | $87.57\%$ [$62.48, 94.91$] | $0.4327$ [$0.148, 0.678$] | $0.2761$ [$0.080, 0.513$] | $3.05\times$ [$1.62, 8.88$] | $-141$ ($-10.2\%$) |
-| **Post-Morphology Total** | **$111,075$** | **$490,399$** | **$157,476$** | **$3,977,331$** | **$18.47\%$** | **$41.36\%$** | **$0.2553$** | **$0.1464$** | **$2.24\times$ ($+124.0\%$)** | **$-127,739$ ($-20.7\%$)** |
+**Panel B: Pre-morphology classification performance (with 640 m block-bootstrap 95% CIs)**
+| Event | Precision (95% CI) | Recall (95% CI) | F1 (95% CI) | IoU (95% CI) | Area bias (95% CI) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | 19.04%<br>(14.71% to 23.66%) | 50.72%<br>(45.23% to 55.86%) | 0.2769<br>(0.224 to 0.328) | 0.1607<br>(0.126 to 0.196) | 2.66×<br>(2.22× to 3.31×) |
+| EMSR468 (Italy Tanaro) | 28.37%<br>(14.78% to 42.25%) | 17.94%<br>(10.88% to 24.61%) | 0.2198<br>(0.129 to 0.301) | 0.1234<br>(0.069 to 0.177) | 0.63×<br>(0.45× to 0.99×) |
+| EMSR517 (Germany Moselle) | 2.37%<br>(0.00% to 5.91%) | 74.26%<br>(53.65% to 85.53%) | 0.0459<br>(0.006 to 0.111) | 0.0235<br>(0.000 to 0.058) | 31.36×<br>(13.18× to 253.7×) |
+| EMSR464 (Vietnam) | 3.10%<br>(2.07% to 4.22%) | 79.07%<br>(72.12% to 85.04%) | 0.0596<br>(0.040 to 0.080) | 0.0307<br>(0.021 to 0.042) | 25.52×<br>(19.08× to 37.24×) |
+| EMSR357 (India Mahanadi) | 18.85%<br>(14.94% to 22.42%) | 45.89%<br>(40.12% to 51.83%) | 0.2672<br>(0.221 to 0.307) | 0.1542<br>(0.124 to 0.182) | 2.44×<br>(2.02× to 3.02×) |
+| EMSR445 (Ukraine Prut) | 36.36%<br>(26.05% to 45.67%) | 96.84%<br>(92.50% to 98.79%) | 0.5287<br>(0.410 to 0.622) | 0.3593<br>(0.258 to 0.452) | 2.66×<br>(2.12× to 3.72×) |
+| EMSR567 (Australia Mary) | 76.53%<br>(68.44% to 82.02%) | 19.49%<br>(14.61% to 24.49%) | 0.3107<br>(0.242 to 0.375) | 0.1839<br>(0.138 to 0.231) | 0.25×<br>(0.20× to 0.31×) |
+| EMSR286 (Colombia Cauca) | 27.77%<br>(9.11% to 51.72%) | 92.99%<br>(78.99% to 100.00%) | 0.4277<br>(0.164 to 0.666) | 0.2720<br>(0.089 to 0.499) | 3.35×<br>(1.78× to 10.04×) |
+| **Pre-morphology pooled** | **16.38%** | **45.08%** | **0.2403** | **0.1365** | **2.75× (+175.3%)** |
 
-**Panel C: Unresolved-Domain Abstention Accounting ($O < 0.50$, $4,991,590$ Validated Pixels)**
-| Activation & Country | Unres. Valid Pixels | Unres. Valid (%) | Withheld Ref. Flood ($FN_{\mathrm{unres}}$) | Withheld Ref. Background ($TN_{\mathrm{unres}}$) | Withheld Flood (%) | Primary Physical Reason for Abstention |
+**Panel C: Post-morphology confusion matrix (discrete FLOOD after 2 × 2 opening, 4,736,281 pixels)**
+| Event | TP (post) | FP (post) | FN (post) | TN (post) | FP removed vs. pre-morphology |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | 47,528 | 150,466 | 53,193 | 1,692,701 | -66,750 (-30.7%) |
+| EMSR468 (Italy Tanaro) | 342 | 354 | 3,873 | 58,877 | -1,555 (-81.5%) |
+| EMSR517 (Germany Moselle) | 402 | 8,555 | 169 | 297,195 | -8,925 (-51.1%) |
+| EMSR464 (Vietnam) | 7,156 | 216,016 | 2,170 | 324,569 | -14,643 (-6.3%) |
+| EMSR357 (India Mahanadi) | 23,282 | 84,935 | 31,738 | 752,307 | -23,789 (-21.9%) |
+| EMSR445 (Ukraine Prut) | 20,342 | 27,758 | 1,001 | 490,557 | -8,421 (-23.3%) |
+| EMSR567 (Australia Mary) | 11,523 | 1,075 | 65,261 | 360,424 | -3,515 (-76.6%) |
+| EMSR286 (Colombia Cauca) | 500 | 1,240 | 71 | 701 | -141 (-10.2%) |
+| **Post-morphology total** | **111,075** | **490,399** | **157,476** | **3,977,331** | **-127,739 (-20.7%)** |
+
+**Panel D: Post-morphology classification performance (with 640 m block-bootstrap 95% CIs)**
+| Event | Precision (95% CI) | Recall (95% CI) | F1 (95% CI) | IoU (95% CI) | Area bias (95% CI) |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | 24.00%<br>(18.69% to 29.60%) | 47.19%<br>(41.42% to 52.59%) | 0.3182<br>(0.262 to 0.372) | 0.1892<br>(0.151 to 0.229) | 1.97×<br>(1.64× to 2.43×) |
+| EMSR468 (Italy Tanaro) | 49.14%<br>(21.63% to 69.66%) | 8.11%<br>(3.33% to 12.80%) | 0.1393<br>(0.058 to 0.212) | 0.0749<br>(0.030 to 0.119) | 0.17×<br>(0.11× to 0.24×) |
+| EMSR517 (Germany Moselle) | 4.49%<br>(0.00% to 11.04%) | 70.40%<br>(46.35% to 83.92%) | 0.0844<br>(0.012 to 0.195) | 0.0440<br>(0.000 to 0.107) | 15.69×<br>(6.78× to 122.8×) |
+| EMSR464 (Vietnam) | 3.21%<br>(2.12% to 4.38%) | 76.73%<br>(68.96% to 83.38%) | 0.0616<br>(0.041 to 0.083) | 0.0318<br>(0.021 to 0.043) | 23.93×<br>(17.87× to 35.01×) |
+| EMSR357 (India Mahanadi) | 21.51%<br>(17.27% to 25.54%) | 42.32%<br>(36.24% to 48.51%) | 0.2853<br>(0.238 to 0.324) | 0.1664<br>(0.135 to 0.194) | 1.97×<br>(1.62× to 2.41×) |
+| EMSR445 (Ukraine Prut) | 42.29%<br>(30.97% to 53.24%) | 95.31%<br>(90.47% to 97.74%) | 0.5859<br>(0.465 to 0.683) | 0.4143<br>(0.303 to 0.519) | 2.25×<br>(1.80× to 3.04×) |
+| EMSR567 (Australia Mary) | 91.47%<br>(86.86% to 94.42%) | 15.01%<br>(10.56% to 19.51%) | 0.2578<br>(0.189 to 0.323) | 0.1480<br>(0.104 to 0.192) | 0.16×<br>(0.12× to 0.21×) |
+| EMSR286 (Colombia Cauca) | 28.74%<br>(8.23% to 55.00%) | 87.57%<br>(62.48% to 94.91%) | 0.4327<br>(0.148 to 0.678) | 0.2761<br>(0.080 to 0.513) | 3.05×<br>(1.62× to 8.88×) |
+| **Post-morphology pooled** | **18.47%** | **41.36%** | **0.2553** | **0.1464** | **2.24× (+124.0%)** |
+
+**Panel E: Unresolved-domain abstention accounting (O < 0.50, 4,991,590 validated pixels)**
+| Event | Unresolved pixels | Unresolved % (95% CI) | Withheld flood (FN_unres) | Withheld background (TN_unres) | Withheld flood % (95% CI) | Primary physical driver |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| EMSR348 (Mozambique) | $399,091$ | $17.03\%$ | $22,921$ | $376,170$ | $18.54\%$ | Intertidal mudflats & partial S1 swath edge ($D_{\mathrm{SAR}}=0.9212$) |
-| EMSR468 (Italy Tanaro) | $1,776,411$ | $96.55\%$ | $4,758$ | $1,771,653$ | $53.03\%$ | Severe alpine radar shadow & steep relief ($\theta > 15^\circ$) |
-| EMSR517 (Germany Moselle) | $531,652$ | $63.45\%$ | $43$ | $531,609$ | $7.00\%$ | Dissected Moselle gorge slopes & narrow valley corridors |
-| EMSR464 (Vietnam) | $45,791$ | $7.69\%$ | $741$ | $45,050$ | $7.36\%$ | Upland hillslopes along western AOI boundary |
-| EMSR357 (India Mahanadi) | $1,467,034$ | $62.18\%$ | $35,784$ | $1,431,250$ | $39.41\%$ | Western S1 swath edge ($D_{\mathrm{SAR}}=0.4823$) & coastal tidal flats |
-| EMSR445 (Ukraine Prut) | $319,137$ | $37.16\%$ | $1,462$ | $317,675$ | $6.41\%$ | Valley hillslopes & dissected foothill relief |
-| EMSR567 (Australia Mary) | $358,136$ | $44.97\%$ | $31,217$ | $326,919$ | $28.90\%$ | Dissected ridges & narrow creek corridors inside buffered AOI |
-| EMSR286 (Colombia Cauca) | $94,338$ | $97.41\%$ | $12,818$ | $81,520$ | $95.74\%$ | Extreme canyon slopes ($\theta > 25^\circ$), layover & shadow |
-| **Validation Total / Pooled** | **$4,991,590$** | **$51.31\%$** | **$109,744$** | **$4,881,846$** | **$29.01\%$** | **Physical swath limits, steep terrain shadow, & tidal ambiguity** |
+| EMSR348 (Mozambique) | 399,091 | 17.03%<br>(14.92% to 19.10%) | 22,921 | 376,170 | 18.54%<br>(11.34% to 26.24%) | Intertidal mudflats and partial S1 swath edge (D_SAR = 0.9203) |
+| EMSR468 (Italy Tanaro) | 1,776,411 | 96.55%<br>(95.62% to 97.40%) | 4,758 | 1,771,653 | 53.03%<br>(46.07% to 62.50%) | Severe alpine radar shadow and steep relief (slope > 15 deg) |
+| EMSR517 (Germany Moselle) | 531,652 | 63.45%<br>(60.08% to 66.72%) | 43 | 531,609 | 7.00%<br>(4.89% to 10.28%) | Dissected Moselle gorge slopes and narrow valley corridors |
+| EMSR464 (Vietnam) | 45,791 | 7.69%<br>(6.46% to 9.02%) | 741 | 45,050 | 7.36%<br>(3.67% to 12.75%) | Upland hillslopes along western AOI boundary |
+| EMSR357 (India Mahanadi) | 1,467,034 | 62.18%<br>(59.06% to 65.57%) | 35,784 | 1,431,250 | 39.41%<br>(30.91% to 49.24%) | Western S1 swath edge (D_SAR = 0.4823) and coastal tidal flats |
+| EMSR445 (Ukraine Prut) | 319,137 | 37.16%<br>(34.46% to 39.94%) | 1,462 | 317,675 | 6.41%<br>(3.90% to 10.50%) | Valley hillslopes and dissected foothill relief |
+| EMSR567 (Australia Mary) | 358,136 | 44.97%<br>(43.00% to 47.17%) | 31,217 | 326,919 | 28.90%<br>(25.59% to 32.80%) | Dissected ridges and narrow creek corridors inside buffered AOI |
+| EMSR286 (Colombia Cauca) | 94,338 | 97.41%<br>(95.72% to 98.91%) | 12,818 | 81,520 | 95.74%<br>(91.51% to 98.66%) | Extreme canyon slopes (slope > 25 deg), layover, and shadow |
+| **Validation pooled total** | **4,991,590** | **51.31%** | **109,744** | **4,881,846** | **29.01%** | **Missing swath, steep shadow, and tidal flats** |
 
-*Notes:* Full CEMS-assessed reconciled totals equal $9,727,871$ pixels (pre-morphology $TP = 121,057$, $FP = 618,138$, $FN = 257,238$, $TN = 8,731,438$; post-morphology $TP = 111,075$, $FP = 490,399$, $FN = 267,220$, $TN = 8,859,177$; plus $9,146,497$ excluded reference-invalid pixels $= 18,874,368$ tile sum). Vietnam EMSR464 drops from $987,985$ to $230,659$ pre-morph ($216,016$ post-morph) false positives once non-analyzed slopes are masked—yet still accounts for $37.3\%$ of pre-morph ($44.0\%$ of post-morph) held-out FPs.
+*Notes:* Full CEMS-assessed reconciled totals equal $9,727,871$ pixels (pre-morphology $TP = 121,057$, $FP = 618,138$, $FN = 257,238$, $TN = 8,731,438$; post-morphology $TP = 111,075$, $FP = 490,399$, $FN = 267,220$, $TN = 8,859,177$; plus $9,146,497$ excluded reference-invalid pixels $= 18,874,368$ tile sum). Complete development-cohort confusion counts and CIs appear in Supplementary Table S4a.
+<!-- portrait -->
 
 ![Fig. 3 Spatial diagnostic comparisons on 10 m UTM grids](../figures/figure_3_spatial_prediction_vs_reference.png)
 **Fig. 3** Georeferenced five-channel real Earth observation spatial comparisons on label-blind $10.0\text{ m}$ local UTM grids ($15.36\text{ km} \times 15.36\text{ km}$): (Row 1) EMSR629 Pakistan Indus alluvial mega-flood (EPSG:32642); (Row 2) EMSR468 Italy Tanaro alpine gorge (EPSG:32632); (Row 3) EMSR567 Australia Mary River basin (EPSG:32756). Columns: (a) Sentinel-1 $\Delta\sigma^0_{\mathrm{VV}}$ (dB); (b) Continuous Observability Index $O$; (c) Tri-state output (FLOOD cyan, NO_FLOOD slate gray, UNRESOLVED orange); (d) CEMS Rapid Mapping vector flood boundaries (red) within the assessed footprint (teal dashed boundary; excluded unanalyzed areas shaded light gray)
@@ -300,110 +359,149 @@ To report complete event-level operational performance with $640\text{ m}$ spati
 ### 3.2 Observability-Bin Reliability Audit and Spatial Block-Size Sensitivity ($9,727,871$ Valid Pixels)
 Pooling all $9,727,871$ CEMS-assessed pixels across the eight held-out tiles into five observability tiers and resampling across all $2,515$ AOI-intersecting $64 \times 64$ blocks ($640\text{ m} \times 640\text{ m}$, $B = 2,000$) quantifies bin-level precision, PR-AUC, and calibration (Table 3, Fig. 4):
 
-**Table 3** Complete eight-event CEMS-assessed observability-bin reliability audit ($9,727,871$ pixels across $2,515$ pooled $640\text{ m}$ blocks; $B = 2,000$)
-| Observability Bin ($O$) | Valid Pixels | Frac. | Ref. Pos. ($\pi_i$) | $TP$ | $FP$ | Precision [$95\%\text{ CI}$] | Recall | PR-AUC [$95\%\text{ CI}$] | Norm. Skill | $BS_{\mathrm{raw}}$ | $BS_{\mathrm{cal}}$ | $BSS_{\mathrm{cal}}$ |
-| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Bin 1: $[0.00, 0.20)$ | $3,603,239$ | $37.0\%$ | $53,059$ ($1.47\%$) | $11$ | $271$ | $3.90\%$ [$1.25, 7.39$] | $0.02\%$ | $0.0171$ [$0.014, 0.021$] | $1.16\times$ | $0.0147$ | $0.0145$ | $-0.0024$ |
-| Bin 2: $[0.20, 0.40)$ | $968,027$ | $10.0\%$ | $46,078$ ($4.76\%$) | $6,417$ | $33,001$ | $16.28\%$ [$12.89, 19.77$] | $13.93\%$ | $0.1420$ [$0.109, 0.178$] | $2.98\times$ | $0.0439$ | $0.0434$ | $+0.0427$ |
-| Bin 3: $[0.40, 0.60)$ | $968,086$ | $10.0\%$ | $25,091$ ($2.59\%$) | $6,319$ | $28,409$ | $18.20\%$ [$13.81, 22.33$] | $25.18\%$ | $0.1066$ [$0.078, 0.134$] | $4.11\times$ | $0.0259$ | $0.0254$ | $-0.0069$ |
-| Bin 4: $[0.60, 0.80)$ | $728,646$ | $7.5\%$ | $24,477$ ($3.36\%$) | $4,923$ | $36,320$ | $11.94\%$ [$8.76, 15.40$] | $20.11\%$ | $0.0750$ [$0.055, 0.098$] | $2.23\times$ | $0.0365$ | $0.0394$ | $-0.2144$ |
-| Bin 5: $[0.80, 1.00]$ | $3,459,873$ | $35.6\%$ | $229,590$ ($6.64\%$) | $112,633$ | $564,316$ | $16.64\%$ [$14.24, 19.39$] | $49.06\%$ | $0.1304$ [$0.111, 0.153$] | $1.96\times$ | $0.0873$ | $0.1225$ | $-0.9777$ |
+<!-- landscape -->
+**Table 3** Eight-event CEMS-assessed observability-bin reliability audit ($9,727,871$ pixels across $2,515$ pooled $640\text{ m}$ blocks; $B = 2,000$)
+| Observability bin (O) | Valid pixels | Share | Ref. flood (π_i) | TP | FP | Precision (95% CI) | Recall | PR-AUC (95% CI) | Norm. skill | BS_raw / BS_cal | BSS_cal |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| Bin 1: 0.00 to <0.20 | 3,603,239 | 37.0% | 53,059 (1.47%) | 11 | 271 | 3.90%<br>(1.25% to 7.39%) | 0.02% | 0.0171<br>(0.0137 to 0.0209) | 1.16× | 0.0147 / 0.0145 | -0.0024 |
+| Bin 2: 0.20 to <0.40 | 968,027 | 10.0% | 46,078 (4.76%) | 6,417 | 33,001 | 16.28%<br>(12.89% to 19.77%) | 13.93% | 0.1420<br>(0.1087 to 0.1779) | 2.98× | 0.0439 / 0.0434 | +0.0427 |
+| Bin 3: 0.40 to <0.60 | 968,086 | 10.0% | 25,091 (2.59%) | 6,319 | 28,409 | 18.20%<br>(13.81% to 22.33%) | 25.18% | 0.1066<br>(0.0782 to 0.1344) | 4.11× | 0.0259 / 0.0254 | -0.0069 |
+| Bin 4: 0.60 to <0.80 | 728,646 | 7.5% | 24,477 (3.36%) | 4,923 | 36,320 | 11.94%<br>(8.76% to 15.40%) | 20.11% | 0.0750<br>(0.0554 to 0.0980) | 2.23× | 0.0365 / 0.0394 | -0.2144 |
+| Bin 5: 0.80 to 1.00 | 3,459,873 | 35.6% | 229,590 (6.64%) | 112,633 | 564,316 | 16.64%<br>(14.24% to 19.39%) | 49.06% | 0.1304<br>(0.1114 to 0.1531) | 1.96× | 0.0873 / 0.1225 | -0.9777 |
+<!-- portrait -->
 
 ![Fig. 4 Observability-bin reliability audit](../figures/figure_4_observability_calibration.png)
-**Fig. 4** Complete observability-bin reliability audit across $9,727,871$ CEMS-assessed pixels ($2,515$ pooled $64 \times 64$ blocks across all eight held-out events; $B = 2,000$). Precision rises from $3.90\%$ in Bin 1 ($282$ raw detections total) to $11.94\%\text{–}18.20\%$ across Bins 2–5, while PR-AUC rises from near-chance $0.0171$ ($1.16\times$) in Bin 1 to $0.0750\text{–}0.1420$ across Bins 2–5
+**Fig. 4** Complete observability-bin reliability audit across 9,727,871 CEMS-assessed pixels (2,515 pooled 64 × 64 blocks across all eight held-out events; B = 2,000). Precision rises from 3.90% in Bin 1 (282 raw detections total) to 11.94–18.20% across Bins 2–5, while PR-AUC rises from near-chance 0.0171 (1.16×) in Bin 1 to 0.0750–0.1420 across Bins 2–5
 
-Key empirical takeaways from Table 3 and the comprehensive statistical audit (Table 3c):
-1. **Bottom-Tier Blind-Spot Isolation:** In Bin 1 ($O < 0.20$, $37.0\%$ of valid pixels), only $282$ raw detections occur across $3.60\text{M}$ pixels ($11$ $TP$, precision $3.90\%$, AP $0.0171$, $1.16\times$ chance—near random noise). Moving into $O \ge 0.20$ restores signal separation ($11.94\%\text{–}18.20\%$ precision, AP $0.0750\text{–}0.1420$).
-2. **Non-Monotonicity, Event-Cluster Bootstrap, and Individual Within-Event Correlations (Table 3c):** Across Bins 1–5 ($df = 3$), precision yields $r = 0.5770$ ($p = 0.3084$), $\rho = 0.5000$ ($p = 0.3910$), and AP yields $r = 0.5031$ ($p = 0.3875$), $\rho = 0.3000$ ($p = 0.6238$). At event scale ($N = 8$), Fisher-$z$ and bootstrap CIs span wide intervals across zero for both Full AP ($r = +0.092$ [$-0.655, +0.748$], $\rho = +0.071$ [$-0.667, +0.739$]) and Resolvable AP ($r = -0.255$ [$-0.814, +0.548$], $\rho = -0.381$ [$-0.856, +0.443$]). Computing $640\text{ m}$ block correlations separately for all eight events reveals significant positive within-tile association strictly in heterogeneous relief or partial-swath tiles (EMSR357 $r = +0.426$, EMSR286 $r = +0.486$, EMSR468 $r = +0.356$, EMSR567 $r = +0.202$), zero correlation in flat floodplains (EMSR348, EMSR445, EMSR464), and degenerate sampling in EMSR517 ($n_{\mathrm{mixed}} = 3$ blocks). Critically, under **two-stage hierarchical event-cluster bootstrapping** (resampling $N=8$ events first and $640\text{ m}$ blocks second, $B=2,000$), **Macro $\Delta\mathrm{AP}$ stays strictly positive** ($[+0.01566, +0.12974]$, $P>0 = 1.000$; LOEO gain $+13.29\%\text{ to }+39.86\%$), whereas **Pooled $\Delta\mathrm{AP}$ widens across zero** ($[-0.00273, +0.08191]$, $P>0 = 0.9235$), demonstrating directly that cross-event inference remains limited by $N=8$ event clustering. Re-binning into tertiles, quartiles, and deciles confirms non-monotonic skill peaking in moderate-observability plains (Supplementary Table S4b).
-3. **Raw vs. Isotonic Probability Calibration:** Across $9,727,871$ held-out pixels, raw candidate Brier score was $BS_{\mathrm{raw}} = 0.0462$ ($BSS_{\mathrm{raw}} = -0.2362$) and development-fitted isotonic calibration yielded $BS_{\mathrm{cal}} = 0.0588$ ($BSS_{\mathrm{cal}} = -0.5724$), degrading in Bin 5 due to prevalence shift ($44.85\%$ development vs. $3.89\%$ held-out). Thus, scores act strictly as ordinal evidence.
-4. **Spatial Block-Size Sensitivity ($640\text{ m} \to 1,280\text{ m} \to 2,560\text{ m}$, Table 3b):** Because empirical semivariograms of $O$ exceed $2,560\text{ m}$, we repeated fixed-event pooled block resampling at $1,280\text{ m}$ ($662$ blocks) and $2,560\text{ m}$ ($178$ blocks). Fixed-event pooled $\Delta\mathrm{AP}$ CIs remain strictly positive at all three spatial scales (Table 3b), though cluster-level CIs (Table 3c) provide the conservative bound for generalizing across unseen disaster campaigns.
+Key empirical takeaways from Table 3 and the comprehensive statistical audit (Tables 3b–3c):
+1. **Bottom-Tier Blind-Spot Isolation:** In Bin 1 (O < 0.20, 37.0% of valid pixels), only 282 raw detections occur across 3.60M pixels (11 TP, precision 3.90%, PR-AUC 0.0171, 1.16× chance—near random noise). Moving into O ≥ 0.20 restores signal separation, with precision reaching 11.94–18.20% and PR-AUC reaching 0.0750–0.1420 across Bins 2–5.
+2. **Non-Monotonicity, Event-Cluster Bootstrap, and Individual Within-Event Correlations (Table 3c):** Across Bins 1–5 (df = 3), precision yields Pearson r = 0.5770 (p = 0.3084) and Spearman ρ = 0.5000 (p = 0.3910), while PR-AUC yields r = 0.5031 (p = 0.3875) and ρ = 0.3000 (p = 0.6238). At event scale (N = 8), Fisher-z and bootstrap CIs span wide intervals across zero for both Full AP (r = +0.092, 95% CI −0.655 to +0.748; ρ = +0.071, 95% CI −0.667 to +0.739) and Resolvable AP (r = −0.255, 95% CI −0.814 to +0.548; ρ = −0.381, 95% CI −0.856 to +0.443). Computing 640 m block correlations separately for all eight events reveals positive within-tile association strictly in heterogeneous relief or partial-swath tiles (EMSR357 r = +0.426, EMSR286 r = +0.486, EMSR468 r = +0.356, EMSR567 r = +0.202), null trends in flat floodplains (EMSR348, EMSR445, EMSR464), and degenerate sampling in EMSR517 (3 mixed flood blocks). Critically, under **two-stage hierarchical event-cluster bootstrapping** (resampling N = 8 events first and 640 m blocks second, B = 2,000), **Macro ΔAP stays strictly positive** (+0.0157 to +0.1297, P>0 = 1.000; LOEO gain +13.29% to +39.86%), whereas **Pooled ΔAP widens across zero** (−0.0027 to +0.0819, P>0 = 0.9235), demonstrating directly that cross-event inference remains limited by N = 8 event clustering. Re-binning into tertiles, quartiles, and deciles confirms non-monotonic skill peaking in moderate-observability plains (Supplementary Table S4b).
+3. **Raw vs. Isotonic Probability Calibration:** Across all 9,727,871 held-out pixels, the raw candidate Brier score was BS_raw = 0.0462 (BSS_raw = −0.2362), whereas development-fitted isotonic calibration yielded BS_cal = 0.0588 (BSS_cal = −0.5724), degrading in Bin 5 due to prevalence shift (44.85% development vs. 3.89% held-out). Consequently, scores act strictly as ordinal evidence rather than calibrated probabilities.
+4. **Spatial Block-Size Sensitivity (640 m to 2,560 m, Table 3b):** Because empirical semivariograms of O exceed 2,560 m, we repeated fixed-event pooled block resampling at 1,280 m (662 blocks) and 2,560 m (178 blocks). Fixed-event pooled ΔAP CIs remain strictly positive at all three spatial scales (Table 3b), though cluster-level CIs (Table 3c) provide the conservative bound for generalizing across unseen disaster campaigns.
 
-**Table 3b** Executable fixed-event spatial block-size sensitivity ($640\text{ m}$, $1,280\text{ m}$, $2,560\text{ m}$; $B = 2,000$ paired resamples)
-| Block Scale | AOI Blocks | Pooled Full AP [$95\%$ CI] | Pooled Res. AP [$95\%$ CI] | Pooled $\Delta\mathrm{AP}$ [$95\%$ CI] | Bin 5 PR-AUC [$95\%$ CI] | Bin 5 Prec. [$95\%$ CI] | Within-Tile $r$ [$95\%$ CI] |
+<!-- landscape -->
+**Table 3b** Fixed-event spatial block-size sensitivity across $640\text{ m}$, $1,280\text{ m}$, and $2,560\text{ m}$ scales ($B = 2,000$ paired resamples)
+| Block scale | AOI blocks | Pooled Full AP 95% CI | Pooled Res. AP 95% CI | Pooled ΔAP 95% CI | Bin 5 PR-AUC 95% CI | Bin 5 Precision 95% CI | Within-tile r (95% CI) |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| $640\text{ m}$ ($64 \times 64$) | $2,515$ | [$0.09378, 0.12649$] | [$0.10520, 0.14219$] | **[+$0.00874$, +$0.01808$]** | [$0.1114, 0.1531$] | [$14.24\%, 19.39\%$] | $+0.189$ [$-0.331, +0.713$] |
-| $1,280\text{ m}$ ($128 \times 128$) | $662$ | [$0.08529, 0.13980$] | [$0.09626, 0.15696$] | **[+$0.00680$, +$0.02088$]** | [$0.0990, 0.1642$] | [$12.67\%, 20.74\%$] | $+0.171$ [$-0.511, +0.747$] |
-| $2,560\text{ m}$ ($256 \times 256$) | $178$ | [$0.07435, 0.15677$] | [$0.08441, 0.17532$] | **[+$0.00349$, +$0.02544$]** | [$0.0880, 0.1824$] | [$11.21\%, 22.87\%$] | $+0.267$ [$-0.571, +0.881$] |
+| 640 m (64 × 64 px) | 2,515 | 0.0938 to 0.1265 | 0.1052 to 0.1422 | **+0.0087 to +0.0181** | 0.1114 to 0.1531 | 14.24% to 19.39% | +0.189 (-0.331 to +0.713) |
+| 1,280 m (128 × 128 px) | 662 | 0.0853 to 0.1398 | 0.0963 to 0.1570 | **+0.0068 to +0.0209** | 0.0990 to 0.1642 | 12.67% to 20.74% | +0.171 (-0.511 to +0.747) |
+| 2,560 m (256 × 256 px) | 178 | 0.0743 to 0.1568 | 0.0844 to 0.1753 | **+0.0035 to +0.0254** | 0.0880 to 0.1824 | 11.21% to 22.87% | +0.267 (-0.571 to +0.881) |
 
-**Table 3c** Complete statistical support summary: cross-event correlations ($N=8$), individual within-event $640\text{ m}$ block correlations, two-stage hierarchical event-cluster bootstrap ($B=2,000$), and LOEO range ($N=7$)
-| Analysis Level / Event | Sample Scope | Pearson $r$ [$95\%$ CI] | Spearman $\rho$ [$95\%$ CI] | Hierarchical Cluster / LOEO Summary [$95\%$ CI] |
+**Table 3c** Statistical support summary: cross-event correlations ($N=8$), individual within-event $640\text{ m}$ block correlations, two-stage hierarchical event-cluster bootstrap ($B=2,000$), and LOEO range ($N=7$)
+| Analysis level / Event | Sample scope | Pearson r (95% CI) | Spearman ρ (95% CI) | Hierarchical cluster / LOEO summary |
 | :--- | :--- | :--- | :--- | :--- |
-| Cross-Event ($\bar{O}$ vs. Full AP) | $N=8$ events | $+0.092$ [$-0.655, +0.748$] ($p=0.829$) | $+0.071$ [$-0.667, +0.739$] ($p=0.867$) | Boot $r$ CI [$-0.491, +0.949$]; null cross-event linear trend |
-| Cross-Event ($\bar{O}$ vs. Res. AP) | $N=8$ events | $-0.255$ [$-0.814, +0.548$] ($p=0.542$) | $-0.381$ [$-0.856, +0.443$] ($p=0.352$) | Boot $\rho$ CI [$-0.852, +0.340$]; LOEO $\rho \in [-0.643, -0.071]$ |
-| **Two-Stage Cluster Bootstrap** | $N=8 \to 640\text{ m}$ blocks | — | — | Macro $\Delta\mathrm{AP}$ [$+0.01566, +0.12974$] ($P>0=1.00$); Pooled $\Delta\mathrm{AP}$ [$-0.00273, +0.08191$] ($P>0=0.924$) |
-| **Leave-One-Event-Out Range** | $8$ folds ($N=7$ kept) | — | — | Macro Gain $+13.29\%\text{ to }+39.86\%$; Pooled Gain $+3.52\%\text{ to }+22.10\%$ |
-| EMSR348 Within-Event | $576$ ($133$ mixed blocks) | $-0.037$ [$-0.220, +0.159$] | $+0.080$ [$-0.091, +0.257$] | Null linear block trend inside flat delta |
-| EMSR468 Within-Event | $459$ ($54$ mixed blocks) | $+0.356$ [$+0.097, +0.611$] | $+0.246$ [$-0.034, +0.497$] | Positive within-tile relief effect ($r_{\mathrm{Brier}} = +0.633$) |
-| EMSR517 Within-Event | $245$ ($3$ mixed blocks) | $-0.965$ [$-1.000, +1.000$] | $-0.500$ [$-1.000, +1.000$] | Uninformative ($n_{\mathrm{mixed}} = 3$ blocks only) |
-| EMSR464 Within-Event | $173$ ($66$ mixed blocks) | $-0.110$ [$-0.361, +0.125$] | $-0.143$ [$-0.389, +0.110$] | Null within-tile slope trend on flat coastal plain |
-| EMSR357 Within-Event | $576$ ($220$ mixed blocks) | $+0.426$ [$+0.321, +0.524$] | $+0.399$ [$+0.269, +0.518$] | Strong within-tile swath-edge separation ($p < 10^{-9}$) |
-| EMSR445 Within-Event | $226$ ($42$ mixed blocks) | $-0.072$ [$-0.408, +0.273$] | $-0.040$ [$-0.386, +0.315$] | Null within-tile correlation inside floodplain valley |
-| EMSR567 Within-Event | $224$ ($94$ mixed blocks) | $+0.202$ [$+0.000, +0.378$] | $+0.174$ [$-0.042, +0.377$] | Weakly positive within-tile separation ($r_{\mathrm{Brier}} = +0.314$) |
-| EMSR286 Within-Event | $36$ ($18$ mixed blocks) | $+0.486$ [$+0.157, +0.855$] | $+0.472$ [$+0.029, +0.768$] | Positive canyon-wall vs. channel separation |
+| Cross-event (O_mean vs. Full AP) | N = 8 events | +0.092 (−0.655 to +0.748, p = 0.829) | +0.071 (−0.667 to +0.739, p = 0.867) | Bootstrap r CI: −0.491 to +0.949; null cross-event linear trend |
+| Cross-event (O_mean vs. Res. AP) | N = 8 events | −0.255 (−0.814 to +0.548, p = 0.542) | −0.381 (−0.856 to +0.443, p = 0.352) | Bootstrap ρ CI: −0.852 to +0.340; LOEO ρ: −0.643 to −0.071 |
+| **Two-stage cluster bootstrap** | N = 8 events → 640 m blocks | — | — | Macro ΔAP: +0.0157 to +0.1297 (P>0 = 1.00); Pooled ΔAP: −0.0027 to +0.0819 (P>0 = 0.924) |
+| **Leave-one-event-out range** | 8 folds (N = 7 kept) | — | — | Macro gain: +13.29% to +39.86%; Pooled gain: +3.52% to +22.10% |
+| EMSR348 within-event | 576 AOI (133 mixed blocks) | −0.037 (−0.220 to +0.159) | +0.080 (−0.091 to +0.257) | Null linear block trend inside flat delta |
+| EMSR468 within-event | 459 AOI (54 mixed blocks) | +0.356 (+0.097 to +0.611) | +0.246 (−0.034 to +0.497) | Positive within-tile relief effect (r_Brier = +0.633) |
+| EMSR517 within-event | 245 AOI (3 mixed blocks) | −0.965 (−1.000 to +1.000) | −0.500 (−1.000 to +1.000) | Uninformative (only 3 mixed flood blocks) |
+| EMSR464 within-event | 173 AOI (66 mixed blocks) | −0.110 (−0.361 to +0.125) | −0.143 (−0.389 to +0.110) | Null within-tile slope trend on flat coastal plain |
+| EMSR357 within-event | 576 AOI (220 mixed blocks) | +0.426 (+0.321 to +0.524) | +0.399 (+0.269 to +0.518) | Positive within-tile swath-edge separation (p < 1e-9) |
+| EMSR445 within-event | 226 AOI (42 mixed blocks) | −0.072 (−0.408 to +0.273) | −0.040 (−0.386 to +0.315) | Null within-tile correlation inside floodplain valley |
+| EMSR567 within-event | 224 AOI (94 mixed blocks) | +0.202 (+0.000 to +0.378) | +0.174 (−0.042 to +0.377) | Weakly positive within-tile separation (r_Brier = +0.314) |
+| EMSR286 within-event | 36 AOI (18 mixed blocks) | +0.486 (+0.157 to +0.855) | +0.472 (+0.029 to +0.768) | Positive canyon-wall vs. channel separation |
+<!-- portrait -->
 
 ---
 
-### 3.3 Unified Baselines, Fair Matched-Coverage Otsu Controls, and LOCO Ablation
-Evaluated identically with unified Average Precision strictly inside the $9,727,871$ CEMS-assessed held-out pixels (Tables 4a–4c, Figs. 5–6):
+### 3.3 Unified Baselines, Matched-Coverage Controls, Fusion Formulations, and Partial Non-Circularity Tests
+Evaluated identically with unified Average Precision strictly inside the $9,727,871$ CEMS-assessed held-out pixels (Tables 4a–4e, Figs. 5–6):
 
-**Table 4a** Complete five-channel real-EO baselines ($9,727,871$ CEMS-assessed held-out pixels; unified exact Average Precision)
-| Baseline / Configuration | Coverage | Prev. ($\pi_{\mathrm{pool}}$) | Macro PR-AUC | Pooled PR-AUC | Pooled Skill ($SR_{\mathrm{pool}}$) | Mean Event Skill ($\overline{SR}_{\mathrm{event}}$) | False Positive Pixels | Area Bias | Physical Behavior |
+<!-- landscape -->
+**Table 4a** Five-channel real-EO baselines ($9,727,871$ CEMS-assessed held-out pixels; unified exact Average Precision)
+| Baseline / Configuration | Coverage | Prevalence (π_pool) | Macro PR-AUC | Pooled PR-AUC | Pooled skill (SR_pool) | Mean event skill | False positive pixels | Area bias | Physical behavior |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Single-Channel SAR Otsu (S1) | $100.0\%$ | $3.89\%$ | $0.17921$ | $0.14109$ | $3.63\times$ | $4.39\times$ | $2,803,199$ | $8.13\times$ | Highest FP burden ($8.13\times$ bias), weak macro ranking ($8.80\%$ prec., $71.50\%$ rec.) |
-| SAR Amplitude Change ($\Delta\sigma^0$) | $100.0\%$ | $3.89\%$ | $0.23521$ | $0.14891$ | $3.83\times$ | $17.88\times$ | $1,325,936$ | $4.02\times$ | Dual-pol change reduces Otsu clutter ($12.89\%$ prec., $51.87\%$ rec.) |
-| Additive Linear Blend (Mode A) | $100.0\%$ | $3.89\%$ | $0.26453$ | $0.09697$ | $2.49\times$ | $27.56\times$ | $7,976,907$ | $21.99\times$ | Static terms flood uplands ($82.0\%$ domain FP, $4.13\%$ prec.) |
-| Unconstrained Mode B ($O \ge 0$) | $100.0\%$ | $3.89\%$ | $0.20298$ | $0.10999$ | $2.83\times$ | $27.04\times$ | $662,317$ | $2.10\times$ | Multiplicative gating cuts FPs $-91.7\%$ vs. Mode A & $-76.4\%$ vs. Otsu |
-| **Mode B + Observability ($O \ge 0.50$)** | **$48.69\%$** | **$5.67\%$** | **$0.25929$** | **$0.12326$** | $2.17\times$ | $13.07\times$ | **$618,138$** *(pre) / $490,399$ (post)* | $2.75\times$ *(pre) / $2.24\times$ (post)* | **Top Macro AP gain ($+27.7\%$) & lowest FPs ($16.38\%$/$18.47\%$ prec.)** |
+| Single-channel SAR Otsu (S1) | 100.0% | 3.89% | 0.17921 | 0.14109 | 3.63× | 4.39× | 2,803,199 | 8.13× | Highest FP burden (8.80% prec., 71.50% rec.) |
+| SAR amplitude change (Δσ⁰) | 100.0% | 3.89% | 0.23521 | 0.14891 | 3.83× | 17.88× | 1,325,936 | 4.02× | Dual-pol change cuts clutter (12.89% prec., 51.87% rec.) |
+| Additive linear blend (Mode A) | 100.0% | 3.89% | 0.26453 | 0.09697 | 2.49× | 27.56× | 7,976,907 | 21.99× | Static terms flood uplands (82.0% domain FP, 4.13% prec.) |
+| Unconstrained Mode B (O ≥ 0) | 100.0% | 3.89% | 0.20298 | 0.10999 | 2.83× | 27.04× | 662,317 | 2.10× | Multiplicative gating cuts FPs −91.7% vs. Mode A |
+| **Mode B + Observability (O ≥ 0.50)** | **48.69%** | **5.67%** | **0.25929** | **0.12326** | **2.17×** | **13.07×** | **618,138 (pre)**<br>**490,399 (post)** | **2.75× (pre)**<br>**2.24× (post)** | **+27.7% Macro AP gain & lowest FPs (16.38% / 18.47% prec.)** |
 
-**Table 4b** Fair matched-coverage single-factor, cloud/confidence, and Otsu controls ($48.69\%$ valid coverage; $4,736,281$ retained pixels)
-| Control Method | Macro AP | Pooled AP | $SR_{\mathrm{pool}}$ | $\overline{SR}_{\mathrm{event}}$ | Precision | Recall | FP Pixels | Area Bias | Key Trade-off |
+**Table 4b** Matched-coverage single-factor, cloud/confidence, and Otsu controls ($48.69\%$ valid coverage; $4,736,281$ retained pixels)
+| Control method | Macro AP | Pooled AP | SR_pool | Mean event SR | Precision | Recall | FP pixels | Area bias | Key trade-off |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Candidate + Random Retention | $0.20766$ | $0.10811$ | $2.32\times$ | $29.91\times$ | $14.74\%$ | $38.65\%$ | $493,884$ | $2.62\times$ | Unselective baseline ($0.20766$ macro, $0.10811$ pooled) |
-| Candidate + Cloud-Coverage Control | $0.19420$ | $0.11012$ | $2.34\times$ | $32.66\times$ | $15.09\%$ | $39.25\%$ | $491,236$ | $2.60\times$ | Clear S2 priority drops cloudy SAR flood cores & hills alike |
-| Candidate + Model Confidence ($\lvert S - 0.20\rvert$) | $0.30804$ | $0.09385$ | $2.69\times$ | $38.42\times$ | $15.59\%$ | $44.06\%$ | $394,259$ | $2.83\times$ | Collapses Pooled AP to $0.09385$ by pruning marginal floods |
-| Candidate + Geometric Relief ($G_{\mathrm{geom}}$) | $0.25757$ | $0.12782$ | $1.95\times$ | $10.87\times$ | $17.16\%$ | $38.68\%$ | $579,143$ | $2.25\times$ | Strong terrain-shadow ranking isolation |
-| Candidate + Slope Filter ($T_{\mathrm{terrain}}$) | $0.25821$ | $0.12736$ | $1.98\times$ | $11.06\times$ | $17.11\%$ | $38.92\%$ | $575,304$ | $2.27\times$ | Removes steep hillsides; preserves recall on flats |
-| Candidate + Water Mask ($W_{\mathrm{water}}$) | $0.20278$ | $0.10056$ | $2.25\times$ | $22.03\times$ | $14.43\%$ | $39.29\%$ | $493,729$ | $2.72\times$ | Excludes intertidal ambiguity zones while keeping ridges |
-| Candidate + Corridor Inradius ($S_{\mathrm{scale}}$) | $0.21658$ | $0.11216$ | $2.12\times$ | $22.97\times$ | $15.13\%$ | $35.86\%$ | $503,252$ | $2.37\times$ | Excludes narrow corridor margins |
-| Candidate + Validity Mask ($D_{\mathrm{validity}}$) | $0.20956$ | $0.11741$ | $2.91\times$ | $27.08\times$ | $16.44\%$ | $37.91\%$ | $662,317$ | $2.31\times$ | Drops blank swath edges without slope gating |
-| Candidate + Score Top-$k$ Ranking | $0.26824$ | $0.13034$ | $2.08\times$ | $11.21\times$ | $16.44\%$ | $43.86\%$ | $662,317$ | $2.67\times$ | Retains $100\%$ of FPs ($662,317$ px, zero suppression) |
-| Otsu Score Top-$k$ Retention | $0.21596$ | $0.16904$ | $2.69\times$ | $2.77\times$ | $11.45\%$ | $86.45\%$ | $1,988,284$ | $7.55\times$ | High pooled AP & recall, $3.22\times$ more FPs |
-| Otsu + Observability Mask ($O \ge 0.50$) | $0.18464$ | $0.17041$ | $3.01\times$ | $3.27\times$ | $12.60\%$ | $78.70\%$ | $1,466,639$ | $6.25\times$ | Weak Macro AP ($0.18464$), $2.37\times$ more FPs |
-| **$O_{\mathrm{full}}$ (Full Engine, $O \ge 0.50$)** | **$0.25929$** | **$0.12326$** | **$2.17\times$** | **$13.07\times$** | **$16.38\%$** | **$45.08\%$** | **$618,138$** | **$2.75\times$** | **Simultaneous $+27.7\%$ Macro / $+12.1\%$ Pool gain & FP cut** |
+| Candidate + Random retention | 0.20766 | 0.10811 | 2.32× | 29.91× | 14.74% | 38.65% | 493,884 | 2.62× | Unselective baseline (0.20766 macro, 0.10811 pooled) |
+| Candidate + Cloud-coverage control | 0.19420 | 0.11012 | 2.34× | 32.66× | 15.09% | 39.25% | 491,236 | 2.60× | Clear S2 priority drops cloudy SAR flood cores & hills alike |
+| Candidate + Model confidence (abs(S − 0.20)) | 0.30804 | 0.09385 | 2.69× | 38.42× | 15.59% | 44.06% | 394,259 | 2.83× | Collapses Pooled AP to 0.09385 by pruning marginal floods |
+| Candidate + Geometric relief (G_geom) | 0.25757 | 0.12782 | 1.95× | 10.87× | 17.16% | 38.68% | 579,143 | 2.25× | Strong terrain-shadow ranking isolation |
+| Candidate + Slope filter (T_terrain) | 0.25821 | 0.12736 | 1.98× | 11.06× | 17.11% | 38.92% | 575,304 | 2.27× | Removes steep hillsides; preserves recall on flats |
+| Candidate + Water mask (W_water) | 0.20278 | 0.10056 | 2.25× | 22.03× | 14.43% | 39.29% | 493,729 | 2.72× | Excludes intertidal ambiguity zones while keeping ridges |
+| Candidate + Corridor inradius (S_scale) | 0.21658 | 0.11216 | 2.12× | 22.97× | 15.13% | 35.86% | 503,252 | 2.37× | Excludes narrow corridor margins |
+| Candidate + Validity mask (D_validity) | 0.20956 | 0.11741 | 2.91× | 27.08× | 16.44% | 37.91% | 662,317 | 2.31× | Drops blank swath edges without slope gating |
+| Candidate + Score Top-k ranking | 0.26824 | 0.13034 | 2.08× | 11.21× | 16.44% | 43.86% | 662,317 | 2.67× | Retains 100% of FPs (662,317 px, zero suppression) |
+| Otsu Score Top-k retention | 0.21596 | 0.16904 | 2.69× | 2.77× | 11.45% | 86.45% | 1,988,284 | 7.55× | High pooled AP & recall, 3.22× more FPs |
+| Otsu + Observability mask (O ≥ 0.50) | 0.18464 | 0.17041 | 3.01× | 3.27× | 12.60% | 78.70% | 1,466,639 | 6.25× | Weak Macro AP (0.18464), 2.37× more FPs |
+| **Full observability engine (O ≥ 0.50)** | **0.25929** | **0.12326** | **2.17×** | **13.07×** | **16.38%** | **45.08%** | **618,138** | **2.75×** | **Simultaneous +27.7% Macro / +12.1% Pool gain & FP cut** |
 
-**Table 4c** Leave-one-component-out (LOCO) and disjoint-exclusive observability ablation at matched $48.69\%$ valid coverage ($4,736,281$ pixels)
-| LOCO / Disjoint Configuration | Retained Components | Macro AP | Pooled AP | $SR_{\mathrm{pool}}$ | $\overline{SR}_{\mathrm{event}}$ | FP Pixels | FP Change vs. Full |
+**Table 4c** Leave-one-component-out (LOCO) and partial non-circularity observability ablations at matched $48.69\%$ valid coverage ($4,736,281$ pixels)
+| Configuration | Score branch & retained O components | Macro AP | Pooled AP | SR_pool | Mean event SR | FP pixels | Effect relative to full / random baseline |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| **$O_{\mathrm{full}}$ (Full Engine)** | $S \cdot W \cdot G \cdot T \cdot D \ge 0.50$ | **$0.25929$** | **$0.12326$** | $2.17\times$ | $13.07\times$ | **$618,138$** | Reference ($0.0\%$) |
-| $O_{\mathrm{no\text{-}scale}}$ | $W \cdot G \cdot T \cdot D$ (drop inradius) | $0.25954$ | $0.12434$ | $2.15\times$ | $11.16\times$ | $623,497$ | $+0.9\%$ FP inflation |
-| $O_{\mathrm{no\text{-}water}}$ | $S \cdot G \cdot T \cdot D$ (drop water) | $0.26011$ | $0.12791$ | $2.08\times$ | $13.00\times$ | $622,672$ | $+0.7\%$ FP inflation |
-| $O_{\mathrm{no\text{-}geom}}$ | $S \cdot W \cdot T \cdot D$ (drop relief) | $0.25909$ | $0.12327$ | $2.18\times$ | $13.12\times$ | $618,063$ | $-0.0\%$ |
-| $O_{\mathrm{no\text{-}slope}}$ | $S \cdot W \cdot G \cdot D$ (drop slope) | $0.25555$ | $0.12318$ | $2.18\times$ | $14.12\times$ | $613,874$ | $-0.7\%$ ($-0.00374$ Macro AP drop) |
-| $O_{\mathrm{no\text{-}validity}}$ | $S \cdot W \cdot G \cdot T$ (drop valid.) | $0.25731$ | $0.12047$ | $2.06\times$ | $12.99\times$ | $571,275$ | $-7.6\%$ ($-0.00198$ Macro AP drop) |
-| $O_{\mathrm{exclusive}}$ (No shared slope/water) | $G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$ only | $0.25634$ | $0.12781$ | $2.08\times$ | $14.06\times$ | $619,061$ | $+0.1\%$ ($+0.04868$ Macro AP over random) |
-| $O_{\mathrm{random}}$ | Uniform $48.69\%$ random retention | $0.20766$ | $0.10811$ | $2.32\times$ | $29.91\times$ | $493,884$ | Collapses $-0.05163$ Macro AP |
+| **O_full (Full Engine)** | Routed S_cand; S · W · G · T · D ≥ 0.50 | **0.25929** | **0.12326** | 2.17× | 13.07× | **618,138** | Reference (0.0% FP change) |
+| O_no-scale | Routed S_cand; W · G · T · D (drop inradius) | 0.25954 | 0.12434 | 2.15× | 11.16× | 623,497 | +0.9% FP inflation |
+| O_no-water | Routed S_cand; S · G · T · D (drop water) | 0.26011 | 0.12791 | 2.08× | 13.00× | 622,672 | +0.7% FP inflation |
+| O_no-geom | Routed S_cand; S · W · T · D (drop relief) | 0.25909 | 0.12327 | 2.18× | 13.12× | 618,063 | 0.0% FP change |
+| O_no-slope | Routed S_cand; S · W · G · D (drop slope) | 0.25555 | 0.12318 | 2.18× | 14.12× | 613,874 | −0.7% FP (−0.00374 Macro AP drop) |
+| O_no-validity | Routed S_cand; S · W · G · T (drop validity) | 0.25731 | 0.12047 | 2.06× | 12.99× | 571,275 | −7.6% FP (−0.00198 Macro AP drop) |
+| O_exclusive (Routed S_cand) | Routed S_cand; G_geom · S_scale · D_validity | 0.25634 | 0.12781 | 2.08× | 14.06× | 619,061 | +0.04868 Macro AP over routed random (0.20766) |
+| Unrouted Global (C = 0) + O_exclusive | Fixed Global S_global (C = 0); G · S · D | 0.25866 | 0.13339 | — | — | 666,487 | +0.05270 over C=0 random (0.20596; full 0.20437) |
+| Unrouted Global (C = 0) + O_strict | Fixed Global S_global (C = 0); G_geom · D_validity | 0.26250 | 0.13430 | — | — | 671,619 | Removes regime router & S_scale valley mask V |
+| O_random | Routed S_cand; uniform 48.69% random retention | 0.20766 | 0.10811 | 2.32× | 29.91× | 493,884 | Collapses −0.05163 Macro AP vs. O_full |
 
 **Table 4d** Evidence-fusion formulation sensitivity on $9,727,871$ held-out pixels (soft-AND Mode B vs. additive, geometric-mean, and minimum T-norm variants)
-| Fusion Formulation | Cutoff $T_{\mathrm{det}}$ | Macro PR-AUC | Pooled PR-AUC | Precision | Recall | $F_1$ | False Positives | Area Bias |
+| Fusion formulation | Cutoff T_det | Macro PR-AUC | Pooled PR-AUC | Precision | Recall | F1 | False positives | Area bias |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Additive Linear Blending (Mode A) | $0.20$ | $0.26453$ | $0.09697$ | $4.13\%$ | $90.78\%$ | $0.0790$ | $7,976,907$ | $21.99\times$ |
-| Unweighted Geometric Mean ($S_{\mathrm{cand}}^{1/4}$) | $0.20$ | $0.20561$ | $0.11452$ | $8.58\%$ | $74.02\%$ | $0.1538$ | $2,982,845$ | $8.63\times$ |
-| Unweighted Geometric Mean (Rescaled) | $0.6687$ ($0.20^{1/4}$) | $0.20561$ | $0.11452$ | $17.81\%$ | $40.54\%$ | $0.2474$ | $707,770$ | $2.28\times$ |
-| Weighted Geometric Mean ($0.6/0.2/0.1/0.1$) | $0.20$ | $0.20296$ | $0.11952$ | $11.42\%$ | $59.48\%$ | $0.1917$ | $1,744,466$ | $5.21\times$ |
-| Minimum (Gödel) T-Norm ($\min$) | $0.20$ | $0.20153$ | $0.12088$ | $16.94\%$ | $47.20\%$ | $0.2493$ | $875,695$ | $2.79\times$ |
-| **Multiplicative Gating (Mode B, $O \ge 0$)** | $0.20$ | $0.20298$ | $0.10999$ | $16.44\%$ | $34.44\%$ | $0.2226$ | **$662,317$** | **$2.10\times$** |
-| **Multiplicative Gating + $O \ge 0.50$** | $0.20$ | **$0.25929$** | **$0.12326$** | $16.38\%$ | $45.08\%$ | $0.2403$ | **$618,138$** | $2.75\times$ |
+| Additive linear blending (Mode A) | 0.20 | 0.26453 | 0.09697 | 4.13% | 90.78% | 0.0790 | 7,976,907 | 21.99× |
+| Unweighted geometric mean (S_cand^(1/4)) | 0.20 | 0.20561 | 0.11452 | 8.58% | 74.02% | 0.1538 | 2,982,845 | 8.63× |
+| Unweighted geometric mean (rescaled) | 0.6687 (0.20^(1/4)) | 0.20561 | 0.11452 | 17.81% | 40.54% | 0.2474 | 707,770 | 2.28× |
+| Weighted geometric mean (0.6/0.2/0.1/0.1) | 0.20 | 0.20296 | 0.11952 | 11.42% | 59.48% | 0.1917 | 1,744,466 | 5.21× |
+| Minimum (Gödel) T-norm | 0.20 | 0.20153 | 0.12088 | 16.94% | 47.20% | 0.2493 | 875,695 | 2.79× |
+| **Multiplicative gating (Mode B, O ≥ 0)** | 0.20 | 0.20298 | 0.10999 | 16.44% | 34.44% | 0.2226 | **662,317** | **2.10×** |
+| **Multiplicative gating + O ≥ 0.50** | 0.20 | **0.25929** | **0.12326** | 16.38% | 45.08% | 0.2403 | **618,138** | 2.75× |
 
-**Table 4e** Score-stratified conditional circularity control across predicted positives ($S_{\mathrm{cand}} \ge 0.20$, $N = 792,620$ px; Mantel–Haenszel odds ratio $\mathrm{OR}_{\mathrm{MH}} = 1.969$ stratified across Event $\times$ Score Stratum)
-| Candidate Score Stratum ($S_{\mathrm{cand}}$) | Resolvable ($O \ge 0.50$) Det. Px | Resolvable Precision | Unresolvable ($O < 0.50$) Det. Px | Unresolvable Precision | Within-Event Partial $r(O, \mathrm{FP} \mid S_{\mathrm{cand}}, S_{\mathrm{cand}}^2)$ |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| $[0.20, 0.30)$ | $244,012$ | $15.87\%$ | $34,788$ | $13.33\%$ | Five of eight events show negative $O$–FP correlation controlling for $S_{\mathrm{cand}}$: |
-| $[0.30, 0.45)$ | $214,250$ | $19.07\%$ | $13,736$ | $26.07\%$ | EMSR348 $r=-0.129$, EMSR517 $r=-0.106$, EMSR357 $r=-0.137$, |
-| $[0.45, 0.65)$ | $149,374$ | $22.50\%$ | $3,834$ | $23.55\%$ | EMSR445 $r=-0.085$, EMSR567 $r=-0.132$ ($p \le 10^{-60}$); |
-| $[0.65, 1.00]$ | $131,559$ | $5.99\%$ (EMSR464 paddy FPs) | $1,067$ | $11.72\%$ | Null/positive in EMSR468 ($+0.041$), EMSR464 ($+0.007$), EMSR286 ($+0.023$, $p=0.30$) |
+**Table 4e** Score-stratified conditional circularity control across predicted positives ($S_{\mathrm{cand}} \ge 0.20$, $N = 792,620$ pixels across $32$ Event × Candidate-score strata)
+
+**Panel A: Pooled 2 × 2 contingency counts across candidate-score strata (aggregated from 32 Event × Score tables)**
+| Candidate-score stratum (S_cand) | Resolvable flood (a_i) | Resolvable background (b_i) | Resolvable precision | Unresolvable flood (c_i) | Unresolvable background (d_i) | Unresolvable precision |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| 0.20 to <0.30 | 38,728 | 205,284 | 15.87% | 4,637 | 30,151 | 13.33% |
+| 0.30 to <0.45 | 40,875 | 173,495 | 19.07% | 3,583 | 10,162 | 26.07% |
+| 0.45 to <0.65 | 33,593 | 115,712 | 22.50% | 901 | 2,925 | 23.55% |
+| 0.65 to 1.00 | 7,861 | 123,647 | 5.98% | 125 | 941 | 11.73% |
+| **All predicted positives (≥0.20)** | **121,057** | **618,138** | **16.38%** | **9,246** | **44,179** | **17.31%** |
+
+**Panel B: Event × candidate-score Mantel–Haenszel common odds ratio and significance tests**
+| Statistic | Result |
+| :--- | :--- |
+| Unadjusted marginal odds ratio (pooled 2 × 2 across all events) | 0.9358 (resolvable precision 16.38% vs. unresolvable 17.31%; confounded by cross-event composition) |
+| Event-stratified Mantel–Haenszel odds ratio (8 event strata) | 2.2971 |
+| Adjusted Mantel–Haenszel common odds ratio (OR_MH, 32 Event × Score strata) | **1.9693** (1.969 at 3 d.p.; Σ a_i d_i / n_i = 6,558.89, Σ b_i c_i / n_i = 3,330.59; Table S4c) |
+| Analytical 95% CI (Robins–Breslow–Greenland) | 1.9093 to 2.0311 |
+| Spatial 640 m block-bootstrap 95% CI (B = 2,000) | 1.4890 to 2.5449 (two-sided bootstrap p < 0.001) |
+| Two-stage hierarchical event-cluster 95% CI (B = 2,000) | 1.0815 to 3.6455 |
+| Cochran–Mantel–Haenszel statistic & p-value (df = 1) | χ²_CMH = 1,879.42 (continuity-corrected; uncorrected 1,880.01), p < 1e-99 |
+| Sample size & informative strata | 792,620 predicted-positive pixels across 8 events; 32 of 32 non-empty informative Event × Candidate-score strata (Supplementary Table S4c) |
+
+**Panel C: Event-level partial correlation between observability O and binary false-positive outcome controlling for candidate score**
+| Event | Detection blocks (mixed blocks) | Predicted-positive pixels | Partial correlation r_part | Block-cluster 95% CI | Raw p | BH-adjusted q | Inferential interpretation |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | 539 (131 mixed) | 287,391 | -0.1290 | -0.1658 to -0.0889 | 1.33e-10 | 5.31e-10 | Significant negative O–FP association (q < 0.05) |
+| EMSR468 (Italy Tanaro) | 282 (30 mixed) | 4,145 | +0.0403 | -0.0756 to +0.1268 | 0.4331 | 0.5644 | Null conditional association (q ≥ 0.05) |
+| EMSR517 (Germany Moselle) | 229 (3 mixed) | 23,986 | -0.1024 | -0.1455 to -0.0390 | 0.0006 | 0.0013 | Excluded from inference (only 3 mixed blocks) |
+| EMSR464 (Vietnam) | 172 (67 mixed) | 242,873 | +0.0068 | -0.0106 to +0.0284 | 0.4938 | 0.5644 | Null conditional association (q ≥ 0.05) |
+| EMSR357 (India Mahanadi) | 291 (92 mixed) | 142,144 | -0.1367 | -0.1579 to -0.1162 | 1.64e-37 | 1.31e-36 | Significant negative O–FP association (q < 0.05) |
+| EMSR445 (Ukraine Prut) | 219 (41 mixed) | 61,984 | -0.0761 | -0.1386 to -0.0101 | 0.0220 | 0.0353 | Significant negative O–FP association (q < 0.05) |
+| EMSR567 (Australia Mary) | 207 (75 mixed) | 27,958 | -0.1331 | -0.1809 to -0.0763 | 8.01e-07 | 2.13e-06 | Significant negative O–FP association (q < 0.05) |
+| EMSR286 (Colombia Cauca) | 12 (8 mixed) | 2,139 | +0.0230 | -0.1270 to +0.2571 | 0.8040 | 0.8040 | Null conditional association (q ≥ 0.05) |
+
+*Notes:* In Panel B, OR_MH = (Σ_i a_i d_i / n_i) / (Σ_i b_i c_i / n_i) = 6,558.89 / 3,330.59 = 1.9693 is computed strictly across all 32 disjoint Event × Candidate-score strata (reported individually in Supplementary Table S4c and archived in results/flood_v1.0/table_4e_32_strata_2x2.csv) rather than pooling across events; OR_MH > 1 indicates higher odds that a predicted candidate corresponds to CEMS reference flood inside O ≥ 0.50 conditional on event and score stratum. In Panel C, binary false-positive outcome FP = I(ref = 0 | S_cand ≥ 0.20) is conditioned on (S_cand, S_cand²) via quadratic binomial logistic regression (probability-scale residuals) and continuous O via quadratic OLS, refitted inside each 640 m spatial block-cluster bootstrap replicate (B = 2,000), with Benjamini–Hochberg (BH) false-discovery-rate adjustment across all eight events. EMSR517 contains only 3 mixed flood-containing detection blocks out of 229 and is excluded from inferential claims.
+<!-- portrait -->
+
+**Reconciling Marginal vs. Stratified Odds Ratios (Event-Composition / Simpson-Type Reversal):** In Table 4e Panel A, unadjusted marginal pooling across all eight events yields slightly lower precision in the resolvable domain (16.38%, 121,057 / 739,195 px) than in the unresolvable domain (17.31%, 9,246 / 53,425 px; marginal unadjusted OR = 0.9358), whereas the Event × Candidate-score Mantel–Haenszel common odds ratio exceeds unity (OR_MH = 1.9693; Table S4c). This sign reversal is a classic cross-event composition (Simpson-type) effect driven by uneven allocation of predicted positives across events with sharply different baseline flood prevalences: temporally mismatched, low-precision Vietnam EMSR464 (3.10% resolvable vs. 3.43% unresolvable precision) contributes 32.2% (238,033 / 739,195 px) of all resolvable detections—including 90.3% (116,658 / 131,508 px) of the top 0.65 to 1.00 resolvable score stratum—but only 9.1% (4,840 / 53,425 px) of unresolvable detections. Conversely, high-prevalence Australia EMSR567, where resolvable precision exceeds unresolvable precision by +10.80 percentage points (76.53% [14,964 / 19,554] vs. 65.73% [5,524 / 8,404], within-event OR = 1.700), contributes 59.7% (5,524 / 9,246 px) of all unresolvable true-flood pixels while representing only 2.6% of resolvable detections. Within individual activations, resolvable precision exceeds unresolvable precision in five of the eight held-out events (EMSR348: 19.04% vs. 10.06%, OR = 2.103; EMSR517: 2.37% vs. 0.20%, OR = 12.270; EMSR357: 18.85% vs. 1.59%, OR = 14.362; EMSR445: 36.36% vs. 17.81%, OR = 2.636; EMSR567: 76.53% vs. 65.73%, OR = 1.700). Stratifying by event alone reverses the pooled odds ratio from 0.9358 to 2.2971, and stratifying jointly by Event and Candidate-score tier across all 32 strata (Supplementary Table S4c) yields OR_MH = 1.9693.
 
 ![Fig. 5 Risk-coverage curves across held-out pool](../figures/figure_5_risk_coverage_curves.png)
-**Fig. 5** Risk-coverage curves across the CEMS-assessed held-out pool ($9,727,871$ pixels): (a) macro PR-AUC and concatenated pixel-pooled PR-AUC vs. domain coverage fraction; (b) false positive area reduction (%) vs. coverage. The operating point ($O \ge 0.50$, $48.69\%$ coverage) yields $0.25929$ Macro AP ($+27.7\%$), $0.12326$ Pooled AP ($+12.1\%$), and $6.7\%$ additional pre-morphology FP reduction ($662,317 \to 618,138$ px; $490,399$ px post-$2 \times 2$ opening) beyond unconstrained Mode B
+**Fig. 5** Risk-coverage curves across the CEMS-assessed held-out pool ($9,727,871$ pixels): (a) macro PR-AUC and concatenated pixel-pooled PR-AUC vs. domain coverage fraction; (b) false positive area reduction (%) vs. coverage. The operating point ($O \ge 0.50$, $48.69\%$ coverage) yields $0.25929$ Macro AP ($+27.7\%$), $0.12326$ Pooled AP ($+12.1\%$), and $6.7\%$ additional pre-morphology FP reduction ($662,317$ to $618,138$ px; $490,399$ px post-$2 \times 2$ opening) beyond unconstrained Mode B
 
 ![Fig. 6 Chronological cohort comparison and LOCO ablation](../figures/figure_6_temporal_shift_and_ablation.png)
 **Fig. 6** (a) Chronological cross-event cohort comparison (Table 5) across Modern (2020–2022, $N=5$) and Historical (2018–2019, $N=3$) campaigns; (b) matched-coverage ($48.69\%$) leave-one-component-out component ablation (Table 4c)
@@ -411,29 +509,34 @@ Evaluated identically with unified Average Precision strictly inside the $9,727,
 ---
 
 ### 3.4 Chronological Cross-Event Cohort Comparison (2018–2022)
+<!-- landscape -->
 **Table 5** Chronological cross-event cohort comparison ($9,727,871$ CEMS-assessed held-out pixels)
-| Cohort & Activations | Events ($N$) | Full Pool Prev. | Full AP (Macro / Pool) | Full Skill ($\overline{SR}_{\mathrm{event}}$ / $SR_{\mathrm{pool}}$) | Res. Pool Prev. | Res. AP (Macro / Pool) | Res. Skill ($\overline{SR}_{\mathrm{event}}$ / $SR_{\mathrm{pool}}$) | Macro Gain |
+| Cohort & activations | Events (N) | Full pool prev. | Full AP (Macro / Pool) | Full skill (MeanEv / Pool) | Res. pool prev. | Res. AP (Macro / Pool) | Res. skill (MeanEv / Pool) | Macro gain |
 | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
-| Modern (2020–2022): 445, 464, 468, 517, 567 | $5$ | $3.05\%$ | $0.23810$ / $0.08695$ | $41.80\times$ / $2.85\times$ | $5.91\%$ | $0.26427$ / $0.09231$ | $19.33\times$ / $1.56\times$ | $+11.0\%$ |
-| Historical (2018–2019): 286, 348, 357 | $3$ | $4.75\%$ | $0.14444$ / $0.13774$ | $2.43\times$ / $2.90\times$ | $5.51\%$ | $0.25098$ / $0.16636$ | $2.63\times$ / $3.02\times$ | $+73.8\%$ |
-| **Full Held-Out Cohort** | $8$ | $3.89\%$ | $0.20298$ / $0.10999$ | $27.04\times$ / $2.83\times$ | $5.67\%$ | $0.25929$ / $0.12326$ | $13.07\times$ / $2.17\times$ | $+27.7\%$ |
+| Modern (2020–2022): 445, 464, 468, 517, 567 | 5 | 3.05% | 0.23810 / 0.08695 | 41.80× / 2.85× | 5.91% | 0.26427 / 0.09231 | 19.33× / 1.56× | +11.0% |
+| Historical (2018–2019): 286, 348, 357 | 3 | 4.75% | 0.14444 / 0.13774 | 2.43× / 2.90× | 5.51% | 0.25098 / 0.16636 | 2.63× / 3.02× | +73.8% |
+| **Full held-out cohort** | **8** | **3.89%** | **0.20298 / 0.10999** | **27.04× / 2.83×** | **5.67%** | **0.25929 / 0.12326** | **13.07× / 2.17×** | **+27.7%** |
+<!-- portrait -->
 
-Both chronological cohorts gain simultaneously in Macro AP ($+11.0\%$ Modern, $+73.8\%$ Historical) and Pooled AP ($0.08695 \to 0.09231$ Modern, $0.13774 \to 0.16636$ Historical) under $O \ge 0.50$.
+Both chronological cohorts gain simultaneously in Macro AP ($+11.0\%$ Modern, $+73.8\%$ Historical) and Pooled AP ($0.08695$ to $0.09231$ Modern, $0.13774$ to $0.16636$ Historical) under $O \ge 0.50$.
 
 ---
 
-### 3.5 Operational Pipeline Telemetry vs. Unvalidated Trajectory Tracking
-To separate engineering software behavior cleanly from scientific inundation or event-tracking validation (Table 6), deterministic replay and alert-lifecycle tests confirm pipeline execution stability (operational_replay_results.json, alert_reliability_results.json, fault_injection_results.json): $3/3$ historical Pakistan (EMSR629) replay epochs ($512 \times 512$ tiles) completed in $67.4\text{ s}$ mean per-scene compute latency excluding STAC I/O, $6/6$ synthetic alert-lifecycle transitions passed with $0.0\%$ duplicate alerts under hysteresis gating, and $7/7$ injected telemetry fault scenarios transitioned to DATA_BLACKOUT_HOLD. Crucially, however, because the CEMS benchmark dataset provides single-epoch peak delineation snapshots rather than multi-epoch labeled inundation trajectories, external track-level accuracy metrics—track precision, track recall, fragmentation rate, merge rate, missed-event rate, false-track rate, and alert delay relative to true flood onset—were **not evaluated**, and algorithmic polygon linking (245 multi-epoch Pakistan polygons) has not been independently validated.
+### 3.5 Software-Level Execution Telemetry vs. Unvalidated Event Tracking
+The present study evaluates single-epoch inundation mapping feasibility and software-level execution reliability rather than independently validated multi-epoch trajectory tracking (Table 6). Deterministic replay and fault-injection suites (operational_replay_results.json, alert_reliability_results.json, fault_injection_results.json) verify pipeline execution behavior: $3/3$ historical Pakistan (EMSR629) replay epochs ($512 \times 512$ tiles) completed in $67.4\text{ s}$ mean per-scene compute latency excluding STAC I/O, $6/6$ synthetic alert-lifecycle state transitions passed with $0.0\%$ internal hysteresis duplicates ($0.051\text{ ms}$), and $7/7$ injected telemetry corruptions transitioned deterministically to DATA_BLACKOUT_HOLD.
 
-**Table 6** Strict separation of verified pipeline software telemetry from unvalidated external multi-epoch event-tracking metrics
-| Evaluation Category & Metric | Status | Measured Value / Scope | Validation Limitation |
+#### Limitations of Multi-Epoch Event Tracking
+The present benchmark provides single-epoch CEMS flood delineation products rather than continuously labelled flood trajectories. Consequently, the reported replay, alert-lifecycle, and fault-injection experiments establish software-level execution behaviour but do not establish independent event-tracking accuracy. Track precision, track recall, fragmentation, merging, missed-event rate, false-track rate, and alert delay therefore remain unvalidated. Future work will require independent multi-temporal flood reference trajectories to assess these operational properties.
+
+**Table 6** Separation of verified software execution telemetry from unvalidated external multi-epoch event-tracking metrics
+| Evaluation category & metric | Status | Measured value / Scope | Validation limitation |
 | :--- | :--- | :--- | :--- |
-| **A. Pipeline Software & Fault Telemetry** | | | |
-| Multi-epoch replay cycle completion | Verified (software) | $3/3$ passes (Pakistan EMSR629, $512 \times 512$) | Mean $67.4\text{ s}$ compute latency excl. STAC I/O |
-| Synthetic alert state-machine lifecycle | Verified (unit/lifecycle) | $6/6$ passes; $0.0\%$ duplicate alerts ($0.051\text{ ms}$) | Hysteresis guard tested on sequence fixture |
-| Fault-injection blackout hold | Verified (fault tests) | $7/7$ injected corruptions $\to$ DATA_BLACKOUT_HOLD | Deterministic schema/missingness checks |
-| Algorithmic polygon link count | Internal telemetry | $245$ predicted tracks (IoU $\ge 0.15$ or $\le 5\text{ km}$) | Unlabeled prediction linking only |
-| **B. External Multi-Epoch Tracking Accuracy** | | | |
+| **A. Pipeline software & fault telemetry** | | | |
+| Multi-epoch replay cycle completion | Verified (software) | 3/3 passes (Pakistan EMSR629, 512 × 512) | Mean 67.4 s compute latency excl. STAC I/O |
+| Synthetic alert state-machine lifecycle | Verified (unit/lifecycle) | 6/6 passes; 0.0% internal hysteresis duplicates (0.051 ms) | Tested against synthetic sequence fixture only |
+| Fault-injection blackout hold | Verified (fault tests) | 7/7 injected corruptions → DATA_BLACKOUT_HOLD | Deterministic schema and missingness checks |
+| Algorithmic polygon link count | Internal telemetry | 245 linked polygons (IoU ≥ 0.15 or ≤ 5 km) | Unlabeled internal prediction linking only |
+| **B. External multi-epoch tracking accuracy** | | | |
 | Track precision & track recall | **Not Evaluated** | NA — not measured against external ground truth | Single-epoch CEMS polygons lack trajectories |
 | Fragmentation rate & merge rate | **Not Evaluated** | NA | Multi-epoch split/merge truth unavailable |
 | Missed-event rate & false-track rate | **Not Evaluated** | NA | Track accuracy has not been validated |
@@ -444,15 +547,15 @@ To separate engineering software behavior cleanly from scientific inundation or 
 
 ## 4. Discussion and Limitations
 
-### 4.1 Selective Mapping vs. Ranking Trade-Offs Across Regimes
+### 4.1 Selective Mapping vs. Ranking Trade-Offs and Partial Non-Circularity
 Re-evaluating all five baselines strictly within the $9,727,871$ CEMS-assessed pixels under unified exact Average Precision clarifies where multiplicative gating plus physical observability shows feasibility and where it faces clear operational limits:
 1. **Selective Precision and False-Alarm Suppression vs. Otsu & Quality Controls:** Unconstrained Sentinel-1 Otsu achieves higher overall pooled PR-AUC ($0.14109$ full; $0.16904$ Top-$k$; $0.17041$ with $O \ge 0.50$) and higher recall ($71.50\%\text{–}86.45\%$) than Mode B with $O \ge 0.50$ ($0.12326$ pooled AP, $45.08\%$ pre-morph recall), because Otsu liberally flags dark backscatter expanses in high-prevalence events like EMSR348 and EMSR567. However, Otsu incurs $2.37\times\text{–}4.53\times$ more pre-morphology false alarms ($1,466,639\text{–}2,803,199$ FP px vs. $618,138$ px, or $490,399$ px post-opening). At identical $48.69\%$ coverage (Table 4b), Sentinel-2 cloud-free filtering degrades Macro AP to $0.19420$ (worse than random $0.20766$), and decision-margin confidence ranking ($\lvert S - 0.20\rvert$) elevates Macro AP ($0.30804$) only by collapsing Pooled AP to $0.09385$ via retention of extreme background/flood margins and removal of transitional floods.
-2. **Terrain-Driven Gain, Soft-AND Fusion Advantage & Partial Non-Circularity:** Topographic slope ($T_{\mathrm{terrain}}$) and $50\text{ m}$ relief roughness ($G_{\mathrm{geom}}$) drive most ranking gains ($0.25757\text{–}0.25821$ Macro AP alone; Table 4b–c). Importantly, retaining strictly non-shared observability factors ($O_{\mathrm{exclusive}} = G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$; zero slope or JRC inputs) still recovers $0.25634$ Macro AP and $0.12781$ Pooled AP ($+0.04868$ Macro AP over random), while score-stratified Mantel–Haenszel testing yields $\mathrm{OR}_{\mathrm{MH}} = 1.969$ (higher true-flood odds inside $O \ge 0.50$ within identical Event $\times$ Score strata; Table 4e) and five of eight events exhibit significant negative within-event $O$–FP correlation after conditioning on $S_{\mathrm{cand}}$. Similarly, multiplicative gating outperforms additive blending ($7.98\text{M}$ FPs), geometric mean ($2.98\text{M}$ FPs at $T=0.20$; $1.74\text{M}$ FPs weighted), and minimum T-norm ($875,695$ FPs) on false-alarm suppression (Table 4d).
-3. **Lack of Linear Observability Correlation & Hierarchical Event Uncertainty ($N=8$):** Both cross-event ($r = +0.092$ [$-0.655, +0.748$], $\rho = +0.071$ [$-0.667, +0.739$]) and pooled within-tile correlations ($r = +0.189$ [$-0.331, +0.713$]) span zero, with positive intra-tile $O$–AP correlations restricted to steep-terrain or swath-limited sites (EMSR357, EMSR468, EMSR286, EMSR567; Table 3c). Furthermore, two-stage hierarchical event-cluster bootstrapping ($N=8$ events first $\to 640\text{ m}$ blocks second) shows strictly positive Macro $\Delta\mathrm{AP}$ ($[+0.01566, +0.12974]$) alongside zero-spanning Pooled $\Delta\mathrm{AP}$ ($[-0.00273, +0.08191]$), confirming that $N=8$ event clustering leaves population generalization uncertain.
-4. **Tropical Cropland Wetness & EMSR464 Delimitation Mismatch:** In Vietnam EMSR464, extreme antecedent hourly rainfall ($P_{72\mathrm{h}} = 564.2\text{ mm}$, $Z_{\mathrm{rain}} = +5.558$) combined with a 30-day temporal mismatch between the October S1 model scene and the bundled Sept 18 COSMO-SkyMed delineation package (Table S3b) produces $230,659$ pre-morph FPs ($3.10\%$ precision). Intra-tile rainfall fields and InSAR coherence (Chini et al., 2019) remain essential future improvements.
+2. **Terrain-Driven Gain, Soft-AND Fusion Advantage & Partial Non-Circularity:** Topographic slope ($T_{\mathrm{terrain}}$) and $50\text{ m}$ relief roughness ($G_{\mathrm{geom}}$) drive most ranking gains ($0.25757\text{–}0.25821$ Macro AP alone; Table 4b–c). Retaining observability descriptors omitted from direct fusion ($O_{\mathrm{exclusive}} = G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$) recovers $0.25634$ Macro AP ($0.12781$ Pooled AP), and holding regime assignments fixed to the unrouted Global Baseline ($C = 0$) recovers $0.25866$ Macro AP under $O_{\mathrm{exclusive}}$ and $0.26250$ under $G_{\mathrm{geom}} \cdot D_{\mathrm{validity}}$ (vs. $0.20437$ full / $0.20596$ random; Table 4c)—providing evidence of **partial non-circularity**, though not complete statistical independence given shared basin geomorphology and coastal pre-masking (Section 2.5). Across the $32$ Event × Candidate-score strata ($N = 792,620$ predicted-positive pixels; Table 4e and Supplementary Table S4c), adjusting for cross-event composition reverses the confounded marginal odds ratio ($0.9358$; $16.38\%$ resolvable vs. $17.31\%$ unresolvable precision, driven by low-precision EMSR464 dominating resolvable volume while high-prevalence EMSR567 dominates unresolvable flood counts) to an event-stratified odds ratio of $2.2971$ and an Event × Score Mantel–Haenszel odds ratio of $\mathrm{OR}_{\mathrm{MH}} = 1.9693$ (1.969 at 3 d.p.; analytical RBG 95% CI 1.9093 to 2.0311, χ²_CMH = 1,879.42, p < 1e-99; 640 m block-bootstrap 95% CI 1.4890 to 2.5449, p < 0.001; event-cluster 95% CI 1.0815 to 3.6455). At the individual event level under quadratic binomial-logit conditioning and $640\text{ m}$ block-cluster bootstrapping with Benjamini–Hochberg correction across all eight tests, **four of the seven inferentially evaluable events** (EMSR348, EMSR357, EMSR445, and EMSR567; BH $q < 0.05$) show significant negative $O$–FP partial correlations, three (EMSR468, EMSR464, EMSR286; $q \ge 0.56$) are null, and EMSR517 ($3$ mixed detection blocks out of $229$) provides insufficient positive block support for inference. Multiplicative gating likewise curtails false alarms relative to additive blending ($7.98\text{M}$ FPs), geometric mean ($2.98\text{M}$ FPs at $T=0.20$; $1.74\text{M}$ weighted), and minimum T-norm ($875,695$ FPs; Table 4d).
+3. **Lack of Linear Observability Correlation & Hierarchical Event Uncertainty ($N=8$):** Both cross-event ($r = +0.092$, 95% CI $-0.655$ to $+0.748$; $\rho = +0.071$, 95% CI $-0.667$ to $+0.739$) and pooled within-tile correlations ($r = +0.189$, 95% CI $-0.331$ to $+0.713$) span zero, with positive intra-tile $O$–AP correlations restricted to steep-terrain or swath-limited sites (EMSR357, EMSR468, EMSR286, EMSR567; Table 3c). Furthermore, two-stage hierarchical event-cluster bootstrapping ($N=8$ events first $\to 640\text{ m}$ blocks second) shows strictly positive Macro $\Delta\mathrm{AP}$ ($+0.0157$ to $+0.1297$) alongside zero-spanning Pooled $\Delta\mathrm{AP}$ ($-0.0027$ to $+0.0819$), confirming that $N=8$ event clustering leaves population generalization uncertain.
+4. **Tropical Cropland Wetness & EMSR464 Delimitation Mismatch:** In Vietnam EMSR464, extreme antecedent hourly rainfall ($P_{72\mathrm{h}} = 564.2\text{ mm}$, $Z_{\mathrm{rain}} = +5.56$) combined with an approximate 30-day temporal mismatch between the October 2020 Sentinel-1 model scene and the bundled September 18 COSMO-SkyMed delineation package (Table S3b) produces $230,659$ pre-morph FPs ($3.10\%$ precision). Intra-tile rainfall fields and InSAR coherence (Chini et al., 2019) remain essential future improvements.
 
 ### 4.2 Operational Cost of Abstention
-Abstaining on $O < 0.50$ withholds $29.01\%$ ($109,744 / 378,295$ px) of held-out CEMS flood pixels as UNRESOLVED: $6.41\%\text{–}18.54\%$ in flatter/mixed basins (EMSR445, EMSR464, EMSR348), $28.90\%$ in EMSR567, $39.41\%$ in EMSR357 (primarily due to the missing western Sentinel-1 ascending swath), and $53.03\%\text{–}95.74\%$ in extreme gorges (EMSR468, EMSR286; Table 2b Panel C). In emergency triage, UNRESOLVED directs relief teams toward secondary reconnaissance rather than asserting non-flood status inside radar blind spots.
+Abstaining on $O < 0.50$ withholds $29.01\%$ ($109,744 / 378,295$ px) of held-out CEMS flood pixels as UNRESOLVED: $6.41\%\text{–}18.54\%$ in flatter/mixed basins (EMSR445, EMSR464, EMSR348), $28.90\%$ in EMSR567, $39.41\%$ in EMSR357 (primarily due to the missing western Sentinel-1 ascending swath), and $53.03\%\text{–}95.74\%$ in extreme gorges (EMSR468, EMSR286; Table 2b Panel E). In emergency triage, UNRESOLVED directs relief teams toward secondary reconnaissance rather than asserting non-flood status inside radar blind spots.
 
 ### 4.3 Reference Sensor Provenance, Acquisition Lags, and Meteorological Products
 #### Sentinel-1-to-Reference Temporal Offsets Across Tiers
@@ -460,11 +563,11 @@ Relative to frozen manifest anchors, seven events (three development and four he
 
 #### CEMS Reference Sensor Provenance and Qualification of Independence
 Direct auditing of the original CEMS source attribution tables (source.dbf and dmg_src_id; Supplementary Table S3b) requires explicitly qualifying "independent reference" status:
-- **Non-Sentinel Held-Out References ($N=4$):** EMSR357 India (TerraSAR-X $18.5\text{ m}$ / COSMO-SkyMed $15.0\text{ m}$), EMSR567 Australia (RADARSAT-2 $3.0\text{ m}$), EMSR286 Colombia (Pléiades-1A/1B $0.5\text{–}1.5\text{ m}$), and EMSR464 Vietnam (COSMO-SkyMed 2020-09-18 10:28Z in DEL_PRODUCT_r1_RTP01_v1, 30 days prior to the manifest Oct 20 anchor), alongside development sites EMSR439 (COSMO-SkyMed $1.0\text{ m}$) and EMSR629 (SPOT-6/7 $6.0\text{ m}$).
-- **Sentinel-Derived CEMS References ($N=4$ held-out, $1$ dev):** EMSR517 Germany (dmg_src_id=3) relied directly on the identical 2021-07-15 05:50Z Sentinel-1 overpass used as model input; EMSR348 Mozambique (2019-03-15 S1 vs. 2019-03-20 model S1) and EMSR445 Ukraine (2020-06-26 S1 vs. 2020-06-25 model S1) used different Sentinel-1 passes; EMSR468 Italy used post-event Sentinel-2 (2020-10-03 10:17Z, distinct from pre-event 2020-09-28 model S2); and dev EMSR548 combined SPOT-6/7 and Sentinel-1. Provenance-stratified sensitivity sweeps (Section 3.1b) confirm observability gains persist both in strictly non-Sentinel events ($+53.9\%$ Macro AP, $+56.7\%$ date-matched) and when excluding same-pass EMSR517 and EMSR464 ($+28.5\%$ Macro AP).
+- **Non-Sentinel Held-Out References ($N=4$):** EMSR357 India (TerraSAR-X $18.5\text{ m}$ / COSMO-SkyMed $15.0\text{ m}$), EMSR567 Australia (RADARSAT-2 $3.0\text{ m}$), EMSR286 Colombia (Pléiades-1A/1B $0.5\text{–}1.5\text{ m}$), and EMSR464 Vietnam (COSMO-SkyMed 2020-09-18 10:28Z in DEL_PRODUCT_r1_RTP01_v1, acquired approximately 30 days prior to the October 2020 Sentinel-1 model overpass), alongside development sites EMSR439 (COSMO-SkyMed $1.0\text{ m}$) and EMSR629 (SPOT-6/7 $6.0\text{ m}$).
+- **Sentinel-Derived CEMS References ($N=4$ held-out, $1$ dev):** EMSR517 Germany (dmg_src_id=3) relied directly on the identical 2021-07-15 05:50Z Sentinel-1 overpass used as model input; EMSR348 Mozambique (2019-03-15 S1 vs. 2019-03-20 model S1) and EMSR445 Ukraine (2020-06-26 S1 vs. 2020-06-25 model S1) used different Sentinel-1 passes; EMSR468 Italy used post-event Sentinel-2 (2020-10-03 10:17Z, distinct from pre-event 2020-09-28 model S2); and dev EMSR548 combined SPOT-6/7 and Sentinel-1. Provenance-stratified sensitivity sweeps (Section 3.1b) confirm observability gains persist both in strictly non-Sentinel events ($+53.9\%$ Macro AP; $+56.7\%$ date-matched) and when excluding both same-pass EMSR517 and temporally mismatched EMSR464 ($+28.5\%$ Macro AP).
 
 #### Meteorological Product Clarification
-All event precipitation accumulations ($P_{72\mathrm{h}}$) come from Open-Meteo ERA5 hourly totals sampled at each tile centroid strictly across $[t_{\mathrm{hour}} - 72\text{ h}, t_{\mathrm{hour}})$, standardized against a daily-aligned 1991–2020 rolling 3-day ERA5 baseline and broadcast uniformly as $M_{\mathrm{rain}}$.
+All event precipitation accumulations ($P_{72\mathrm{h}}$) come from Open-Meteo ERA5 hourly totals sampled at each tile centroid strictly across $[t_{\mathrm{hour}} - 72\text{ h},\, t_{\mathrm{hour}})$, standardized against a daily-aligned 1991–2020 rolling 3-day ERA5 baseline and broadcast uniformly as $M_{\mathrm{rain}}$.
 
 ### 4.4 Probability Calibration and Uncertainty Representation
 Zero-shot isotonic regression fitted on CEMS-assessed development pixels fails under cross-basin prevalence shift ($BSS_{\mathrm{cal}} = -0.5724$ overall, $-0.9777$ in Bin 5), restricting scores to ordinal ranking paired with spatial and cluster-bootstrap CIs.
@@ -472,11 +575,11 @@ Zero-shot isotonic regression fitted on CEMS-assessed development pixels fails u
 ---
 
 ## 5. Conclusions
-Evaluated across $9,727,871$ CEMS-assessed flood-only pixels on $10.0\text{ m}$ UTM stacks governed by pre-frozen operative_config.json (version 2.3.1-publication), this multi-event feasibility study supports four conclusions while framing operational trajectory tracking as unvalidated:
-1. Gating to the resolvable domain ($O \ge 0.50$, $48.69\%$ coverage) elevates held-out Macro PR-AUC by $+27.7\%$ ($0.20298 \to 0.25929$; cluster-bootstrap $95\%$ CI $[+0.01566, +0.12974]$; LOEO range $+13.3\%\text{ to }+39.9\%$) and Pooled PR-AUC by $+12.1\%$ ($0.10999 \to 0.12326$; fixed-tile $640\text{ m}$–$2,560\text{ m}$ CIs $>0$, cluster CI $[-0.00273, +0.08191]$), retaining positive lift in strictly non-Sentinel CEMS references ($+53.9\%$ Macro AP). Post-$2 \times 2$ opening raises resolvable precision from $16.38\%$ to $18.47\%$.
-2. At identical $48.69\%$ coverage, multiplicative gating with $O \ge 0.50$ reduces pre-morph false positives by $92.3\%$ vs. additive linear blending Mode A ($7,976,907 \to 618,138$ px; $490,399$ px post-opening), $77.9\%$ vs. unconstrained S1 Otsu ($2,803,199$ px), and $57.9\%\text{–}68.9\%$ vs. matched Otsu controls ($1,466,639\text{–}1,988,284$ px), while avoiding the Pooled AP collapse of score-confidence selection ($0.09385$) and weak Macro AP of S2 cloud selection ($0.19420$). Otsu retains higher recall ($71.50\%\text{–}86.45\%$) and overall Pooled AP ($0.14109\text{–}0.17041$).
-3. Disjoint exclusive observability factors ($O_{\mathrm{excl}} = G_{\mathrm{geom}} \cdot S_{\mathrm{scale}} \cdot D_{\mathrm{validity}}$) still achieve $0.25634$ Macro AP and $0.12781$ Pooled AP without shared slope/JRC inputs, and Event $\times$ Score-stratified Mantel–Haenszel odds confirm lower false-positive odds inside $O \ge 0.50$ ($\mathrm{OR}_{\mathrm{MH}} = 1.969$).
-4. Pipeline telemetry confirms deterministic execution and blackout fault handling, whereas external multi-epoch track precision, recall, fragmentation, merge, and alert-delay accuracy remain unvalidated pending multi-epoch reference trajectories.
+Evaluated across $9,727,871$ CEMS-assessed flood-only pixels on $10.0\text{ m}$ UTM stacks governed by pre-frozen operative_config.json (version 2.3.1-publication), this multi-event feasibility study supports four conclusions:
+1. Gating to the resolvable domain ($O \ge 0.50$, $48.69\%$ coverage) elevates held-out Macro PR-AUC by $+27.7\%$ ($0.20298$ to $0.25929$; cluster-bootstrap $95\%$ CI $+0.0157$ to $+0.1297$; LOEO range $+13.3\%$ to $+39.9\%$) and Pooled PR-AUC by $+12.1\%$ ($0.10999$ to $0.12326$; fixed-tile $640\text{ m}$–$2,560\text{ m}$ CIs $>0$, cluster CI $-0.0027$ to $+0.0819$), retaining positive lift in strictly non-Sentinel CEMS references ($+53.9\%$ Macro AP; $+56.7\%$ date-matched). Post-$2 \times 2$ opening raises resolvable precision from $16.38\%$ to $18.47\%$.
+2. At identical $48.69\%$ coverage, multiplicative gating with $O \ge 0.50$ reduces pre-morph false positives by $92.3\%$ vs. additive linear blending Mode A ($7,976,907$ to $618,138$ px; $490,399$ px post-opening), $77.9\%$ vs. unconstrained S1 Otsu ($2,803,199$ px), and $57.9\%\text{–}68.9\%$ vs. matched Otsu controls ($1,466,639\text{–}1,988,284$ px), while avoiding the Pooled AP collapse of score-confidence selection ($0.09385$) and weak Macro AP of S2 cloud selection ($0.19420$). Otsu retains higher recall ($71.50\%\text{–}86.45\%$) and overall Pooled AP ($0.14109\text{–}0.17041$).
+3. Disjoint and unrouted ($C = 0$) observability ablations ($0.25634\text{–}0.26250$ Macro AP) alongside Event × Candidate-score Mantel–Haenszel testing ($\mathrm{OR}_{\mathrm{MH}} = 1.9693$, reversing the composition-confounded marginal odds ratio of $0.9358$; $640\text{ m}$ block-bootstrap 95% CI $1.4890$ to $2.5449$; BH-significant negative $O$–FP partial correlation in four of seven inferentially evaluable events) provide evidence of partial non-circularity, without claiming complete statistical independence across shared landform descriptors.
+4. Software replay and fault-injection tests confirm deterministic pipeline execution, whereas independent event-tracking accuracy—including track precision, track recall, fragmentation, merging, missed-event rate, false-track rate, and alert delay—remains unvalidated because the CEMS benchmark provides single-epoch flood delineations rather than continuous multi-epoch reference trajectories.
 
 ---
 
@@ -539,23 +642,27 @@ The author declares no competing financial or non-financial interests.
 Large language model assistants (Claude and Gemini) were used solely for editorial clarity and typesetting. All scientific methods, scripts, extractions, statistical analyses, and reported figures/tables were authored and verified directly from repository outputs by the author.
 
 ### Data Availability
-Satellite inputs come from Planetary Computer STAC (sentinel-1-rtc, sentinel-2-l2a, cop-dem-glo-30, jrc-gsw), antecedent hourly event rainfall and daily-aligned 1991–2020 climatology from the Open-Meteo Historical Weather Archive API ([https://archive-api.open-meteo.com/v1/archive](https://archive-api.open-meteo.com/v1/archive)), and reference flood polygons from Copernicus EMS Rapid Mapping ([https://emergency.copernicus.eu](https://emergency.copernicus.eu)). All $1536 \times 1536$ UTM $10.0\text{ m}$ benchmark stacks (containing candidate prediction rasters, observability factor tensors, discrete tri-state masks, reference flood masks, and CEMS validity masks), bundled CEMS shapefiles, operative configuration, four-stage extraction manifest (recording Stage-1 commit ab9d2ed5, Stage-2 source-vector commit ed607cc7 with SHA-256 digests, Stage-3 reference-mask refresh asserting immutable EO tensor checksum equality, and Stage-4 evaluation metadata), processing logs/JSON ledgers, and pinned software environment (ENVIRONMENT_PUBLICATION.txt) are publicly accessible under GitHub release tag v2.3.1-publication at [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one). Archival Zenodo DOIs 10.5281/zenodo.22079753 (dataset) and 10.5281/zenodo.22079754 (software), under deposition 22065695, remain reserved pre-publication drafts staged for public archival deposit upon manuscript acceptance and are not listed as published works in References.
+Raw upstream satellite and reanalysis observations are distributed under their respective open data licenses via Microsoft Planetary Computer STAC (sentinel-1-rtc, sentinel-2-l2a, cop-dem-glo-30, jrc-gsw; [https://planetarycomputer.microsoft.com](https://planetarycomputer.microsoft.com)), the Open-Meteo Historical Weather Archive API ([https://archive-api.open-meteo.com/v1/archive](https://archive-api.open-meteo.com/v1/archive)), and Copernicus Emergency Management Service Rapid Mapping ([https://emergency.copernicus.eu](https://emergency.copernicus.eu)). All derived analytical artifacts—including the 11 georeferenced 1536 × 1536 UTM 10.0 m validation stacks (candidate score, observability components, tri-state mask, flood mask, and reference-validity mask), bundled Copernicus EMS shapefiles, frozen operative configuration (configs/flood/v2.3_operative_utm10m/operative_config.json), tabular cohort and provenance manifest (results/flood_v1.0/event_manifest.csv), complete event-level metrics ledger (results/flood_v1.0/metrics.csv), complete bootstrap and Cochran–Mantel–Haenszel confidence-interval ledger (results/flood_v1.0/bootstrap_results.csv), all 32 Event × Candidate-score 2 × 2 contingency tables (results/flood_v1.0/table_4e_32_strata_2x2.csv), four-stage JSON provenance manifests, and full SHA-256 file integrity manifest (SHA256SUMS.txt)—are publicly archived under the versioned Git tag v2.3.1-publication at [https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication](https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication).
 
 ### Code Availability
-Source code, automated tests, extraction and mask-refresh scripts, evaluation and statistical scripts, fusion/circularity validation scripts, and figure builders are hosted publicly at [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one) under release tag v2.3.1-publication:
+Complete source code, locked cross-platform Python package manifests (requirements-lock.txt, environment.yml, and ENVIRONMENT_PUBLICATION.txt), automated regression suites, extraction and mask-refresh workflows, statistical and circularity verification scripts, and step-by-step reproduction instructions (REPRODUCE.md) are publicly accessible under the versioned Git tag v2.3.1-publication at [https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication](https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication):
 
 ```bash
 git clone https://github.com/shubham-exe-web/earth-one.git
 cd earth-one
+git checkout v2.3.1-publication
+pip install -r requirements-lock.txt
 pip install -e .
+shasum -a 256 -c SHA256SUMS.txt
 python -m pytest -q
 python scripts/extract_real_eo_validation_stacks.py --refresh-ref-masks
-python scripts/evaluate_panel_a_baselines.py
 python scripts/calibrate_development_thresholds.py
+python scripts/evaluate_panel_a_baselines.py
 python scripts/run_loco_ablation.py
 python scripts/run_added_value_and_circularity_tests.py
 python scripts/evaluate_held_out_validation.py
 python scripts/run_statistical_tests.py
 python scripts/evaluate_raster_masks.py
+python scripts/export_reproducibility_package.py
 python scripts/generate_reconciled_figures.py
 ```

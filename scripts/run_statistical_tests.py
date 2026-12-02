@@ -252,9 +252,13 @@ def compute_dynamic_alt_binning(pool_data, iso_calibrator, edges, event_list=ALL
             "pixels": n_px,
             "coverage": round(n_px / n_total, 4),
             "prevalence": round(prev, 4),
+            "tp": tp,
+            "fp": fp,
             "empirical_precision": round(prec, 4) if prec is not None else None,
             "pr_auc": round(pr_val, 4),
+            "pr_auc_unrounded": float(pr_val),
             "norm_skill_ratio": round(nsr, 2),
+            "norm_skill_ratio_unrounded": float(nsr),
             "brier_score": round(bs_raw, 4),
             "calibrated_brier_score": round(bs_cal, 4),
         })
@@ -804,14 +808,17 @@ def main():
     deciles = compute_dynamic_alt_binning(pool_data, iso_calibrator, np.linspace(0.0, 1.0, 11).tolist(), det_th=det_th)
 
     dec_nonempty = [d for d in deciles if d["pixels"] >= 100]
-    dec_srs = [d["norm_skill_ratio"] for d in dec_nonempty]
+    dec_srs_unr = [d["norm_skill_ratio_unrounded"] for d in dec_nonempty]
+    dec_aps_unr = [d["pr_auc_unrounded"] for d in dec_nonempty]
     dec_x = [i + 1 for i, d in enumerate(deciles) if d["pixels"] >= 100]
-    dec_rho, dec_p = stats.spearmanr(dec_x, dec_srs) if len(dec_srs) >= 3 else (0.0, 1.0)
+    dec_rho, dec_p = stats.spearmanr(dec_x, dec_srs_unr) if len(dec_srs_unr) >= 3 else (0.0, 1.0)
+    dec_ap_rho, dec_ap_p = stats.spearmanr(dec_x, dec_aps_unr) if len(dec_aps_unr) >= 3 else (0.0, 1.0)
 
     print("\n[4] Dynamic Alternative Binning Sensitivity Tests:")
     print("  Tertile Norm SR:", [d["norm_skill_ratio"] for d in tertiles], "| PR-AUC:", [d["pr_auc"] for d in tertiles])
     print("  Quartile Norm SR:", [d["norm_skill_ratio"] for d in quartiles], "| PR-AUC:", [d["pr_auc"] for d in quartiles])
-    print(f"  Decile Norm SR range (non-empty deciles): {min(dec_srs):.2f}x - {max(dec_srs):.2f}x (Spearman trend rho = {dec_rho:+.3f}, p = {dec_p:.3f})")
+    print(f"  Decile PR-AUC Spearman (unrounded):  rho = {dec_ap_rho:+.4f}, p = {dec_ap_p:.4f}")
+    print(f"  Decile Norm SR Spearman (unrounded): rho = {dec_rho:+.4f}, p = {dec_p:.4f}")
 
     # 6. Empirical Spatial Semivariogram Analysis (justifying 64x64 pixel = 640m x 640m block size)
     lags_px = [1, 2, 4, 8, 12, 16, 24, 32, 48, 64, 96, 128, 192, 256]
@@ -967,8 +974,10 @@ def main():
             "scheme_3_bins_tertiles": tertiles,
             "scheme_4_bins_quartiles": quartiles,
             "scheme_10_bins_deciles": deciles,
-            "decile_skill_trend_spearman_rho": round(float(dec_rho), 3),
-            "decile_skill_trend_pvalue": round(float(dec_p), 3),
+            "decile_pr_auc_spearman_rho": round(float(dec_ap_rho), 4),
+            "decile_pr_auc_spearman_pvalue": round(float(dec_ap_p), 4),
+            "decile_skill_trend_spearman_rho": round(float(dec_rho), 4),
+            "decile_skill_trend_pvalue": round(float(dec_p), 4),
         }
     }
 

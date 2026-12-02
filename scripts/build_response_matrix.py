@@ -44,37 +44,40 @@ def main():
     pa_map = {m["name"]: m for m in h["table_4_panel_a_real_eo_baselines"]}
     pb_map = {m["name"]: m for m in h["table_4_panel_b_controls"]}
 
+    c = json.loads((res_dir / "added_value_circularity_results.json").read_text())
+    mhs = c["conditional_circularity_control"]["mantel_haenszel_summary"]
+
     t2a_lines = []
     for r in h["table_2a_events"]:
         t2a_lines.append(
-            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h, valid `{r['reference_valid_pixels']:,}`): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [${r['ci_lo']:+.4f}, {r['ci_hi']:+.4f}$])"
+            f"{r['act']} ($\\Delta t={r['delta_t_signed_hours']:+.2f}$ h, valid `{r['reference_valid_pixels']:,}`): AP ${r['pr_full']:.5f} \\to {r['pr_res']:.5f}$ ($\\Delta={r['delta_pr']:+.5f}$ [`{r['ci_lo']:+.4f} to {r['ci_hi']:+.4f}`])"
         )
 
-    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 17)
+    matrix_content = f"""# Point-by-Point Response-to-Reviewers & Scientific Revision Matrix (Version 21)
 
 **Journal:** *Pure and Applied Geophysics* (PAGEOPH), Springer Nature  
 **Manuscript No.:** PAGEOPH-D-24-00842  
-**Title:** *Observability-Aware Satellite Flood Inundation Mapping: Quantifying Multi-Modal Evidence Fusion, Physical Ambiguity, and Abstention Across Multi-Continent Regimes*  
+**Title:** *Observability-Aware Satellite Flood Inundation Mapping: Feasibility Assessment of Multi-Modal Evidence Fusion, Physical Ambiguity, and Abstention Across Multi-Continent Regimes*  
 **Author:** Shubham Sharma (Sole Author)  
 **Corresponding Author:** Shubham Sharma (`ss677997@gmail.com`)  
-**Software Release & Git Archive:** `v1.0.0-frozen-publication` (historical baseline metadata), `v2.3.1-publication` (authoritative real-EO benchmark release) | [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one)  
+**Versioned Git Tag & Public Archive:** `v2.3.1-publication` | [https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication](https://github.com/shubham-exe-web/earth-one/tree/v2.3.1-publication)  
 **Four-Stage Provenance:** Stage 1 EO extraction `{st1.get('commit', 'ab9d2ed')[:8]}` (`eo_tensor_sha256` immutable) | Stage 2 source-vectors `{st2.get('commit', 'ed607cc')[:8]}` | Stage 3 `M_ref-valid` refresh `{st3.get('commit_at_refresh', 'pending')[:8]}` (`eo_tensors_verified_identical={st3.get('eo_tensors_verified_identical')}`) | Stage 4 evaluation `{eval_prov.get('evaluation_git_commit', 'pending')[:8]}` (`operative_config.json` `SHA-256: {ext['operative_config_sha256']}`)  
-**Zenodo Open Reproducibility Package (Staged Drafts):** `10.5281/zenodo.22079754` (Software) & `10.5281/zenodo.22079753` (Data), Deposition `22065695` (reserved for post-acceptance publication; live code/data hosted at GitHub `v2.3.1-publication`)  
+**Reproducibility Records:** `requirements-lock.txt`, `environment.yml`, `ENVIRONMENT_PUBLICATION.txt`, `REPRODUCE.md`, `results/flood_v1.0/event_manifest.csv`, `results/flood_v1.0/metrics.csv`, `results/flood_v1.0/bootstrap_results.csv`, `results/flood_v1.0/table_4e_32_strata_2x2.csv`, `SHA256SUMS.txt`  
 
 ---
 
-## Executive Summary of Version 18 Scientific, Provenance & PAGEOPH Journal Compliance Revisions
+## Executive Summary of Version 21 Final Statistical, Circularity, Layout & Reproducibility Revisions
 
-1. **Combined CEMS Reference Validity ($M_{{\\text{{ref-valid}}}} = M_{{\\text{{AOI}}}} \\cap M_{{\\text{{ImageFootprint}}}} \\cap \\neg M_{{\\text{{NotAnalysed}}}}$):**  
-   Bundled all 11 `{{ACT}}_image_footprint_a.shp` (`sensor_metadata_a` in `EMSR286`) files into `data/cems_reference_vectors/` and updated `rasterize_cems_reference_masks()` to exclude internal `'Not Analysed'` sectors, evaluating strictly over **`{tot_aoi:,}` CEMS-assessed held-out pixels** (`{tot_out:,}` `reference_invalid_excluded_pixels`). Unmapped pixels inside this assessed domain are treated conservatively as **reference-background pixels** (rather than asserting physical dryness independently).
-2. **Pre-/Post-Refresh EO Tensor Identity Assertion & Vector SHA-256 Provenance (`extract_real_eo_validation_stacks.py`, Evaluation JSONs):**  
-   `--refresh-ref-masks` now records source vector SHA-256 digests (`vector_file_sha256_by_activation`), computes `eo_tensor_sha256_before` and `eo_tensor_sha256_after`, asserts `eo_sha_before == eo_sha_after`, and logs separated commit IDs across Stages 1–4.
-3. **Full *Pure and Applied Geophysics* Formatting Compliance:**  
-   Shortened Abstract to 220–240 words and Keywords to 6; converted equations to native Word OMML (`m:oMath` / `m:oMathPara`) and removed all raw LaTeX/backticks; reordered backmatter (`References` alphabetical unnumbered APA 7 $\\to$ `Statements and Declarations`, Acknowledgements on Title Page); split Supplementary Information into standalone `SUPPLEMENTARY_INFORMATION_PAGEOPH.docx`; removed embedded figure artwork titles, enlarged diagram/axis fonts, fixed Figure 2 label overlaps, and applied `Fig. N` no-period caption formatting.
+1. **Landscape Multi-Panel Table Rebuilds & Clean Ordinary-Text Encoding:**  
+   Rebuilt Tables 2a (Panels A–B), 2b (Panels A–E), 3b, 4e (Panels A–C) and SI Tables S4a (Panels A–D), S4b (Panels A–C), S4c (all 32 Event × Score contingency tables), S5 (Panels A–B), and S6 in landscape sections (`9.80 in` grid width, `9.0–10.0 pt` readable fonts, repeated headers, universal `<w:r><w:t>` runs for all 1D inline statistics in prose and tables, zero blank equation fields, zero corrupted symbols).
+2. **Complete Table 4e 32-Stratum Ledger, Simpson-Type Reversal Explanation & Unrounded Decile Spearman:**  
+   Across all `32` disjoint Event × Candidate-score strata (`N = {c['conditional_circularity_control']['total_predicted_positive_pixels']:,}` predicted-positive pixels; **Supplementary Table S4c** & `results/flood_v1.0/table_4e_32_strata_2x2.csv`), unadjusted marginal pooling yields `OR_marginal = {mhs['marginal_unadjusted_odds_ratio']:.4f}` (`16.38%` vs. `17.31%` precision) due to event-composition confounding (`EMSR464` contributes `32.2%` of resolvable predictions vs. `9.1%` of unresolvable; `EMSR567` contributes `59.7%` of unresolvable true floods), reversing to `{mhs['event_only_stratified_odds_ratio_mh']:.4f}` when stratified by event and $\\mathrm{{OR}}_{{\\mathrm{{MH}}}} = {mhs['odds_ratio_mh']:.4f}$ (`{mhs['odds_ratio_mh_3dp']:.3f}` at 3 d.p.; RBG 95% CI `{mhs['rbg_analytical_ci_95'][0]:.4f} to {mhs['rbg_analytical_ci_95'][1]:.4f}`, $\\chi^2_{{\\mathrm{{CMH}}}} = {mhs['cmh_chi2_continuity_corrected']:,.2f}, p < 10^{{-99}}$; 640 m block-bootstrap 95% CI `{mhs['spatial_640m_block_bootstrap_ci_95'][0]:.4f} to {mhs['spatial_640m_block_bootstrap_ci_95'][1]:.4f}`, $p < 0.001$; event-cluster 95% CI `{mhs['hierarchical_event_cluster_ci_95'][0]:.4f} to {mhs['hierarchical_event_cluster_ci_95'][1]:.4f}`); BH-adjusted negative $O$–FP partial correlation holds in `{c['conditional_circularity_control']['n_significant_negative_events_bh_005_evaluable']}` of `7` inferentially evaluable events (`EMSR517` excluded with `3` mixed blocks). Reported unrounded decile Spearman PR-AUC `ρ = {o['alternative_binning_schemas_table_s4']['decile_pr_auc_spearman_rho']:+.4f}` (`p = {o['alternative_binning_schemas_table_s4']['decile_pr_auc_spearman_pvalue']:.4f}`).
+3. **Provenance, Tracking Limitation & Versioned Git Tag (`v2.3.1-publication`) Reproducibility:**  
+   Distinguished same-pass S1 `EMSR517` from temporally mismatched COSMO-SkyMed `EMSR464` (Section 3.1b), retained **Limitations of Multi-Epoch Event Tracking** (Section 3.5), removed reserved/placeholder DOIs, aligned installation commands (`pip install -r requirements-lock.txt` and `pip install -e .`), and verified all files under versioned Git tag `v2.3.1-publication` (`/tree/v2.3.1-publication`).
 
 ---
 
-## Reconciled Core Version 17 Results Mapping (`{tot_aoi:,}` Combined CEMS-Validated Pixels)
+## Reconciled Core Version 21 Results Mapping (`{tot_aoi:,}` Combined CEMS-Validated Pixels)
 
 - **Table 2a (`{tot_aoi:,}` px, $N=8$):**  
   - Full Macro AP $= {mm['full_domain_macro_pr_auc']:.5f}$ ($\\overline{{SR}}_{{\\text{{event}}}} = {mm['full_domain_macro_skill_ratio']:.2f}\\times$), Pooled AP $= {mm['full_domain_pooled_pr_auc']:.5f}$ ($SR_{{\\text{{pool}}}} = {mm['full_domain_pooled_skill_ratio']:.2f}\\times$, $\\pi_{{\\text{{pool}}}} = {mm['full_domain_pooled_prev']*100:.2f}\\%$).  
