@@ -137,6 +137,9 @@ def _validate_reference_lineage(
         hist = rt.get("history", [])
         if not hist:
             raise ValueError(f"Reference track '{rtid}' has empty history")
+        hist_dates = [str(h["date"]) for h in hist]
+        if hist_dates != sorted(hist_dates) or len(hist_dates) != len(set(hist_dates)):
+            raise ValueError(f"Reference track '{rtid}' history dates must be strictly increasing without duplicates: {hist_dates}")
         for h in hist:
             d, pid = str(h["date"]), str(h["polygon_id"])
             if d not in ref_geoms_by_date:
@@ -157,11 +160,24 @@ def _validate_reference_lineage(
         if unassigned:
             raise ValueError(f"Unassigned reference objects on {d} missing from reference_lineage.json: {unassigned}")
 
+    valid_edge_types = {"split", "merge", "reappear"}
     for edge in lin.get("lineage_edges", []):
+        etype = edge.get("type")
+        if etype not in valid_edge_types:
+            raise ValueError(f"Invalid reference lineage edge type '{etype}' (allowed: {sorted(valid_edge_types)})")
+        edate = str(edge.get("date", ""))
+        if edate not in dates:
+            raise ValueError(f"Reference lineage edge references unknown date '{edate}'")
         for role in ("parent", "child"):
             tid = edge.get(role)
             if tid not in lin["tracks"]:
                 raise ValueError(f"Reference lineage edge references unknown {role} track '{tid}'")
+        p_dates = [str(h["date"]) for h in lin["tracks"][edge["parent"]]["history"]]
+        c_dates = [str(h["date"]) for h in lin["tracks"][edge["child"]]["history"]]
+        if not any(d < edate for d in p_dates):
+            raise ValueError(f"Lineage edge ({etype} on {edate}): parent '{edge['parent']}' has no observation before {edate}")
+        if not any(d >= edate for d in c_dates):
+            raise ValueError(f"Lineage edge ({etype} on {edate}): child '{edge['child']}' has no observation on/after {edate}")
 
 
 def _extract_per_epoch_ref_components(rmask: np.ndarray, grid: dict, min_px: int = 50) -> dict[str, object]:

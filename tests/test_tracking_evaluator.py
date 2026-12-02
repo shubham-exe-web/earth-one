@@ -193,3 +193,22 @@ def test_evaluator_rejects_unassigned_duplicate_id_and_bad_crs(tmp_path):
     gj_p3.write_text(json.dumps(gj3))
     with pytest.raises(ValueError, match="CRS"):
         ev.evaluate_against_reference(*args3)
+
+
+def test_evaluator_rejects_invalid_edge_type_and_temporal_order(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    lin_path = args[3] / "reference_lineage.json"
+    lin = json.loads(lin_path.read_text())
+
+    # 1. Invalid lineage edge type
+    lin_bad_type = {**lin, "lineage_edges": [{"date": "2022-08-30", "type": "unknown_op", "parent": "REF-1", "child": "REF-1"}]}
+    lin_path.write_text(json.dumps(lin_bad_type))
+    with pytest.raises(ValueError, match="Invalid reference lineage edge type"):
+        ev.evaluate_against_reference(*args)
+
+    # 2. Split/merge edge on first epoch (parent has no observation strictly before edge date)
+    lin_bad_time = {**lin, "lineage_edges": [{"date": "2022-08-18", "type": "split", "parent": "REF-1", "child": "REF-1"}]}
+    lin_path.write_text(json.dumps(lin_bad_time))
+    with pytest.raises(ValueError, match="no observation before"):
+        ev.evaluate_against_reference(*args)
