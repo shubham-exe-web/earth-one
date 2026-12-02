@@ -74,6 +74,8 @@ def load_all_events():
             "otsu_score": d["otsu_score"].ravel()[rv],
             "otsu_mask": d["otsu_mask"].ravel()[rv],
             "valid_mask": d["valid_mask"].ravel()[rv],
+            "opt_valid": d["opt_valid_mask"].ravel()[rv].astype(np.float32),
+            "sar_valid": d["sar_valid_mask"].ravel()[rv].astype(np.float32),
             "weight": (d["eval_weight"].ravel() if "eval_weight" in d else np.ones(d["ref_mask"].size, dtype=np.float32))[rv],
         })
     return events
@@ -231,6 +233,8 @@ def main():
          lambda ev: ev["scale"] * ev["water"] * ev["geom"] * ev["valid"], False),
         ("O_no_validity", "Ablate Validity Checks (O_no-validity)", f"O_no-validity = S_scale * W_water * G_geom * T_terrain (Matched {cov_tag})",
          lambda ev: ev["scale"] * ev["water"] * ev["geom"] * ev["slope"], False),
+        ("O_exclusive", "Exclusive Factors Only (O_excl)", f"O_excl = G_geom * S_scale * D_validity (No shared slope/water, Matched {cov_tag})",
+         lambda ev: ev["geom"] * ev["scale"] * ev["valid"], False),
         ("O_random", "Random Pixel Retention Baseline", f"Uniform random retention matching {cov_tag} ({matched_pixels:,} px)",
          None, True),
     ]

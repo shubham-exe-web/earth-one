@@ -14,6 +14,7 @@ git checkout v2.3.1-publication
 python -m venv .venv
 source .venv/bin/activate
 pip install -e .
+# Or inspect exact pinned publication dependencies: ENVIRONMENT_PUBLICATION.txt
 ```
 
 All operative $10.0\text{ m}$ rules—including `regime_router` overrides—are centralized in `configs/flood/v2.3_operative_utm10m/operative_config.json` (SHA-256 `6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8`) and loaded via `load_operative_flood_config()` / `load_regime_router_config()`, while historical `v1.0` freeze metadata (`configs/flood/frozen_v1.0/*`) remains preserved untouched.
@@ -48,13 +49,16 @@ python scripts/run_loco_ablation.py
 # 5. Held-out validation, temporal sensitivity windows, Table 2a, Table 2b (pre & post morphology), Table 4B, Table 5, and block-size CIs
 python scripts/evaluate_held_out_validation.py
 
-# 6. Complete 8-event (9,727,871 valid px, 2,515 640m AOI blocks) Table 3 audit, block-size sensitivity, isotonic BSS, semivariograms & correlations
+# 6. Complete 8-event (9,727,871 valid px, 2,515 640m AOI blocks) Table 3 audit, block-size sensitivity, hierarchical cluster bootstrap, isotonic BSS, semivariograms & correlations
 python scripts/run_statistical_tests.py
 
-# 7. Exact pixel-level tri-state tensor reconciliation check (pre & post morphology inside CEMS valid mask)
+# 7. Fusion mathematical formulation comparisons & observability-circularity controls (Table 4d, Table 4e)
+python scripts/run_added_value_and_circularity_tests.py
+
+# 8. Exact pixel-level tri-state tensor reconciliation check (pre & post morphology inside CEMS valid mask)
 python scripts/evaluate_raster_masks.py
 
-# 8. Regenerate Fig. 1 (.png + .svg), Fig. 2 (Natural Earth map), Figs. 3–6, and Supplementary Figs. S1–S2
+# 9. Regenerate Fig. 1 (.png + .svg), Fig. 2 (Natural Earth map), Figs. 3–6, and Supplementary Figs. S1–S2
 python scripts/generate_reconciled_figures.py
 ```
 

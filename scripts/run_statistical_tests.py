@@ -261,6 +261,300 @@ def compute_dynamic_alt_binning(pool_data, iso_calibrator, edges, event_list=ALL
     return records
 
 
+def _fisher_z_ci(r: float, n: int) -> list[float] | None:
+    if n <= 3 or not np.isfinite(r):
+        return None
+    r_c = float(np.clip(r, -0.9999, 0.9999))
+    z = 0.5 * np.log((1.0 + r_c) / (1.0 - r_c))
+    se = 1.0 / np.sqrt(n - 3.0)
+    lo = float(np.tanh(z - 1.96 * se))
+    hi = float(np.tanh(z + 1.96 * se))
+    return [round(lo, 3), round(hi, 3)]
+
+
+def _corr_bundle(x_vals: list[float] | np.ndarray, y_vals: list[float] | np.ndarray, n_boot: int = 2000, seed: int = 42) -> dict:
+    x = np.asarray(x_vals, dtype=np.float64)
+    y = np.asarray(y_vals, dtype=np.float64)
+    n = int(len(x))
+    r, pr = stats.pearsonr(x, y)
+    rho, prho = stats.spearmanr(x, y)
+    tau, ptau = stats.kendalltau(x, y)
+    rng = np.random.RandomState(seed)
+    boot_r, boot_rho = [], []
+    for _ in range(n_boot):
+        idx = rng.choice(n, size=n, replace=True)
+        xb, yb = x[idx], y[idx]
+        if np.std(xb) > 1e-8 and np.std(yb) > 1e-8:
+            rv_b, _ = stats.pearsonr(xb, yb)
+            rhob, _ = stats.spearmanr(xb, yb)
+            if np.isfinite(rv_b):
+                boot_r.append(float(rv_b))
+            if np.isfinite(rhob):
+                boot_rho.append(float(rhob))
+    return {
+        "pearson_r": round(float(r), 3),
+        "pearson_pvalue": round(float(pr), 3),
+        "pearson_fisher_z_ci_95": _fisher_z_ci(float(r), n),
+        "pearson_boot_ci_95": [round(float(np.percentile(boot_r, 2.5)), 3), round(float(np.percentile(boot_r, 97.5)), 3)] if boot_r else None,
+        "spearman_rho": round(float(rho), 3),
+        "spearman_pvalue": round(float(prho), 3),
+        "spearman_fisher_z_ci_95": _fisher_z_ci(float(rho), n),
+        "spearman_boot_ci_95": [round(float(np.percentile(boot_rho, 2.5)), 3), round(float(np.percentile(boot_rho, 97.5)), 3)] if boot_rho else None,
+        "kendall_tau": round(float(tau), 3),
+        "kendall_pvalue": round(float(ptau), 3),
+        "is_statistically_significant": bool(pr < 0.05 and prho < 0.05),
+    }
+
+
+def compute_individual_within_event_correlations(all_data, event_list, obs_th=0.50, block_size=64, n_boot=2000, seed=42):
+    """Compute per-event 640 m block correlations (r, rho) + 95% block-bootstrap CIs for each held-out event."""
+    rng = np.random.RandomState(seed)
+    out = {}
+    for ev_key in event_list:
+        d = all_data[ev_key]
+        h, w = d["shape"]
+        bh, bw = h // block_size, w // block_size
+        n_b = bh * bw
+        r_blk = d["ref"].reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        rv_blk = d["ref_valid"].reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        c_blk = d["pred"].reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        o_blk = d["obs"].reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+
+        b_o = np.full(n_b, np.nan, dtype=np.float64)
+        b_ap = np.full(n_b, np.nan, dtype=np.float64)
+        b_bs = np.full(n_b, np.nan, dtype=np.float64)
+        for bi in range(n_b):
+            rv_b = rv_blk[bi]
+            if not np.any(rv_b):
+                continue
+            rb, cb, ob = r_blk[bi][rv_b], c_blk[bi][rv_b], o_blk[bi][rv_b]
+            b_o[bi] = float(np.mean(ob))
+            b_bs[bi] = float(np.mean((cb - rb) ** 2))
+            pos_cnt = int(np.sum(rb))
+            if 2 <= pos_cnt < rb.size - 2:
+                b_ap[bi] = compute_exact_average_precision(rb, cb)
+
+        valid_blocks = np.where(~np.isnan(b_o))[0]
+        mixed_mask = (~np.isnan(b_ap)) & (~np.isnan(b_o))
+        n_mixed = int(np.sum(mixed_mask))
+        if n_mixed >= 3 and np.std(b_o[mixed_mask]) > 1e-6 and np.std(b_ap[mixed_mask]) > 1e-6:
+            pt_r, pt_rp = stats.pearsonr(b_o[mixed_mask], b_ap[mixed_mask])
+            pt_rho, pt_rhop = stats.spearmanr(b_o[mixed_mask], b_ap[mixed_mask])
+        else:
+            pt_r, pt_rp, pt_rho, pt_rhop = np.nan, np.nan, np.nan, np.nan
+
+        bs_r, _ = stats.pearsonr(b_o[valid_blocks], b_bs[valid_blocks]) if len(valid_blocks) >= 3 and np.std(b_o[valid_blocks]) > 1e-6 else (np.nan, np.nan)
+        bs_rho, _ = stats.spearmanr(b_o[valid_blocks], b_bs[valid_blocks]) if len(valid_blocks) >= 3 and np.std(b_o[valid_blocks]) > 1e-6 else (np.nan, np.nan)
+
+        boot_rs, boot_rhos = [], []
+        for _ in range(n_boot):
+            b_idx = rng.choice(valid_blocks, size=len(valid_blocks), replace=True)
+            ap_s = b_ap[b_idx]
+            m = ~np.isnan(ap_s)
+            if int(np.sum(m)) >= 5:
+                os_m, aps_m = b_o[b_idx][m], ap_s[m]
+                if np.std(os_m) > 1e-5 and np.std(aps_m) > 1e-5:
+                    rv_b, _ = stats.pearsonr(os_m, aps_m)
+                    rhob, _ = stats.spearmanr(os_m, aps_m)
+                    if np.isfinite(rv_b):
+                        boot_rs.append(float(rv_b))
+                    if np.isfinite(rhob):
+                        boot_rhos.append(float(rhob))
+
+        out[ev_key] = {
+            "n_valid_blocks_640m": int(len(valid_blocks)),
+            "n_mixed_label_blocks": n_mixed,
+            "pearson_r_o_vs_ap": round(float(pt_r), 3) if np.isfinite(pt_r) else None,
+            "pearson_p": round(float(pt_rp), 4) if np.isfinite(pt_rp) else None,
+            "pearson_ci_95": [round(float(np.percentile(boot_rs, 2.5)), 3), round(float(np.percentile(boot_rs, 97.5)), 3)] if len(boot_rs) >= 50 else None,
+            "spearman_rho_o_vs_ap": round(float(pt_rho), 3) if np.isfinite(pt_rho) else None,
+            "spearman_p": round(float(pt_rhop), 4) if np.isfinite(pt_rhop) else None,
+            "spearman_ci_95": [round(float(np.percentile(boot_rhos, 2.5)), 3), round(float(np.percentile(boot_rhos, 97.5)), 3)] if len(boot_rhos) >= 50 else None,
+            "valid_boot_draws": int(len(boot_rs)),
+            "pearson_r_o_vs_brier": round(float(bs_r), 3) if np.isfinite(bs_r) else None,
+            "spearman_rho_o_vs_brier": round(float(bs_rho), 3) if np.isfinite(bs_rho) else None,
+        }
+    return out
+
+
+def compute_hierarchical_cluster_bootstrap(all_data, event_list, det_th=0.20, obs_th=0.50, block_size=64, n_boot=2000, seed=42):
+    """Two-stage hierarchical cluster bootstrap: Stage 1 resamples events (N=8); Stage 2 resamples 640m blocks within events."""
+    rng = np.random.RandomState(seed)
+    pre = {}
+    ref_f_all, pred_f_all, bid_f_all = [], [], []
+    ref_r_all, pred_r_all, bid_r_all = [], [], []
+    offset = 0
+
+    for ev_key in event_list:
+        d = all_data[ev_key]
+        h, w = d["shape"]
+        bh, bw = h // block_size, w // block_size
+        n_b = bh * bw
+        grid_y, grid_x = np.meshgrid(np.arange(h) // block_size, np.arange(w) // block_size, indexing="ij")
+        b_ids = (grid_y * bw + grid_x).ravel()
+
+        rv = d["ref_valid"]
+        ref, pred, obs, tri_f = d["ref"], d["pred"], d["obs"], d["tri_flood"]
+        is_res = rv & (obs >= obs_th)
+
+        btp_f, bfp_f = build_block_ap_histograms(ref[rv], pred[rv], b_ids[rv], n_b)
+        btp_r, bfp_r = build_block_ap_histograms(ref[is_res], pred[is_res], b_ids[is_res], n_b)
+
+        ref_f_all.append(ref[rv])
+        pred_f_all.append(pred[rv])
+        bid_f_all.append(b_ids[rv] + offset)
+        ref_r_all.append(ref[is_res])
+        pred_r_all.append(pred[is_res])
+        bid_r_all.append(b_ids[is_res] + offset)
+
+        rv_b = rv.reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        r_b = ref.reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        p_b = pred.reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        o_b = obs.reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+        t_b = tri_f.reshape(h, w).reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_b, -1)
+
+        valid_blocks = np.where(np.any(rv_b, axis=1))[0]
+        is_pos_res = (r_b == 1) & rv_b & (o_b >= obs_th)
+        is_neg_res = (r_b == 0) & rv_b & (o_b >= obs_th)
+        det = p_b >= det_th
+        pre[ev_key] = {
+            "n_b": n_b,
+            "offset": offset,
+            "vb": valid_blocks,
+            "btp_f": btp_f, "bfp_f": bfp_f,
+            "btp_r": btp_r, "bfp_r": bfp_r,
+            "tp": np.sum(det & is_pos_res, axis=1),
+            "fp": np.sum(det & is_neg_res, axis=1),
+            "fn": np.sum((~det) & is_pos_res, axis=1),
+            "post_tp": np.sum(t_b & is_pos_res, axis=1),
+            "post_fp": np.sum(t_b & is_neg_res, axis=1),
+            "post_fn": np.sum((~t_b) & is_pos_res, axis=1),
+        }
+        offset += n_b
+
+    # Unified pooled score histograms across all blocks of all 8 events
+    pool_btp_f, pool_bfp_f = build_block_ap_histograms(
+        np.concatenate(ref_f_all), np.concatenate(pred_f_all), np.concatenate(bid_f_all), offset
+    )
+    pool_btp_r, pool_bfp_r = build_block_ap_histograms(
+        np.concatenate(ref_r_all), np.concatenate(pred_r_all), np.concatenate(bid_r_all), offset
+    )
+
+    mac_full, mac_res, mac_delta = [], [], []
+    pool_prec, pool_rec, post_prec, post_rec = [], [], [], []
+    n_ev = len(event_list)
+    global_counts_f = np.zeros((n_boot, offset), dtype=np.int32)
+
+    for b_idx_boot in range(n_boot):
+        sampled_evs = rng.choice(event_list, size=n_ev, replace=True)
+        ev_ap_f, ev_ap_r = [], []
+        t_tp = t_fp = t_fn = pt_tp = pt_fp = pt_fn = 0
+
+        for ev_k in sampled_evs:
+            pe = pre[ev_k]
+            b_idx = rng.choice(pe["vb"], size=len(pe["vb"]), replace=True)
+            cnt = np.bincount(b_idx, minlength=pe["n_b"]).astype(np.int32)
+            global_counts_f[b_idx_boot, pe["offset"]:pe["offset"] + pe["n_b"]] += cnt
+
+            ap_f = float(ap_array_from_histograms(cnt[None, :], pe["btp_f"], pe["bfp_f"])[0])
+            ap_r = float(ap_array_from_histograms(cnt[None, :], pe["btp_r"], pe["bfp_r"])[0])
+            ev_ap_f.append(ap_f)
+            ev_ap_r.append(ap_r)
+
+            t_tp += int(cnt @ pe["tp"])
+            t_fp += int(cnt @ pe["fp"])
+            t_fn += int(cnt @ pe["fn"])
+            pt_tp += int(cnt @ pe["post_tp"])
+            pt_fp += int(cnt @ pe["post_fp"])
+            pt_fn += int(cnt @ pe["post_fn"])
+
+        mf, mr = float(np.mean(ev_ap_f)), float(np.mean(ev_ap_r))
+        mac_full.append(mf); mac_res.append(mr); mac_delta.append(mr - mf)
+        if (t_tp + t_fp) > 0:
+            pool_prec.append(t_tp / (t_tp + t_fp))
+        if (t_tp + t_fn) > 0:
+            pool_rec.append(t_tp / (t_tp + t_fn))
+        if (pt_tp + pt_fp) > 0:
+            post_prec.append(pt_tp / (pt_tp + pt_fp))
+        if (pt_tp + pt_fn) > 0:
+            post_rec.append(pt_tp / (pt_tp + pt_fn))
+
+    pool_full = ap_array_from_histograms(global_counts_f, pool_btp_f, pool_bfp_f)
+    pool_res = ap_array_from_histograms(global_counts_f, pool_btp_r, pool_bfp_r)
+    pool_delta = pool_res - pool_full
+
+    def ci95(arr, dec=5):
+        return [round(float(np.percentile(arr, 2.5)), dec), round(float(np.percentile(arr, 97.5)), dec)] if len(arr) > 0 else None
+
+    return {
+        "scheme": "two_stage_hierarchical_event_then_640m_block_cluster_bootstrap",
+        "events_per_draw": n_ev,
+        "replicates_B": n_boot,
+        "macro_ap_full_ci_95": ci95(mac_full),
+        "macro_ap_res_ci_95": ci95(mac_res),
+        "macro_delta_ap_ci_95": ci95(mac_delta),
+        "pooled_ap_full_ci_95": ci95(pool_full),
+        "pooled_ap_res_ci_95": ci95(pool_res),
+        "pooled_delta_ap_ci_95": ci95(pool_delta),
+        "pooled_pre_prec_ci_95": ci95(pool_prec, 4),
+        "pooled_pre_rec_ci_95": ci95(pool_rec, 4),
+        "pooled_post_prec_ci_95": ci95(post_prec, 4),
+        "pooled_post_rec_ci_95": ci95(post_rec, 4),
+        "prob_macro_delta_gt_0": round(float(np.mean(np.array(mac_delta) > 0)), 4),
+        "prob_pooled_delta_gt_0": round(float(np.mean(np.array(pool_delta) > 0)), 4),
+    }
+
+
+def compute_leave_one_event_out(all_data, event_list, obs_th=0.50):
+    """Evaluate Macro AP, Pooled AP, and N=7 cross-event O-vs-AP correlations leaving out each event."""
+    per_ev = {}
+    for act in event_list:
+        d = all_data[act]
+        rv = d["ref_valid"]
+        ref, cand, obs, w = d["ref"][rv], d["pred"][rv], d["obs"][rv], d["weight"][rv]
+        m_res = obs >= obs_th
+        per_ev[act] = {
+            "ref_f": ref, "pred_f": cand, "w_f": w,
+            "ref_r": ref[m_res], "pred_r": cand[m_res], "w_r": w[m_res],
+            "mean_obs": float(np.mean(obs)),
+            "ap_full": compute_exact_average_precision(ref, cand, sample_weight=w),
+            "ap_res": compute_exact_average_precision(ref[m_res], cand[m_res], sample_weight=w[m_res]) if np.any(m_res) else 0.0,
+        }
+
+    rows = []
+    for drop in event_list:
+        kept = [a for a in event_list if a != drop]
+        mf = float(np.mean([per_ev[a]["ap_full"] for a in kept]))
+        mr = float(np.mean([per_ev[a]["ap_res"] for a in kept]))
+        pf = compute_exact_average_precision(
+            np.concatenate([per_ev[a]["ref_f"] for a in kept]),
+            np.concatenate([per_ev[a]["pred_f"] for a in kept]),
+            sample_weight=np.concatenate([per_ev[a]["w_f"] for a in kept]),
+        )
+        pr = compute_exact_average_precision(
+            np.concatenate([per_ev[a]["ref_r"] for a in kept]),
+            np.concatenate([per_ev[a]["pred_r"] for a in kept]),
+            sample_weight=np.concatenate([per_ev[a]["w_r"] for a in kept]),
+        )
+        mo = [per_ev[a]["mean_obs"] for a in kept]
+        ar = [per_ev[a]["ap_res"] for a in kept]
+        r_res, _ = stats.pearsonr(mo, ar)
+        rho_res, _ = stats.spearmanr(mo, ar)
+        rows.append({
+            "omitted_event": drop,
+            "n_kept": len(kept),
+            "macro_ap_full": round(mf, 5),
+            "macro_ap_res": round(mr, 5),
+            "macro_gain_pct": round((mr - mf) / mf * 100.0, 2) if mf > 0 else 0.0,
+            "pooled_ap_full": round(pf, 5),
+            "pooled_ap_res": round(pr, 5),
+            "pooled_gain_pct": round((pr - pf) / pf * 100.0, 2) if pf > 0 else 0.0,
+            "cross_event_r_res": round(float(r_res), 3),
+            "cross_event_rho_res": round(float(rho_res), 3),
+        })
+    return rows
+
+
 def main():
     cfg_op, raw_cfg, cfg_sha256 = load_operative_flood_config()
     det_th = float(cfg_op.default_detection_threshold)
@@ -352,29 +646,37 @@ def main():
         prev_r = float(np.mean(ref[mask])) if np.sum(mask) > 0 else 0.0
         sr_ress.append(pr_r / prev_r if prev_r > 0 else 0.0)
 
-    r_f, p_rf = stats.pearsonr(mean_obs, pr_fulls)
-    rho_f, p_rhof = stats.spearmanr(mean_obs, pr_fulls)
-    tau_f, p_tauf = stats.kendalltau(mean_obs, pr_fulls)
+    c_full_ap = _corr_bundle(mean_obs, pr_fulls, n_boot=n_boot, seed=seed)
+    c_res_ap = _corr_bundle(mean_obs, pr_ress, n_boot=n_boot, seed=seed)
+    c_full_sr = _corr_bundle(mean_obs, sr_fulls, n_boot=n_boot, seed=seed)
+    c_res_sr = _corr_bundle(mean_obs, sr_ress, n_boot=n_boot, seed=seed)
 
-    r_r, p_rr = stats.pearsonr(mean_obs, pr_ress)
-    rho_r, p_rhor = stats.spearmanr(mean_obs, pr_ress)
-    tau_r, p_taur = stats.kendalltau(mean_obs, pr_ress)
-
-    r_srf, p_rsrf = stats.pearsonr(mean_obs, sr_fulls)
-    rho_srf, p_rhosrf = stats.spearmanr(mean_obs, sr_fulls)
-    tau_srf, p_tausrf = stats.kendalltau(mean_obs, sr_fulls)
-
-    r_srr, p_rsrr = stats.pearsonr(mean_obs, sr_ress)
-    rho_srr, p_rhosrr = stats.spearmanr(mean_obs, sr_ress)
-    tau_srr, p_tausrr = stats.kendalltau(mean_obs, sr_ress)
+    r_f, p_rf, rho_f, p_rhof, tau_f, p_tauf = c_full_ap["pearson_r"], c_full_ap["pearson_pvalue"], c_full_ap["spearman_rho"], c_full_ap["spearman_pvalue"], c_full_ap["kendall_tau"], c_full_ap["kendall_pvalue"]
+    r_r, p_rr, rho_r, p_rhor, tau_r, p_taur = c_res_ap["pearson_r"], c_res_ap["pearson_pvalue"], c_res_ap["spearman_rho"], c_res_ap["spearman_pvalue"], c_res_ap["kendall_tau"], c_res_ap["kendall_pvalue"]
+    r_srf, p_rsrf, rho_srf, p_rhosrf, tau_srf, p_tausrf = c_full_sr["pearson_r"], c_full_sr["pearson_pvalue"], c_full_sr["spearman_rho"], c_full_sr["spearman_pvalue"], c_full_sr["kendall_tau"], c_full_sr["kendall_pvalue"]
+    r_srr, p_rsrr, rho_srr, p_rhosrr, tau_srr, p_tausrr = c_res_sr["pearson_r"], c_res_sr["pearson_pvalue"], c_res_sr["spearman_rho"], c_res_sr["spearman_pvalue"], c_res_sr["kendall_tau"], c_res_sr["kendall_pvalue"]
 
     print("\n[2] Eight-Event Cross-Event Correlation Analysis (from True Raster Arrays):")
     print(f"  Event Mean Observability: { {act: round(o, 4) for act, o in zip(ALL_8_EVENTS, mean_obs)} }")
     print(f"  Cohort Mean Observability: {np.mean(mean_obs):.4f}")
-    print(f"  Full PR-AUC vs Obs:       Pearson r = {r_f:+.3f} (p = {p_rf:.3f}), Spearman rho = {rho_f:+.3f} (p = {p_rhof:.3f}), Kendall tau = {tau_f:+.3f} (p = {p_tauf:.3f})")
-    print(f"  Resolvable PR-AUC vs Obs:  Pearson r = {r_r:+.3f} (p = {p_rr:.3f}), Spearman rho = {rho_r:+.3f} (p = {p_rhor:.3f}), Kendall tau = {tau_r:+.3f} (p = {p_taur:.3f})")
-    print(f"  Full Skill Ratio vs Obs:   Pearson r = {r_srf:+.3f} (p = {p_rsrf:.3f}), Spearman rho = {rho_srf:+.3f} (p = {p_rhosrf:.3f}), Kendall tau = {tau_srf:+.3f} (p = {p_tausrf:.3f})")
-    print(f"  Resolvable SR vs Obs:      Pearson r = {r_srr:+.3f} (p = {p_rsrr:.3f}), Spearman rho = {rho_srr:+.3f} (p = {p_rhosrr:.3f}), Kendall tau = {tau_srr:+.3f} (p = {p_tausrr:.3f})")
+    print(f"  Full PR-AUC vs Obs:       r={r_f:+.3f} (Fisher CI={c_full_ap['pearson_fisher_z_ci_95']}, p={p_rf:.3f}), rho={rho_f:+.3f} (CI={c_full_ap['spearman_fisher_z_ci_95']}, p={p_rhof:.3f})")
+    print(f"  Resolvable PR-AUC vs Obs: r={r_r:+.3f} (Fisher CI={c_res_ap['pearson_fisher_z_ci_95']}, p={p_rr:.3f}), rho={rho_r:+.3f} (CI={c_res_ap['spearman_fisher_z_ci_95']}, p={p_rhor:.3f})")
+    print(f"  Full Skill Ratio vs Obs:  r={r_srf:+.3f} (Fisher CI={c_full_sr['pearson_fisher_z_ci_95']}, p={p_rsrf:.3f}), rho={rho_srf:+.3f} (p={p_rhosrf:.3f})")
+    print(f"  Resolvable SR vs Obs:     r={r_srr:+.3f} (Fisher CI={c_res_sr['pearson_fisher_z_ci_95']}, p={p_rsrr:.3f}), rho={rho_srr:+.3f} (p={p_rhosrr:.3f})")
+
+    within_event_individual = compute_individual_within_event_correlations(all_data, ALL_8_EVENTS, obs_th=obs_th, block_size=block_dim_pixels, n_boot=n_boot, seed=seed)
+    print("\n[2b] Separate Within-Event 640m Block Correlations (ALL 8 Held-Out Events):")
+    for ak, wk in within_event_individual.items():
+        print(f"  {ak}: n_valid={wk['n_valid_blocks_640m']}, n_mixed={wk['n_mixed_label_blocks']}, r_AP={wk['pearson_r_o_vs_ap']} CI={wk['pearson_ci_95']}, rho_AP={wk['spearman_rho_o_vs_ap']} CI={wk['spearman_ci_95']}, r_Brier={wk['pearson_r_o_vs_brier']}")
+
+    hierarchical_cluster = compute_hierarchical_cluster_bootstrap(all_data, ALL_8_EVENTS, det_th=det_th, obs_th=obs_th, block_size=block_dim_pixels, n_boot=n_boot, seed=seed)
+    print("\n[2c] Two-Stage Hierarchical Event-Cluster Bootstrap (Events first -> 640m Blocks second, B=2,000):")
+    print(f"  Macro AP Full CI={hierarchical_cluster['macro_ap_full_ci_95']} | Res CI={hierarchical_cluster['macro_ap_res_ci_95']} | Delta CI={hierarchical_cluster['macro_delta_ap_ci_95']} (P>0={hierarchical_cluster['prob_macro_delta_gt_0']})")
+    print(f"  Pooled AP Full CI={hierarchical_cluster['pooled_ap_full_ci_95']} | Res CI={hierarchical_cluster['pooled_ap_res_ci_95']} | Delta CI={hierarchical_cluster['pooled_delta_ap_ci_95']} (P>0={hierarchical_cluster['prob_pooled_delta_gt_0']})")
+
+    loeo_rows = compute_leave_one_event_out(all_data, ALL_8_EVENTS, obs_th=obs_th)
+    print("\n[2d] Leave-One-Event-Out (LOEO, N=7) Sensitivity Range:")
+    print(f"  Macro Gain %: [{min(r['macro_gain_pct'] for r in loeo_rows):+.1f}%, {max(r['macro_gain_pct'] for r in loeo_rows):+.1f}%] | Pooled Gain %: [{min(r['pooled_gain_pct'] for r in loeo_rows):+.1f}%, {max(r['pooled_gain_pct'] for r in loeo_rows):+.1f}%]")
 
     def run_within_event_bootstrap(b_px: int):
         precomp = {}
@@ -626,32 +928,13 @@ def main():
             "events_evaluated": ALL_8_EVENTS,
             "mean_observability_per_event": {act: round(o, 4) for act, o in zip(ALL_8_EVENTS, mean_obs)},
             "macro_mean_observability": round(float(np.mean(mean_obs)), 4),
-            "full_pr_auc_correlation": {
-                "pearson_r": round(float(r_f), 3), "pearson_pvalue": round(float(p_rf), 3),
-                "spearman_rho": round(float(rho_f), 3), "spearman_pvalue": round(float(p_rhof), 3),
-                "kendall_tau": round(float(tau_f), 3), "kendall_pvalue": round(float(p_tauf), 3),
-                "is_statistically_significant": False,
-                "interpretation": "Non-significant correlation (p > 0.05), indicating cross-event performance is shaped by geomorphology and class prevalence rather than observability magnitude."
-            },
-            "resolvable_pr_auc_correlation": {
-                "pearson_r": round(float(r_r), 3), "pearson_pvalue": round(float(p_rr), 3),
-                "spearman_rho": round(float(rho_r), 3), "spearman_pvalue": round(float(p_rhor), 3),
-                "kendall_tau": round(float(tau_r), 3), "kendall_pvalue": round(float(p_taur), 3),
-                "is_statistically_significant": False,
-                "interpretation": "Non-significant correlation (p > 0.05)."
-            },
-            "full_skill_ratio_correlation": {
-                "pearson_r": round(float(r_srf), 3), "pearson_pvalue": round(float(p_rsrf), 3),
-                "spearman_rho": round(float(rho_srf), 3), "spearman_pvalue": round(float(p_rhosrf), 3),
-                "kendall_tau": round(float(tau_srf), 3), "kendall_pvalue": round(float(p_tausrf), 3),
-                "is_statistically_significant": False
-            },
-            "resolvable_skill_ratio_correlation": {
-                "pearson_r": round(float(r_srr), 3), "pearson_pvalue": round(float(p_rsrr), 3),
-                "spearman_rho": round(float(rho_srr), 3), "spearman_pvalue": round(float(p_rhosrr), 3),
-                "kendall_tau": round(float(tau_srr), 3), "kendall_pvalue": round(float(p_tausrr), 3),
-                "is_statistically_significant": False
-            }
+            "full_pr_auc_correlation": {**c_full_ap, "interpretation": "Non-significant correlation (p > 0.05), indicating cross-event performance is shaped by geomorphology and class prevalence rather than observability magnitude."},
+            "resolvable_pr_auc_correlation": {**c_res_ap, "interpretation": "Non-significant correlation (p > 0.05)."},
+            "full_skill_ratio_correlation": c_full_sr,
+            "resolvable_skill_ratio_correlation": c_res_sr,
+            "within_event_individual_correlations": within_event_individual,
+            "hierarchical_cluster_bootstrap": hierarchical_cluster,
+            "leave_one_event_out_sensitivity": loeo_rows,
         },
         "spatial_block_bootstrap": {
             "iterations_B": n_boot,

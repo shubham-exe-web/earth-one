@@ -1,0 +1,234 @@
+{
+  "schema": "earth_one_flood_fusion_circularity_v1.0",
+  "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+  "fusion_formulation_sensitivity": [
+    {
+      "formulation": "Additive Linear Blending (Mode A)",
+      "score_key": "mode_a",
+      "threshold": 0.2,
+      "obs_gated": false,
+      "macro_pr_auc": 0.26453,
+      "pooled_pr_auc": 0.09697,
+      "precision": 0.0413,
+      "recall": 0.9078,
+      "f1": 0.079,
+      "tp": 343431,
+      "fp": 7976907,
+      "fn": 34864,
+      "area_bias": 21.99,
+      "note": "Linear weighted sum (static terms lift scores)"
+    },
+    {
+      "formulation": "Unweighted Geometric Mean (T=0.20)",
+      "score_key": "gmean",
+      "threshold": 0.2,
+      "obs_gated": false,
+      "macro_pr_auc": 0.20561,
+      "pooled_pr_auc": 0.11452,
+      "precision": 0.0858,
+      "recall": 0.7402,
+      "f1": 0.1538,
+      "tp": 280000,
+      "fp": 2982845,
+      "fn": 98295,
+      "area_bias": 8.63,
+      "note": "(S_water * M_nov * M_terr * M_rain)^(1/4) thresholded at 0.20 (equiv. S_cand >= 0.0016)"
+    },
+    {
+      "formulation": "Unweighted Geometric Mean (T=0.6687)",
+      "score_key": "gmean",
+      "threshold": 0.6687,
+      "obs_gated": false,
+      "macro_pr_auc": 0.20561,
+      "pooled_pr_auc": 0.11452,
+      "precision": 0.1781,
+      "recall": 0.4054,
+      "f1": 0.2474,
+      "tp": 153344,
+      "fp": 707770,
+      "fn": 224951,
+      "area_bias": 2.28,
+      "note": "Monotone rescaled cutoff (0.20^(1/4) = 0.6687) matching Mode B mask"
+    },
+    {
+      "formulation": "Weighted Geometric Mean (0.60/0.20/0.10/0.10)",
+      "score_key": "wgmean",
+      "threshold": 0.2,
+      "obs_gated": false,
+      "macro_pr_auc": 0.20296,
+      "pooled_pr_auc": 0.11952,
+      "precision": 0.1142,
+      "recall": 0.5948,
+      "f1": 0.1917,
+      "tp": 225012,
+      "fp": 1744466,
+      "fn": 153283,
+      "area_bias": 5.21,
+      "note": "Mode-A-exponent weighted product S_w^0.6 M_nov^0.2 M_terr^0.1 M_rain^0.1"
+    },
+    {
+      "formulation": "Minimum (Godel) T-Norm",
+      "score_key": "min_tnorm",
+      "threshold": 0.2,
+      "obs_gated": false,
+      "macro_pr_auc": 0.20153,
+      "pooled_pr_auc": 0.12088,
+      "precision": 0.1694,
+      "recall": 0.472,
+      "f1": 0.2493,
+      "tp": 178542,
+      "fp": 875695,
+      "fn": 199753,
+      "area_bias": 2.79,
+      "note": "Hard min(S_water, M_nov, M_terr, M_rain)"
+    },
+    {
+      "formulation": "Multiplicative Gating (Mode B, O>=0)",
+      "score_key": "mode_b",
+      "threshold": 0.2,
+      "obs_gated": false,
+      "macro_pr_auc": 0.20298,
+      "pooled_pr_auc": 0.10999,
+      "precision": 0.1644,
+      "recall": 0.3444,
+      "f1": 0.2226,
+      "tp": 130303,
+      "fp": 662317,
+      "fn": 247992,
+      "area_bias": 2.1,
+      "note": "Baseline soft-AND physical product S_water * M_nov * M_terr * M_rain"
+    },
+    {
+      "formulation": "Multiplicative Gating + O >= 0.50",
+      "score_key": "mode_b",
+      "threshold": 0.2,
+      "obs_gated": true,
+      "macro_pr_auc": 0.25929,
+      "pooled_pr_auc": 0.12326,
+      "precision": 0.1638,
+      "recall": 0.4508,
+      "f1": 0.2403,
+      "tp": 121057,
+      "fp": 618138,
+      "fn": 147494,
+      "area_bias": 2.75,
+      "note": "Operative selective fusion within resolvable domain O >= 0.50 (48.69%)"
+    }
+  ],
+  "conditional_circularity_control": {
+    "total_predicted_positive_pixels": 792620,
+    "mantel_haenszel_odds_ratio_tp_given_event_and_score": 1.969,
+    "stratified_by_candidate_score": [
+      {
+        "cand_stratum": "[0.20, 0.30)",
+        "res_total_det": 244012,
+        "res_tp": 38728,
+        "res_fp": 205284,
+        "res_precision": 0.1587,
+        "res_fp_fraction": 0.8413,
+        "unres_total_det": 34788,
+        "unres_tp": 4637,
+        "unres_fp": 30151,
+        "unres_precision": 0.1333,
+        "unres_fp_fraction": 0.8667
+      },
+      {
+        "cand_stratum": "[0.30, 0.45)",
+        "res_total_det": 214250,
+        "res_tp": 40847,
+        "res_fp": 173403,
+        "res_precision": 0.1907,
+        "res_fp_fraction": 0.8093,
+        "unres_total_det": 13736,
+        "unres_tp": 3581,
+        "unres_fp": 10155,
+        "unres_precision": 0.2607,
+        "unres_fp_fraction": 0.7393
+      },
+      {
+        "cand_stratum": "[0.45, 0.65)",
+        "res_total_det": 149374,
+        "res_tp": 33608,
+        "res_fp": 115766,
+        "res_precision": 0.225,
+        "res_fp_fraction": 0.775,
+        "unres_total_det": 3834,
+        "unres_tp": 903,
+        "unres_fp": 2931,
+        "unres_precision": 0.2355,
+        "unres_fp_fraction": 0.7645
+      },
+      {
+        "cand_stratum": "[0.65, 1.00]",
+        "res_total_det": 131559,
+        "res_tp": 7874,
+        "res_fp": 123685,
+        "res_precision": 0.0599,
+        "res_fp_fraction": 0.9401,
+        "unres_total_det": 1067,
+        "unres_tp": 125,
+        "unres_fp": 942,
+        "unres_precision": 0.1172,
+        "unres_fp_fraction": 0.8828
+      }
+    ],
+    "within_event_partial_corr_obs_vs_fp_controlling_score": [
+      {
+        "act": "EMSR348",
+        "country": "Mozambique",
+        "det_pixels": 287391,
+        "partial_r_obs_vs_fp_given_cand": -0.1292,
+        "partial_p": 0.0
+      },
+      {
+        "act": "EMSR468",
+        "country": "Italy Tanaro",
+        "det_pixels": 4145,
+        "partial_r_obs_vs_fp_given_cand": 0.0413,
+        "partial_p": 0.007806079945579168
+      },
+      {
+        "act": "EMSR517",
+        "country": "Germany Moselle",
+        "det_pixels": 23986,
+        "partial_r_obs_vs_fp_given_cand": -0.1064,
+        "partial_p": 2.2152772364776467e-61
+      },
+      {
+        "act": "EMSR464",
+        "country": "Vietnam",
+        "det_pixels": 242873,
+        "partial_r_obs_vs_fp_given_cand": 0.0068,
+        "partial_p": 0.000775944509657487
+      },
+      {
+        "act": "EMSR357",
+        "country": "India Mahanadi",
+        "det_pixels": 142144,
+        "partial_r_obs_vs_fp_given_cand": -0.1365,
+        "partial_p": 0.0
+      },
+      {
+        "act": "EMSR445",
+        "country": "Ukraine Prut",
+        "det_pixels": 61984,
+        "partial_r_obs_vs_fp_given_cand": -0.0848,
+        "partial_p": 2.3028719331742956e-99
+      },
+      {
+        "act": "EMSR567",
+        "country": "Australia Mary",
+        "det_pixels": 27958,
+        "partial_r_obs_vs_fp_given_cand": -0.1315,
+        "partial_p": 5.156589394282522e-108
+      },
+      {
+        "act": "EMSR286",
+        "country": "Colombia Cauca",
+        "det_pixels": 2139,
+        "partial_r_obs_vs_fp_given_cand": 0.0226,
+        "partial_p": 0.29688521575637306
+      }
+    ]
+  }
+}

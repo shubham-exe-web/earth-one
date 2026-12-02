@@ -6,7 +6,7 @@
 **Author:** Shubham Sharma (Sole Author)  
 **Corresponding Author:** Shubham Sharma (`ss677997@gmail.com`)  
 **Software Release & Git Archive:** `v1.0.0-frozen-publication` (historical baseline metadata), `v2.3.1-publication` (authoritative real-EO benchmark release) | [https://github.com/shubham-exe-web/earth-one](https://github.com/shubham-exe-web/earth-one)  
-**Four-Stage Provenance:** Stage 1 EO extraction `ab9d2ed5` (`eo_tensor_sha256` immutable) | Stage 2 source-vectors `ed607cc7` | Stage 3 `M_ref-valid` refresh `ed607cc7` (`eo_tensors_verified_identical=True`) | Stage 4 evaluation `ed607cc7` (`operative_config.json` `SHA-256: 6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8`)  
+**Four-Stage Provenance:** Stage 1 EO extraction `ab9d2ed5` (`eo_tensor_sha256` immutable) | Stage 2 source-vectors `ed607cc7` | Stage 3 `M_ref-valid` refresh `ed607cc7` (`eo_tensors_verified_identical=True`) | Stage 4 evaluation `a4070c8b` (`operative_config.json` `SHA-256: 6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8`)  
 **Zenodo Open Reproducibility Package (Staged Drafts):** `10.5281/zenodo.22079754` (Software) & `10.5281/zenodo.22079753` (Data), Deposition `22065695` (reserved for post-acceptance publication; live code/data hosted at GitHub `v2.3.1-publication`)  
 
 ---
@@ -33,5 +33,5 @@
 - **Table 3 Reliability Audit (`9,727,871` px, $B=2,000$):**  
   - Bin 1: Prec `3.90%`, AP `0.0171`, NSR `1.16x`; Bin 5: Prec `16.64%`, AP `0.1304`, NSR `1.96x`.  
   - Isotonic BSS: `BS_raw = 0.0462`, `BSS_cal = -0.5724`. Within-event block correlation median $r = +0.189$ ($95\%$ CI `[-0.331, +0.713]`, `1779/2000` valid).
-- **LOCO Ablation (`Table 4C`, `48.69%` coverage):** O_full: 0.25929 (FP 618,138) | O_no_scale: 0.25954 (FP 623,497) | O_no_water: 0.26011 (FP 622,672) | O_no_geom: 0.25909 (FP 618,063) | O_no_slope: 0.25555 (FP 613,874) | O_no_validity: 0.25731 (FP 571,275) | O_random: 0.20766 (FP 493,884).
+- **LOCO Ablation (`Table 4C`, `48.69%` coverage):** O_full: 0.25929 (FP 618,138) | O_no_scale: 0.25954 (FP 623,497) | O_no_water: 0.26011 (FP 622,672) | O_no_geom: 0.25909 (FP 618,063) | O_no_slope: 0.25555 (FP 613,874) | O_no_validity: 0.25731 (FP 571,275) | O_exclusive: 0.25634 (FP 619,061) | O_random: 0.20766 (FP 493,884).
 - **Dev Sweep (`Section 2.5`, $N=3$):** Frozen `(0.20, 0.50)` Macro $F_1 = 0.2722$, Pooled $F_1 = 0.7491$, FP `416,248` (`-4.28%` vs unconstrained), BSS `<0.50 = +0.1154` vs `>=0.50 = +0.4290`.

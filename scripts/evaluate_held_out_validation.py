@@ -73,19 +73,35 @@ def load_raster(act):
     }
 
 
+def _safe_prec(tp: int | np.ndarray, fp: int | np.ndarray):
+    denom = tp + fp
+    if np.ndim(denom) == 0:
+        return (float(tp) / float(denom)) if int(denom) > 0 else None
+    with np.errstate(divide="ignore", invalid="ignore"):
+        return np.where(denom > 0, tp / denom, np.nan)
+
+
+def _boot_ci_nan_aware(arr: np.ndarray):
+    valid = arr[np.isfinite(arr)]
+    if valid.size == 0:
+        return None
+    return [float(np.percentile(valid, 2.5)), float(np.percentile(valid, 97.5))]
+
+
 def compute_fast_block_bootstrap_ci(
     ref,
     pred,
     obs,
     shape,
     ref_valid=None,
+    tri_flood=None,
     det_th=0.20,
     obs_th=0.50,
     n_boot=2000,
     block_size=64,
     seed=42,
 ):
-    """Compute paired exact average_precision_score 95% CIs over spatial blocks strictly inside CEMS AOI."""
+    """Compute paired exact average_precision_score & confusion-metric 95% CIs over spatial blocks strictly inside CEMS AOI."""
     rng = np.random.RandomState(seed)
     h, w = shape
     bh, bw = h // block_size, w // block_size
@@ -95,6 +111,7 @@ def compute_fast_block_bootstrap_ci(
     pred_2d = pred.reshape(h, w)
     obs_2d = obs.reshape(h, w)
     rv_2d = np.ones((h, w), dtype=bool) if ref_valid is None else ref_valid.reshape(h, w).astype(bool)
+    tri_2d = np.zeros((h, w), dtype=bool) if tri_flood is None else tri_flood.reshape(h, w).astype(bool)
     rv_flat = rv_2d.ravel()
 
     grid_y, grid_x = np.meshgrid(np.arange(h) // block_size, np.arange(w) // block_size, indexing="ij")
@@ -110,6 +127,7 @@ def compute_fast_block_bootstrap_ci(
     pred_b = pred_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
     obs_b = obs_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
     rv_b = rv_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
+    tri_b = tri_2d.reshape(bh, block_size, bw, block_size).transpose(0, 2, 1, 3).reshape(n_blocks, -1)
 
     valid_block_ids = np.where(np.any(rv_b, axis=1))[0]
     n_valid_blocks = int(len(valid_block_ids))
@@ -117,11 +135,24 @@ def compute_fast_block_bootstrap_ci(
     is_pos_full = (ref_b == 1) & rv_b
     is_neg_full = (ref_b == 0) & rv_b
     is_res = (obs_b >= obs_th) & rv_b
+    is_unres = (~is_res) & rv_b
     is_pos_res = is_pos_full & is_res
-    pred_det_b = (pred_b >= det_th)
+    pred_det_b = pred_b >= det_th
+
+    b_valid_cnt = np.sum(rv_b, axis=1)
+    b_pos_cnt = np.sum(is_pos_full, axis=1)
+    b_res_cnt = np.sum(is_res, axis=1)
+    b_unres_cnt = np.sum(is_unres, axis=1)
+    b_pos_res_cnt = np.sum(is_pos_res, axis=1)
+    b_pos_unres_cnt = np.sum(is_pos_full & is_unres, axis=1)
+
     b_tp_cnt = np.sum(pred_det_b & is_pos_res, axis=1)
     b_fp_cnt = np.sum(pred_det_b & is_neg_full & is_res, axis=1)
     b_fn_cnt = np.sum((~pred_det_b) & is_pos_res, axis=1)
+
+    b_post_tp_cnt = np.sum(tri_b & is_pos_res, axis=1)
+    b_post_fp_cnt = np.sum(tri_b & is_neg_full & is_res, axis=1)
+    b_post_fn_cnt = np.sum((~tri_b) & is_pos_res, axis=1)
 
     boot_idx = rng.choice(valid_block_ids, size=(n_boot, n_valid_blocks), replace=True)
     counts_mat = np.apply_along_axis(lambda row: np.bincount(row, minlength=n_blocks), 1, boot_idx).astype(np.int32)
@@ -138,29 +169,63 @@ def compute_fast_block_bootstrap_ci(
         if k <= n_boot
     }
 
-    sample_tp = counts_mat @ b_tp_cnt
-    sample_fp = counts_mat @ b_fp_cnt
-    sample_fn = counts_mat @ b_fn_cnt
+    s_valid = counts_mat @ b_valid_cnt
+    s_pos = counts_mat @ b_pos_cnt
+    s_res = counts_mat @ b_res_cnt
+    s_unres = counts_mat @ b_unres_cnt
+    s_pos_res = counts_mat @ b_pos_res_cnt
+    s_pos_unres = counts_mat @ b_pos_unres_cnt
 
-    with np.errstate(divide='ignore', invalid='ignore'):
-        b_prec = np.where((sample_tp + sample_fp) > 0, sample_tp / (sample_tp + sample_fp), 0.0)
-        b_rec = np.where((sample_tp + sample_fn) > 0, sample_tp / (sample_tp + sample_fn), 0.0)
-        b_f1 = np.where((b_prec + b_rec) > 0, 2 * b_prec * b_rec / (b_prec + b_rec), 0.0)
-        b_iou = np.where((sample_tp + sample_fp + sample_fn) > 0, sample_tp / (sample_tp + sample_fp + sample_fn), 0.0)
-        b_bias = np.where((sample_tp + sample_fn) > 0, (sample_tp + sample_fp) / (sample_tp + sample_fn), 0.0)
+    def _conf_cis(tp_vec, fp_vec, fn_vec):
+        s_tp = counts_mat @ tp_vec
+        s_fp = counts_mat @ fp_vec
+        s_fn = counts_mat @ fn_vec
+        with np.errstate(divide="ignore", invalid="ignore"):
+            b_prec = np.where((s_tp + s_fp) > 0, s_tp / (s_tp + s_fp), np.nan)
+            b_rec = np.where((s_tp + s_fn) > 0, s_tp / (s_tp + s_fn), np.nan)
+            b_f1 = np.where((b_prec + b_rec) > 0, 2.0 * b_prec * b_rec / (b_prec + b_rec), np.where((s_tp == 0) & ((s_tp + s_fp) > 0) & ((s_tp + s_fn) > 0), 0.0, np.nan))
+            b_iou = np.where((s_tp + s_fp + s_fn) > 0, s_tp / (s_tp + s_fp + s_fn), np.nan)
+            b_bias = np.where((s_tp + s_fn) > 0, (s_tp + s_fp) / (s_tp + s_fn), np.nan)
+        return {
+            "prec_ci": _boot_ci_nan_aware(b_prec),
+            "rec_ci": _boot_ci_nan_aware(b_rec),
+            "f1_ci": _boot_ci_nan_aware(b_f1),
+            "iou_ci": _boot_ci_nan_aware(b_iou),
+            "bias_ci": _boot_ci_nan_aware(b_bias),
+            "prec_defined_draws": int(np.sum(np.isfinite(b_prec))),
+        }
 
-    def ci(arr):
-        return float(np.percentile(arr, 2.5)), float(np.percentile(arr, 97.5))
+    pre_cis = _conf_cis(b_tp_cnt, b_fp_cnt, b_fn_cnt)
+    post_cis = _conf_cis(b_post_tp_cnt, b_post_fp_cnt, b_post_fn_cnt)
+
+    with np.errstate(divide="ignore", invalid="ignore"):
+        b_full_prev = np.where(s_valid > 0, s_pos / s_valid, np.nan)
+        b_res_prev = np.where(s_res > 0, s_pos_res / s_res, np.nan)
+        b_unres_frac = np.where(s_valid > 0, s_unres / s_valid, np.nan)
+        b_withheld_frac = np.where(s_pos > 0, s_pos_unres / s_pos, np.nan)
 
     return {
         "delta_ci": (ci_lo, ci_hi),
+        "pr_full_ci": [float(np.percentile(ap_full, 2.5)), float(np.percentile(ap_full, 97.5))],
+        "pr_res_ci": [float(np.percentile(ap_res, 2.5)), float(np.percentile(ap_res, 97.5))],
+        "full_prev_ci": _boot_ci_nan_aware(b_full_prev),
+        "res_prev_ci": _boot_ci_nan_aware(b_res_prev),
+        "unres_frac_ci": _boot_ci_nan_aware(b_unres_frac),
+        "withheld_flood_frac_ci": _boot_ci_nan_aware(b_withheld_frac),
         "delta_ci_convergence": delta_conv,
         "valid_blocks": n_valid_blocks,
-        "prec_ci": ci(b_prec),
-        "rec_ci": ci(b_rec),
-        "f1_ci": ci(b_f1),
-        "iou_ci": ci(b_iou),
-        "bias_ci": ci(b_bias),
+        "prec_ci": pre_cis["prec_ci"],
+        "rec_ci": pre_cis["rec_ci"],
+        "f1_ci": pre_cis["f1_ci"],
+        "iou_ci": pre_cis["iou_ci"],
+        "bias_ci": pre_cis["bias_ci"],
+        "prec_defined_draws": pre_cis["prec_defined_draws"],
+        "post_prec_ci": post_cis["prec_ci"],
+        "post_rec_ci": post_cis["rec_ci"],
+        "post_f1_ci": post_cis["f1_ci"],
+        "post_iou_ci": post_cis["iou_ci"],
+        "post_bias_ci": post_cis["bias_ci"],
+        "post_prec_defined_draws": post_cis["prec_defined_draws"],
     }
 
 
@@ -364,18 +429,22 @@ def main():
         fn_unres = ref_in_unres
         tn_unres = n_unres - ref_in_unres
 
-        prec = tp / (tp + fp) if (tp + fp) > 0 else 0.0
-        rec = tp / (tp + fn_res) if (tp + fn_res) > 0 else 0.0
-        f1 = (2 * prec * rec) / (prec + rec) if (prec + rec) > 0 else 0.0
-        iou = tp / (tp + fp + fn_res) if (tp + fp + fn_res) > 0 else 0.0
-        area_bias = (tp + fp) / (tp + fn_res) if (tp + fn_res) > 0 else 0.0
+        prec = _safe_prec(tp, fp)
+        rec = tp / (tp + fn_res) if (tp + fn_res) > 0 else None
+        f1 = (2 * prec * rec) / (prec + rec) if (prec is not None and rec is not None and (prec + rec) > 0) else (0.0 if (prec is not None and rec is not None) else None)
+        iou = tp / (tp + fp + fn_res) if (tp + fp + fn_res) > 0 else None
+        area_bias = (tp + fp) / (tp + fn_res) if (tp + fn_res) > 0 else None
+        rel_area_diff_pct = ((tp + fp) - (tp + fn_res)) / (tp + fn_res) * 100.0 if (tp + fn_res) > 0 else None
 
-        post_prec = post_tp / (post_tp + post_fp) if (post_tp + post_fp) > 0 else 0.0
-        post_rec = post_tp / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else 0.0
-        post_f1 = (2 * post_prec * post_rec) / (post_prec + post_rec) if (post_prec + post_rec) > 0 else 0.0
-        post_iou = post_tp / (post_tp + post_fp + post_fn_res) if (post_tp + post_fp + post_fn_res) > 0 else 0.0
-        post_area_bias = (post_tp + post_fp) / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else 0.0
+        post_prec = _safe_prec(post_tp, post_fp)
+        post_rec = post_tp / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else None
+        post_f1 = (2 * post_prec * post_rec) / (post_prec + post_rec) if (post_prec is not None and post_rec is not None and (post_prec + post_rec) > 0) else (0.0 if (post_prec is not None and post_rec is not None) else None)
+        post_iou = post_tp / (post_tp + post_fp + post_fn_res) if (post_tp + post_fp + post_fn_res) > 0 else None
+        post_area_bias = (post_tp + post_fp) / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else None
+        post_rel_area_diff_pct = ((post_tp + post_fp) - (post_tp + post_fn_res)) / (post_tp + post_fn_res) * 100.0 if (post_tp + post_fn_res) > 0 else None
 
+        unres_frac = n_unres / n_pixels if n_pixels > 0 else 0.0
+        withheld_flood_frac = ref_in_unres / ref_pos_count if ref_pos_count > 0 else 0.0
         pr_full = compute_exact_average_precision(ref_v, pred_v, sample_weight=weight_v)
         pr_res = compute_exact_average_precision(ref_v[is_res], pred_v[is_res], sample_weight=weight_v[is_res]) if n_res > 0 else 0.0
 
@@ -384,7 +453,7 @@ def main():
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
         boot_ci = compute_fast_block_bootstrap_ci(
-            ref, pred, obs, shape=r["shape"], ref_valid=rv, det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
+            ref, pred, obs, shape=r["shape"], ref_valid=rv, tri_flood=tri_f, det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
         )
         t_info = manifest_timing.get(act, {})
 
@@ -398,8 +467,10 @@ def main():
             "qualifies_72h": t_info.get("qualifies_72h", True),
             "reference_valid_pixels": n_pixels, "reference_invalid_excluded_pixels": n_outside_aoi,
             "reference_valid_fraction": round(n_pixels / n_tile_px, 4),
-            "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full,
-            "n_res": n_res, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res,
+            "full_prev": full_prev, "full_prev_ci": boot_ci["full_prev_ci"],
+            "pr_full": pr_full, "pr_full_ci": boot_ci["pr_full_ci"], "sr_full": sr_full,
+            "n_res": n_res, "res_prev": res_prev, "res_prev_ci": boot_ci["res_prev_ci"],
+            "pr_res": pr_res, "pr_res_ci": boot_ci["pr_res_ci"], "sr_res": sr_res,
             "delta_pr": delta_pr, "ci_lo": boot_ci["delta_ci"][0], "ci_hi": boot_ci["delta_ci"][1],
             "delta_ci_convergence": boot_ci["delta_ci_convergence"],
             "valid_spatial_blocks": boot_ci["valid_blocks"],
@@ -408,9 +479,18 @@ def main():
             "fn_unres": fn_unres, "tn_unres": tn_unres,
             "fn_total": fn_res + fn_unres, "tn_total": tn_res + tn_unres,
             "prec": prec, "rec": rec, "f1": f1, "iou": iou, "area_bias": area_bias,
-            "post_prec": post_prec, "post_rec": post_rec, "post_f1": post_f1, "post_iou": post_iou, "post_area_bias": post_area_bias,
+            "rel_area_diff_pct": rel_area_diff_pct,
+            "pred_area_km2": round((tp + fp) * 0.0001, 4),
+            "ref_res_area_km2": round((tp + fn_res) * 0.0001, 4),
+            "post_prec": post_prec, "post_rec": post_rec, "post_f1": post_f1, "post_iou": post_iou,
+            "post_area_bias": post_area_bias, "post_rel_area_diff_pct": post_rel_area_diff_pct,
+            "post_pred_area_km2": round((post_tp + post_fp) * 0.0001, 4),
             "prec_ci": boot_ci["prec_ci"], "rec_ci": boot_ci["rec_ci"],
             "f1_ci": boot_ci["f1_ci"], "iou_ci": boot_ci["iou_ci"], "bias_ci": boot_ci["bias_ci"],
+            "post_prec_ci": boot_ci["post_prec_ci"], "post_rec_ci": boot_ci["post_rec_ci"],
+            "post_f1_ci": boot_ci["post_f1_ci"], "post_iou_ci": boot_ci["post_iou_ci"], "post_bias_ci": boot_ci["post_bias_ci"],
+            "unresolved_fraction": unres_frac, "unres_frac_ci": boot_ci["unres_frac_ci"],
+            "withheld_flood_fraction": withheld_flood_frac, "withheld_flood_frac_ci": boot_ci["withheld_flood_frac_ci"],
             "n_unres": n_unres, "ref_in_unres": ref_in_unres, "ref_pos": ref_pos_count
         })
 
@@ -468,20 +548,50 @@ def main():
             temporal_cohorts[label] = s
             print(f"  {label:<16} (N={s['n_events']}): MacroAP {s['macro_ap_full']:.5f}->{s['macro_ap_res']:.5f} ({s['relative_macro_gain_pct']:+.1f}%), PoolAP {s['pooled_ap_full']:.5f}->{s['pooled_ap_res']:.5f}, Cov={s['coverage_pct']:.2f}%, FP={s['fp']:,}, Prec={s['precision']*100:.2f}%")
 
-    # Evaluate Development Cohort
+    # CEMS reference-source provenance sensitivity (Major Comment 5)
+    provenance_subsets = [
+        ("non_sentinel_all_4", ["EMSR357", "EMSR464", "EMSR567", "EMSR286"]),
+        ("non_sentinel_date_matched_3", ["EMSR357", "EMSR567", "EMSR286"]),
+        ("sentinel_derived_4", ["EMSR348", "EMSR468", "EMSR517", "EMSR445"]),
+        ("excl_samepass_s1_517_and_date_mismatch_464", ["EMSR348", "EMSR468", "EMSR357", "EMSR445", "EMSR567", "EMSR286"]),
+    ]
+    provenance_sensitivity = {}
+    print("\n--- CEMS REFERENCE-SOURCE PROVENANCE SENSITIVITY (COMMENT 5) ---")
+    for label, subset in provenance_subsets:
+        s = _compute_subset_summary(subset, loaded_rasters, det_th=det_th, obs_th=obs_th)
+        provenance_sensitivity[label] = s
+        print(f"  {label:<44} (N={s['n_events']}): MacroAP {s['macro_ap_full']:.5f}->{s['macro_ap_res']:.5f} ({s['relative_macro_gain_pct']:+.1f}%), PoolAP {s['pooled_ap_full']:.5f}->{s['pooled_ap_res']:.5f}, Prec={s['precision']*100:.2f}%")
+
+    # Evaluate Development Cohort (full confusion counts & block CIs too)
     print("\n--- DEVELOPMENT COHORT (N=3; REFERENCE ONLY) ---")
     dev_records = []
     for act, country in DEV_ACTIVATIONS:
         r = load_raster(act)
         loaded_rasters[act] = r
-        ref, rv, pred, obs, weight = r["ref"], r["ref_valid"], r["pred"], r["obs"], r["weight"]
-        ref_v, pred_v, obs_v, weight_v = ref[rv], pred[rv], obs[rv], weight[rv]
+        ref, rv, pred, obs, weight, tri_f = r["ref"], r["ref_valid"], r["pred"], r["obs"], r["weight"], r["tri_flood"]
+        ref_v, pred_v, obs_v, weight_v, tri_v = ref[rv], pred[rv], obs[rv], weight[rv], tri_f[rv]
         n_pixels = len(ref_v)
         is_pos = (ref_v == 1)
         full_prev = int(np.sum(is_pos)) / n_pixels
         is_res = (obs_v >= obs_th)
         n_res = int(np.sum(is_res))
+        n_unres = n_pixels - n_res
         res_prev = int(np.sum(is_pos & is_res)) / n_res if n_res > 0 else 0.0
+
+        is_pred_pos = pred_v >= det_th
+        tp = int(np.sum(is_pred_pos & is_pos & is_res))
+        fp = int(np.sum(is_pred_pos & (~is_pos) & is_res))
+        fn_res = int(np.sum((~is_pred_pos) & is_pos & is_res))
+        tn_res = int(np.sum((~is_pred_pos) & (~is_pos) & is_res))
+        post_tp = int(np.sum(tri_v & is_pos & is_res))
+        post_fp = int(np.sum(tri_v & (~is_pos) & is_res))
+        post_fn_res = int(np.sum((~tri_v) & is_pos & is_res))
+        post_tn_res = int(np.sum((~tri_v) & (~is_pos) & is_res))
+
+        prec = _safe_prec(tp, fp)
+        rec = tp / (tp + fn_res) if (tp + fn_res) > 0 else None
+        post_prec = _safe_prec(post_tp, post_fp)
+        post_rec = post_tp / (post_tp + post_fn_res) if (post_tp + post_fn_res) > 0 else None
 
         pr_full = compute_exact_average_precision(ref_v, pred_v, sample_weight=weight_v)
         pr_res = compute_exact_average_precision(ref_v[is_res], pred_v[is_res], sample_weight=weight_v[is_res]) if n_res > 0 else 0.0
@@ -490,11 +600,22 @@ def main():
         sr_res = pr_res / res_prev if res_prev > 0 else 0.0
 
         boot_ci = compute_fast_block_bootstrap_ci(
-            ref, pred, obs, shape=r["shape"], ref_valid=rv, det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
+            ref, pred, obs, shape=r["shape"], ref_valid=rv, tri_flood=tri_f, det_th=det_th, obs_th=obs_th, n_boot=n_boot, block_size=block_size, seed=seed
         )
         ci_str = f"{delta_pr:+.5f} [{boot_ci['delta_ci'][0]:+.4f}, {boot_ci['delta_ci'][1]:+.4f}]"
         print(f"{act:<10} {country:<23} {full_prev*100:>6.2f}%  {pr_full:<9.5f} {sr_full:>6.2f}x    {n_res:<10} {res_prev*100:>6.2f}%  {pr_res:<9.5f} {sr_res:>6.2f}x  {ci_str}")
-        dev_records.append({"act": act, "country": country, "full_prev": full_prev, "pr_full": pr_full, "sr_full": sr_full, "res_prev": res_prev, "pr_res": pr_res, "sr_res": sr_res})
+        dev_records.append({
+            "act": act, "country": country,
+            "reference_valid_pixels": n_pixels, "n_res": n_res, "n_unres": n_unres,
+            "unresolved_fraction": n_unres / n_pixels if n_pixels > 0 else 0.0,
+            "full_prev": full_prev, "pr_full": pr_full, "pr_full_ci": boot_ci["pr_full_ci"], "sr_full": sr_full,
+            "res_prev": res_prev, "pr_res": pr_res, "pr_res_ci": boot_ci["pr_res_ci"], "sr_res": sr_res,
+            "delta_pr": delta_pr, "ci_lo": boot_ci["delta_ci"][0], "ci_hi": boot_ci["delta_ci"][1],
+            "tp": tp, "fp": fp, "fn_res": fn_res, "tn_res": tn_res,
+            "post_tp": post_tp, "post_fp": post_fp, "post_fn_res": post_fn_res, "post_tn_res": post_tn_res,
+            "prec": prec, "rec": rec, "prec_ci": boot_ci["prec_ci"], "rec_ci": boot_ci["rec_ci"],
+            "post_prec": post_prec, "post_rec": post_rec, "post_prec_ci": boot_ci["post_prec_ci"],
+        })
 
     dev_macro_full_pr = np.mean([e["pr_full"] for e in dev_records])
     dev_macro_res_pr = np.mean([e["pr_res"] for e in dev_records])
@@ -504,10 +625,18 @@ def main():
     print(f"\n--- TABLE 2b: OPERATIONAL TRI-STATE CONFUSION MATRICES (T_det = {det_th:.2f}, O >= {obs_th:.2f}) ---")
     print(f"{'Activation':<10} {'TP':<7} {'FP':<8} {'FN_res':<8} {'TN_res':<9} {'Precision [95% CI]':<26} {'Recall [95% CI]':<22} {'F1-Score':<10} {'IoU':<8} {'Area Bias'}")
     print("-" * 128)
+    def _fmt_pct_ci(val, ci):
+        if val is None or ci is None:
+            return "NA"
+        return f"{val*100:>5.2f}% [{ci[0]*100:>4.2f}%, {ci[1]*100:>4.2f}%]"
+
     for e in event_records:
-        p_str = f"{e['prec']*100:>5.2f}% [{e['prec_ci'][0]*100:>4.2f}%, {e['prec_ci'][1]*100:>4.2f}%]"
-        r_str = f"{e['rec']*100:>5.2f}% [{e['rec_ci'][0]*100:>4.2f}%, {e['rec_ci'][1]*100:>4.2f}%]"
-        print(f"{e['act']:<10} {e['tp']:<7} {e['fp']:<8} {e['fn_res']:<8} {e['tn_res']:<9} {p_str:<26} {r_str:<22} {e['f1']:<10.4f} {e['iou']:<8.4f} {e['area_bias']:>5.2f}x")
+        p_str = _fmt_pct_ci(e["prec"], e["prec_ci"])
+        r_str = _fmt_pct_ci(e["rec"], e["rec_ci"])
+        f1_s = f"{e['f1']:.4f}" if e["f1"] is not None else "NA"
+        iou_s = f"{e['iou']:.4f}" if e["iou"] is not None else "NA"
+        bias_s = f"{e['area_bias']:.2f}x" if e["area_bias"] is not None else "NA"
+        print(f"{e['act']:<10} {e['tp']:<7} {e['fp']:<8} {e['fn_res']:<8} {e['tn_res']:<9} {p_str:<26} {r_str:<22} {f1_s:<10} {iou_s:<8} {bias_s}")
     print("-" * 128)
 
     tot_tp = sum(e["tp"] for e in event_records)
@@ -550,7 +679,12 @@ def main():
     print(f"{'Activation':<10} {'TP':<7} {'FP':<8} {'FN_res':<8} {'TN_res':<9} {'Precision':<12} {'Recall':<12} {'F1-Score':<10} {'IoU':<8} {'Area Bias'}")
     print("-" * 105)
     for e in event_records:
-        print(f"{e['act']:<10} {e['post_tp']:<7} {e['post_fp']:<8} {e['post_fn_res']:<8} {e['post_tn_res']:<9} {e['post_prec']*100:>6.2f}%     {e['post_rec']*100:>6.2f}%     {e['post_f1']:<10.4f} {e['post_iou']:<8.4f} {e['post_area_bias']:>5.2f}x")
+        pp_s = f"{e['post_prec']*100:>6.2f}%" if e["post_prec"] is not None else "    NA "
+        pr_s = f"{e['post_rec']*100:>6.2f}%" if e["post_rec"] is not None else "    NA "
+        pf1_s = f"{e['post_f1']:.4f}" if e["post_f1"] is not None else "NA"
+        piou_s = f"{e['post_iou']:.4f}" if e["post_iou"] is not None else "NA"
+        pb_s = f"{e['post_area_bias']:.2f}x" if e["post_area_bias"] is not None else "NA"
+        print(f"{e['act']:<10} {e['post_tp']:<7} {e['post_fp']:<8} {e['post_fn_res']:<8} {e['post_tn_res']:<9} {pp_s:<12} {pr_s:<12} {pf1_s:<10} {piou_s:<8} {pb_s}")
     print("-" * 105)
     print(f"{'TOTAL':<10} {tot_post_tp:<7} {tot_post_fp:<8} {tot_post_fn_res:<8} {tot_post_tn_res:<9} {post_prec*100:>6.2f}%     {post_rec*100:>6.2f}%     {post_f1:<10.4f} {post_iou:<8.4f} {post_res_bias:>5.2f}x")
 
@@ -646,14 +780,18 @@ def main():
 
     from scripts.run_loco_ablation import load_all_events, evaluate_configuration
     loco_events = load_all_events()
+    rng_cloud = np.random.RandomState(seed + 101)
+    cloud_jitter = [ev["opt_valid"] + rng_cloud.uniform(0.0, 1e-5, size=ev["opt_valid"].size) for ev in loco_events]
     panel_b_specs = [
         ("Candidate + Random Retention", None, True, "pred", False, "Uniform per-event matched random control"),
+        ("Candidate + Cloud-Coverage Control", lambda ev, cj={e["act"]: j for e, j in zip(loco_events, cloud_jitter)}: cj[ev["act"]], False, "pred", False, "Sentinel-2 clear-sky mask priority (opt_valid) at matched coverage"),
+        ("Candidate + Model Confidence (|S-0.20|)", lambda ev: np.abs(ev["pred"] - det_th), False, "pred", False, "Decision-margin confidence ranking around T_det=0.20"),
         ("Candidate + Geometric Relief Mask", lambda ev: ev["geom"], False, "pred", False, "SAR layover / shadow mask only (G_geom)"),
         ("Candidate + Slope-Only Filter", lambda ev: ev["slope"], False, "pred", False, "DEM slope gate only (T_terrain)"),
         ("Candidate + Permanent Water Mask", lambda ev: ev["water"], False, "pred", False, "Intertidal / permanent water only (W_water)"),
         ("Candidate + Scale Degradation Mask", lambda ev: ev["scale"], False, "pred", False, "Sub-pixel scale filter only (S_scale)"),
         ("Candidate + Validity Mask Only", lambda ev: ev["valid"], False, "pred", False, "Telemetry & cloud validity only (D_validity)"),
-        ("Candidate + Confidence Ranking", lambda ev: ev["pred"], False, "pred", False, "Candidate score quantile thresholding"),
+        ("Candidate + Score Top-k Ranking", lambda ev: ev["pred"], False, "pred", False, "Unmodified candidate score top-k thresholding"),
         ("Otsu Score Top-k Retention", lambda ev: ev["otsu_score"], False, "otsu_score", True, "Matched pixel count ranked by S1 Otsu score"),
         ("Otsu + Observability Mask (O>=0.50)", None, False, "otsu_score", True, "S1 Otsu evaluated on exact O >= 0.50 mask"),
         ("Full Observability Engine", lambda ev: ev["obs_full"], False, "pred", False, "Complete five-factor physical gates (O >= 0.50)"),
@@ -740,6 +878,7 @@ def main():
         "reference_invalid_excluded_pixels": tot_outside_aoi,
         "block_size_sensitivity": block_size_sensitivity,
         "temporal_matching_sensitivity": temporal_cohorts,
+        "provenance_sensitivity": provenance_sensitivity,
         "table_2a_events": event_records,
         "dev_cohort_events": dev_records,
         "macro_metrics": {
