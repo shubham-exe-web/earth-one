@@ -1,6 +1,6 @@
 {
-  "schema": "earth_one_stac_discovery_evidence_v1",
-  "query_date_utc": "2026-12-02T17:54:22Z",
+  "schema": "earth_one_stac_discovery_evidence_v2",
+  "query_date_utc": "2026-12-02T17:58:05Z",
   "stac_endpoint": "https://planetarycomputer.microsoft.com/api/stac/v1/search",
   "target_epoch": "E4 (2022-09-23)",
   "s1_datetime_utc": "2022-09-23T01:26:03.625534Z",
@@ -26,16 +26,106 @@
   ],
   "results": {
     "sentinel-2-l2a": {
+      "request_payload": {
+        "collections": [
+          "sentinel-2-l2a"
+        ],
+        "bbox": [
+          68.17815354511089,
+          27.50753803288775,
+          68.3346929259497,
+          27.647027000420202
+        ],
+        "datetime": "2022-09-21T06:26:03Z/2022-09-24T20:26:03Z",
+        "limit": 30
+      },
+      "http_status": 200,
       "item_count": 0,
-      "items": []
+      "raw_response": {
+        "type": "FeatureCollection",
+        "links": [
+          {
+            "rel": "root",
+            "type": "application/json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/"
+          },
+          {
+            "rel": "self",
+            "type": "application/geo+json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/search?collections=sentinel-2-l2a"
+          }
+        ],
+        "features": [],
+        "numberReturned": 0
+      }
     },
     "landsat-c2-l2": {
+      "request_payload": {
+        "collections": [
+          "landsat-c2-l2"
+        ],
+        "bbox": [
+          68.17815354511089,
+          27.50753803288775,
+          68.3346929259497,
+          27.647027000420202
+        ],
+        "datetime": "2022-09-21T06:26:03Z/2022-09-24T20:26:03Z",
+        "limit": 30
+      },
+      "http_status": 200,
       "item_count": 0,
-      "items": []
+      "raw_response": {
+        "type": "FeatureCollection",
+        "links": [
+          {
+            "rel": "root",
+            "type": "application/json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/"
+          },
+          {
+            "rel": "self",
+            "type": "application/geo+json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/search?collections=landsat-c2-l2"
+          }
+        ],
+        "features": [],
+        "numberReturned": 0
+      }
     },
     "hls": {
+      "request_payload": {
+        "collections": [
+          "hls"
+        ],
+        "bbox": [
+          68.17815354511089,
+          27.50753803288775,
+          68.3346929259497,
+          27.647027000420202
+        ],
+        "datetime": "2022-09-21T06:26:03Z/2022-09-24T20:26:03Z",
+        "limit": 30
+      },
+      "http_status": 200,
       "item_count": 0,
-      "items": []
+      "raw_response": {
+        "type": "FeatureCollection",
+        "links": [
+          {
+            "rel": "root",
+            "type": "application/json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/"
+          },
+          {
+            "rel": "self",
+            "type": "application/geo+json",
+            "href": "https://planetarycomputer.microsoft.com/api/stac/v1/search?collections=hls"
+          }
+        ],
+        "features": [],
+        "numberReturned": 0
+      }
     }
   },
   "scope_note": "Absence in these three Planetary Computer collections within +/-43 h does not preclude commercial or partner acquisitions."
