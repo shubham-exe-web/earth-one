@@ -74,3 +74,18 @@ def test_identity_metrics_perfect_and_switch():
 def test_track_precision_recall():
     m = track_precision_recall(10, 7, 8, 6)
     assert m["track_precision"] == 0.7 and m["missed_event_rate"] == pytest.approx(0.25)
+
+
+def test_synthetic_scenarios_all_pass():
+    import importlib.util
+    from pathlib import Path
+
+    spec = importlib.util.spec_from_file_location(
+        "synthetic_tracking_validation",
+        Path(__file__).resolve().parent.parent / "scripts" / "synthetic_tracking_validation.py",
+    )
+    mod = importlib.util.module_from_spec(spec)
+    spec.loader.exec_module(mod)
+    for name, fn in mod.SCENARIOS.items():
+        _out, _metrics, ok = fn()
+        assert ok, name

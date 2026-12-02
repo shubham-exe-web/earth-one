@@ -32,6 +32,8 @@ class AssociationParams:
     w_dist: float = 0.5
     w_area: float = 0.25
     resolve_after: int = 2
+    recession_area_drop: float = 0.10  # RECESSION if area fell >= 10% vs previous observation
+    reappear_max_epochs: int = 3  # RESOLVED tracks may reappear for this many observed epochs
 
 
 @dataclass
@@ -45,7 +47,8 @@ class Epoch:
 class Track:
     track_id: str
     first_date: str
-    state: str = "ACTIVE"  # ACTIVE | UNOBSERVED | RESOLVED | MERGED
+    state: str = "ACTIVE"  # ACTIVE | UNOBSERVED | RECESSION | RESOLVED | REAPPEARED | MERGED
+    resolved_epochs_ago: int = 0
     parents: list = field(default_factory=list)  # [(parent_track_id, "split")]
     merged_into: str | None = None
     history: list = field(default_factory=list)  # [{date, polygon_id, area_m2}]
@@ -86,7 +89,7 @@ def link_epochs(epochs: list[Epoch], params: AssociationParams | None = None) ->
         return tid
 
     for ep in epochs:
-        live = [t for t, tr in tracks.items() if tr.state in ("ACTIVE", "UNOBSERVED")]
+        live = [t for t, tr in tracks.items() if tr.state in ("ACTIVE", "UNOBSERVED", "RECESSION", "REAPPEARED")]
         if not ep.observed:
             for t in live:
                 tracks[t].state = "UNOBSERVED"
@@ -106,11 +109,21 @@ def link_epochs(epochs: list[Epoch], params: AssociationParams | None = None) ->
 
         matched_tracks = set(assigned.values())
 
-        # Unassigned polygons: split child if they overlap a previous polygon, else new track.
+        # Unassigned polygons: (1) reappearance of a recently RESOLVED track, (2) split child, (3) new track.
+        resolved = [t for t, tr in tracks.items() if tr.state == "RESOLVED" and tr.resolved_epochs_ago <= p.reappear_max_epochs]
+        reappeared = set()
         for pid in pids:
             if pid in assigned:
                 continue
             geom = ep.polygons[pid]
+            cands = [(_cost(last_geom[t], geom, p), t) for t in resolved if t not in reappeared]
+            cands = [c for c in cands if c[0] < INELIGIBLE]
+            if cands:
+                _, t = min(cands)
+                reappeared.add(t)
+                assigned[pid] = t
+                edges.append({"date": ep.date, "type": "reappear", "parent": t, "child": t})
+                continue
             parent, best = None, 0.0
             for t in live:
                 _, ios, _ = _pair_stats(last_geom[t], geom)
@@ -139,7 +152,15 @@ def link_epochs(epochs: list[Epoch], params: AssociationParams | None = None) ->
 
         for pid, tid in assigned.items():
             tr = tracks[tid]
-            tr.state, tr.missed = "ACTIVE", 0
+            area = float(ep.polygons[pid].area)
+            prev_area = tr.history[-1]["area_m2"] if tr.history else None
+            if tid in reappeared:
+                tr.state = "REAPPEARED"
+            elif prev_area and area <= prev_area * (1 - p.recession_area_drop):
+                tr.state = "RECESSION"
+            else:
+                tr.state = "ACTIVE"
+            tr.missed, tr.resolved_epochs_ago = 0, 0
             tr.history.append({"date": ep.date, "polygon_id": pid, "area_m2": float(ep.polygons[pid].area)})
             last_geom[tid] = ep.polygons[pid]
 
@@ -148,7 +169,12 @@ def link_epochs(epochs: list[Epoch], params: AssociationParams | None = None) ->
             if t in matched_tracks or t in merged:
                 continue
             tracks[t].missed += 1
-            tracks[t].state = "RESOLVED" if tracks[t].missed >= p.resolve_after else "ACTIVE"
+            tracks[t].resolved_epochs_ago = 0
+            if tracks[t].missed >= p.resolve_after:
+                tracks[t].state = "RESOLVED"
+        for t, tr in tracks.items():
+            if tr.state == "RESOLVED" and t not in matched_tracks:
+                tr.resolved_epochs_ago += 1
 
     return {
         "schema": "earth_one_event_lineage_v2.0",

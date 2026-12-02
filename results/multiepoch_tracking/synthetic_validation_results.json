@@ -1,0 +1,78 @@
+{
+  "schema": "earth_one_tracker_synthetic_validation_v1",
+  "tracker_version": "2.0.0",
+  "warning": "Synthetic software-correctness checks only; NOT real-world tracking accuracy.",
+  "parameters": {
+    "iou_threshold": 0.2,
+    "ios_threshold": 0.5,
+    "max_centroid_distance_m": 50.0,
+    "w_iou": 1.0,
+    "w_dist": 0.5,
+    "w_area": 0.25,
+    "resolve_after": 2,
+    "recession_area_drop": 0.1,
+    "reappear_max_epochs": 3
+  },
+  "all_passed": true,
+  "scenarios": {
+    "continuation_two_events": {
+      "passed": true,
+      "metrics": {
+        "idf1": 1.0,
+        "id_switches": 0,
+        "fragmented_reference_tracks": 0,
+        "merged_predicted_tracks": 0,
+        "n_reference_tracks_matched": 2,
+        "n_predicted_tracks_matched": 2,
+        "track_precision": 1.0,
+        "track_recall": 1.0,
+        "false_track_rate": 0.0,
+        "missed_event_rate": 0.0
+      }
+    },
+    "split_then_merge": {
+      "passed": true,
+      "metrics": {
+        "edges": [
+          "split",
+          "merge"
+        ]
+      }
+    },
+    "disappearance_then_reappearance": {
+      "passed": true,
+      "metrics": {
+        "final_state": "REAPPEARED"
+      }
+    },
+    "satellite_blackout_not_resolution": {
+      "passed": true,
+      "metrics": {
+        "n_tracks": 1,
+        "state": "ACTIVE"
+      }
+    },
+    "recession_state": {
+      "passed": true,
+      "metrics": {
+        "state": "RECESSION"
+      }
+    },
+    "false_detections_isolated": {
+      "passed": true,
+      "metrics": {
+        "idf1": 0.75,
+        "id_switches": 0,
+        "fragmented_reference_tracks": 0,
+        "merged_predicted_tracks": 0,
+        "n_reference_tracks_matched": 1,
+        "n_predicted_tracks_matched": 1,
+        "track_precision": 0.3333333333333333,
+        "track_recall": 1.0,
+        "false_track_rate": 0.6666666666666667,
+        "missed_event_rate": 0.0,
+        "single_epoch_false_tracks": 2
+      }
+    }
+  }
+}

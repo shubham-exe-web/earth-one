@@ -1,0 +1,117 @@
+{
+  "schema": "earth_one_multiepoch_provenance_v1",
+  "git_commit": "725062a32f434d643ed53b29eb5d3eb17c623c83",
+  "tracker_version": "2.0.0",
+  "association_params": {
+    "iou_threshold": 0.2,
+    "ios_threshold": 0.5,
+    "max_centroid_distance_m": 2000.0,
+    "w_iou": 1.0,
+    "w_dist": 0.5,
+    "w_area": 0.25,
+    "resolve_after": 2,
+    "recession_area_drop": 0.1,
+    "reappear_max_epochs": 3
+  },
+  "epochs": [
+    {
+      "date": "2022-08-18",
+      "observed": true,
+      "valid_fraction": 1.0,
+      "s1_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220818T012550_20220818T012615_044600_0552D9_rtc"
+      ],
+      "baseline_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220806T012549_20220806T012614_044425_054D2F_rtc"
+      ],
+      "relative_orbit": 78,
+      "orbit_state": "descending",
+      "crs": "EPSG:32642",
+      "grid_bounds_m": [
+        418930.0,
+        3042920.0,
+        434290.0,
+        3058280.0
+      ],
+      "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+      "prediction_npz_sha256": "465fce6cb68dbffa87b6886339c5410d6f3a2425dd790d7aa205db64e86ab535",
+      "event_polygons_sha256": "2d3c08175430671dafc96a787b6613c898f2b71ae11b08663126bf620061310f"
+    },
+    {
+      "date": "2022-08-30",
+      "observed": true,
+      "valid_fraction": 1.0,
+      "s1_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220830T012551_20220830T012616_044775_0558C6_rtc"
+      ],
+      "baseline_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220806T012549_20220806T012614_044425_054D2F_rtc"
+      ],
+      "relative_orbit": 78,
+      "orbit_state": "descending",
+      "crs": "EPSG:32642",
+      "grid_bounds_m": [
+        418930.0,
+        3042920.0,
+        434290.0,
+        3058280.0
+      ],
+      "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+      "prediction_npz_sha256": "35afe4741d2b1b41741b52e1dc248b2fa8e492b1cc02e9abca2456c56b644e2a",
+      "event_polygons_sha256": "573b749d6d73fb16b9adbac9e025db028b1ebc6fc53bfe698bb436afd8a837d5"
+    },
+    {
+      "date": "2022-09-11",
+      "observed": true,
+      "valid_fraction": 1.0,
+      "s1_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220911T012551_20220911T012616_044950_055EA1_rtc"
+      ],
+      "baseline_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220806T012549_20220806T012614_044425_054D2F_rtc"
+      ],
+      "relative_orbit": 78,
+      "orbit_state": "descending",
+      "crs": "EPSG:32642",
+      "grid_bounds_m": [
+        418930.0,
+        3042920.0,
+        434290.0,
+        3058280.0
+      ],
+      "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+      "prediction_npz_sha256": "7f217ae903b48edb13bdc16497d2bab412a9a9f896a7ad2f4dcfa815b7bcc698",
+      "event_polygons_sha256": "f4502cf6ae61c4e60180fef72fb9a8bb392137353fba38d66a5ce016a57ad096"
+    },
+    {
+      "date": "2022-09-23",
+      "observed": true,
+      "valid_fraction": 1.0,
+      "s1_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220923T012551_20220923T012616_045125_056484_rtc"
+      ],
+      "baseline_item_ids": [
+        "S1A_IW_GRDH_1SDV_20220806T012549_20220806T012614_044425_054D2F_rtc"
+      ],
+      "relative_orbit": 78,
+      "orbit_state": "descending",
+      "crs": "EPSG:32642",
+      "grid_bounds_m": [
+        418930.0,
+        3042920.0,
+        434290.0,
+        3058280.0
+      ],
+      "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
+      "prediction_npz_sha256": "19bb4bc81ffd827ea9178d2158def9d5e2742274057cd227a0995ad21d7c42c9",
+      "event_polygons_sha256": "dafa618789d91ade3d23b382a7db28b1afec14d26ba05538b1970475cd1cec13"
+    }
+  ],
+  "outputs_sha256": {
+    "prediction_tracks.geojson": "a31f45aee36286d863b130f49c7ef6bd531abe1f0a4253f84cae01e1b2058416",
+    "track_lineage.json": "ec3e4609fa2a7283861d7a5b27e311fffc2b3839502881336da33311f7ff8228",
+    "association_costs.csv": "e54699362045c3ec0f00745cf775066230bcf2cac7b251a03e9618fdf4ede37f"
+  },
+  "reference_masks_accessed": false,
+  "note": "Prediction tracks are frozen at this hash BEFORE any reference trajectory is loaded."
+}
