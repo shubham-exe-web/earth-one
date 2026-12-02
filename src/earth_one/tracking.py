@@ -84,9 +84,11 @@ def track_event_observations(
     for path in observation_files:
         path = Path(path)
         payload = json.loads(path.read_text(encoding="utf-8"))
-        date = payload.get("observation_date") or path.stem
         features = payload.get("features", [])
-        observations.append((date, features))
+        first_props = features[0].get("properties", {}) if features else {}
+        date = payload.get("observation_date") or first_props.get("date") or path.stem
+        file_crs = payload.get("crs", {}).get("properties", {}).get("name", "EPSG:4326")
+        observations.append((date, features, file_crs))
 
     observations.sort(key=lambda x: x[0])
 
@@ -97,7 +99,7 @@ def track_event_observations(
     # Previous geometries are retained for matching.
     previous = {}
 
-    for date, features in observations:
+    for date, features, file_crs in observations:
         current = {}
 
         for feature in features:
@@ -109,7 +111,7 @@ def track_event_observations(
 
             projected = _project_geometry(
                 geom,
-                source_crs or payload.get("crs", {}).get("properties", {}).get("name", "EPSG:4326"),
+                source_crs or file_crs,
             )
 
             best_track = None
@@ -147,7 +149,7 @@ def track_event_observations(
 
             area_ha = float(props.get("area_ha", 0.0))
             mean_change = props.get("mean_change")
-            mean_score = props.get("mean_score")
+            mean_score = props.get("mean_score", props.get("mean_confidence"))
 
             obs = ObservationEvent(
                 observation_date=date,

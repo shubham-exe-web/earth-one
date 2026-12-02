@@ -1,0 +1,5 @@
+epoch_id,target_date,s1_relative_orbit,purpose,s1_stac_id,reference_source,reference_acq_utc,reference_mask_status,valid_reference_pixels
+E1,2022-08-18,78,early expansion,TBD,TBD,TBD,not_prepared,
+E2,2022-08-30,78,peak (SPOT reference candidate),TBD,TBD,TBD,not_prepared,
+E3,2022-09-11,78,recession (PlanetScope candidate),TBD,TBD,TBD,not_prepared,
+E4,2022-09-23,78,later recession,TBD,TBD,TBD,not_prepared,
