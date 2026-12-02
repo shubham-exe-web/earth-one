@@ -406,9 +406,20 @@ def test_valid_reappearance_after_genuine_gap_and_gap_status(tmp_path):
 
 def test_invalid_unsorted_or_duplicate_epoch_dates(tmp_path):
     ev = _load_eval()
-    args = _setup_fixture(tmp_path, include_lineage=True)
+    # 1. Unsorted epoch dates (even without lineage)
+    args = _setup_fixture(tmp_path / "unsorted", include_lineage=False)
     prov = json.loads(args[0].read_text())
-    prov["epochs"] = [prov["epochs"][1], prov["epochs"][0], prov["epochs"][2]]
+    orig = list(prov["epochs"])
+    prov["epochs"] = [orig[1], orig[0], orig[2]]
     args[0].write_text(json.dumps(prov))
     with pytest.raises(ValueError, match="chronologically ordered"):
         ev.evaluate_against_reference(*args)
+
+    # 2. Duplicate epoch dates
+    args2 = _setup_fixture(tmp_path / "dup_date", include_lineage=False)
+    prov2 = json.loads(args2[0].read_text())
+    orig2 = list(prov2["epochs"])
+    prov2["epochs"] = [orig2[0], orig2[1], orig2[1]]
+    args2[0].write_text(json.dumps(prov2))
+    with pytest.raises(ValueError, match="unique and chronologically ordered"):
+        ev.evaluate_against_reference(*args2)

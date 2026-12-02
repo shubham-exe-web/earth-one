@@ -292,6 +292,8 @@ def evaluate_against_reference(
         raise RuntimeError("prediction_tracks.geojson hash mismatch vs frozen provenance_manifest.json!")
 
     dates = [e["date"] for e in prov["epochs"]]
+    if dates != sorted(dates) or len(dates) != len(set(dates)):
+        raise ValueError(f"Epoch dates must be unique and chronologically ordered: {dates}")
     ref_files = [ref_dir / d / "reference_mask.npz" for d in dates]
     missing = [str(p) for p in ref_files if not p.exists()]
     if missing:
