@@ -160,6 +160,9 @@ def _validate_reference_lineage(
         if unassigned:
             raise ValueError(f"Unassigned reference objects on {d} missing from reference_lineage.json: {unassigned}")
 
+    if dates != sorted(dates) or len(dates) != len(set(dates)):
+        raise ValueError(f"Epoch dates must be unique and chronologically ordered: {dates}")
+
     valid_edge_types = {"split", "merge", "reappear"}
     date_idx = {d: i for i, d in enumerate(dates)}
     split_groups: dict[tuple[str, str], list[str]] = {}
@@ -189,7 +192,9 @@ def _validate_reference_lineage(
             prev_obs = [d for d in p_dates if d < edate]
             if not prev_obs or (e_i - date_idx[prev_obs[-1]]) < 2:
                 raise ValueError(f"Lineage edge (reappear on {edate}): track '{parent}' lacks an intervening gap before {edate}")
-            gap_status = edge.get("gap_status", "unknown")
+            if "gap_status" not in edge:
+                raise ValueError(f"Lineage edge (reappear on {edate}): missing required 'gap_status'")
+            gap_status = edge["gap_status"]
             valid_gap_statuses = {"observable_absence", "unobservable", "unknown"}
             if gap_status not in valid_gap_statuses:
                 raise ValueError(

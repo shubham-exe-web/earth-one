@@ -345,8 +345,15 @@ def test_invalid_one_parent_merge_and_stale_child(tmp_path):
 
 def test_valid_reappearance_after_genuine_gap_and_gap_status(tmp_path):
     ev = _load_eval()
-    args = _setup_fixture(tmp_path, include_lineage=True)
-    # Remove E2 object from GeoJSON so E2 is an empty/unobserved gap for REF-1
+    # 1. observable_absence: E2 reference_mask is explicitly 0 (dry, observable) and E2 objects empty
+    args = _setup_fixture(tmp_path / "obs_abs", include_lineage=True)
+    np.savez_compressed(
+        args[3] / "2022-08-30" / "reference_mask.npz",
+        ref_mask=np.zeros((100, 100), dtype=np.uint8),
+        crs=np.array("EPSG:32642"),
+        utm_bounds_m=np.array([0.0, 0.0, 1000.0, 1000.0]),
+        pixel_resolution_m=np.array(10.0),
+    )
     gj_e2 = args[3] / "2022-08-30" / "reference_objects.geojson"
     gj = json.loads(gj_e2.read_text())
     gj["features"] = []
@@ -359,15 +366,49 @@ def test_valid_reappearance_after_genuine_gap_and_gap_status(tmp_path):
         },
         "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "observable_absence"}],
     }))
-    res = ev.evaluate_against_reference(*args)
-    assert res["status"] == "EVALUATED"
+    assert ev.evaluate_against_reference(*args)["status"] == "EVALUATED"
 
-    # Invalid gap_status rejected
-    lin_p.write_text(json.dumps({
+    # 2. unobservable: E2 reference_mask is explicitly 255 (NoData/cloud) and E2 objects empty
+    args_unobs = _setup_fixture(tmp_path / "unobs", include_lineage=True)
+    np.savez_compressed(
+        args_unobs[3] / "2022-08-30" / "reference_mask.npz",
+        ref_mask=np.full((100, 100), 255, dtype=np.uint8),
+        crs=np.array("EPSG:32642"),
+        utm_bounds_m=np.array([0.0, 0.0, 1000.0, 1000.0]),
+        pixel_resolution_m=np.array(10.0),
+    )
+    gj_u2 = args_unobs[3] / "2022-08-30" / "reference_objects.geojson"
+    gj_u = json.loads(gj_u2.read_text())
+    gj_u["features"] = []
+    gj_u2.write_text(json.dumps(gj_u))
+    (args_unobs[3] / "reference_lineage.json").write_text(json.dumps({
         "tracks": {
             "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
         },
-        "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "bad_flag"}],
+        "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "unobservable"}],
     }))
-    with pytest.raises(ValueError, match="invalid gap_status"):
+    assert ev.evaluate_against_reference(*args_unobs)["status"] == "EVALUATED"
+
+    # 3. Missing or invalid gap_status rejected
+    for bad_edge in (
+        {"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1"},
+        {"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1", "gap_status": "bad_flag"},
+    ):
+        lin_p.write_text(json.dumps({
+            "tracks": {
+                "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+            },
+            "lineage_edges": [bad_edge],
+        }))
+        with pytest.raises(ValueError, match="gap_status"):
+            ev.evaluate_against_reference(*args)
+
+
+def test_invalid_unsorted_or_duplicate_epoch_dates(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    prov = json.loads(args[0].read_text())
+    prov["epochs"] = [prov["epochs"][1], prov["epochs"][0], prov["epochs"][2]]
+    args[0].write_text(json.dumps(prov))
+    with pytest.raises(ValueError, match="chronologically ordered"):
         ev.evaluate_against_reference(*args)
