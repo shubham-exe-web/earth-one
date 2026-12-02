@@ -101,6 +101,42 @@ def _load_ref_mask(path: Path, grid: dict) -> np.ndarray:
     return arr
 
 
+def _validate_reference_lineage(
+    dates: list[str],
+    lin: dict,
+    ref_geoms_by_date: dict[str, dict[str, object]],
+) -> None:
+    """Enforce referential integrity on independently annotated reference_lineage.json."""
+    if "tracks" not in lin or not isinstance(lin["tracks"], dict) or not lin["tracks"]:
+        raise ValueError("reference_lineage.json must contain a non-empty 'tracks' mapping")
+
+    seen_objs: dict[tuple[str, str], str] = {}
+    for rtid, rt in lin["tracks"].items():
+        hist = rt.get("history", [])
+        if not hist:
+            raise ValueError(f"Reference track '{rtid}' has empty history")
+        for h in hist:
+            d, pid = str(h["date"]), str(h["polygon_id"])
+            if d not in ref_geoms_by_date:
+                raise ValueError(f"Reference track '{rtid}' references unknown date '{d}'")
+            if pid not in ref_geoms_by_date[d]:
+                raise ValueError(f"Reference track '{rtid}' references missing object '{pid}' on {d}")
+            geom = ref_geoms_by_date[d][pid]
+            if geom.is_empty or geom.area <= 0 or not geom.is_valid:
+                raise ValueError(f"Reference object '{pid}' on {d} has invalid or empty geometry")
+            if (d, pid) in seen_objs:
+                raise ValueError(
+                    f"Duplicate assignment: object ({d}, '{pid}') appears in both '{seen_objs[(d, pid)]}' and '{rtid}'"
+                )
+            seen_objs[(d, pid)] = rtid
+
+    for edge in lin.get("lineage_edges", []):
+        for role in ("parent", "child"):
+            tid = edge.get(role)
+            if tid not in lin["tracks"]:
+                raise ValueError(f"Reference lineage edge references unknown {role} track '{tid}'")
+
+
 def _extract_per_epoch_ref_components(rmask: np.ndarray, grid: dict, min_px: int = 50) -> dict[str, object]:
     """Extract per-epoch 8-connected components on `rmask == 1` (for per-epoch object metrics only)."""
     from rasterio.features import shapes
@@ -250,11 +286,12 @@ def evaluate_against_reference(
 
     if has_independent_lineage:
         lin = json.loads(lin_path.read_text(encoding="utf-8"))
-        ref_tracks = lin["tracks"]
         ref_geoms_by_date: dict[str, dict[str, object]] = {}
         for d in dates:
             gj = json.loads((ref_dir / d / "reference_objects.geojson").read_text(encoding="utf-8"))
             ref_geoms_by_date[d] = {str(f["properties"]["object_id"]): shape(f["geometry"]) for f in gj["features"]}
+        _validate_reference_lineage(dates, lin, ref_geoms_by_date)
+        ref_tracks = lin["tracks"]
         ref_obj_to_tid = {(h["date"], str(h["polygon_id"])): rtid for rtid, rt in ref_tracks.items() for h in rt["history"]}
 
         matches = []

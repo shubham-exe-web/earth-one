@@ -139,3 +139,26 @@ def test_evaluator_requires_temporal_overlap_for_track_recovery(tmp_path):
     # Ref track has 3 epochs, only 1 matched (0.33 < 0.50) -> track_recall == 0.0; pred track has 1/1 -> track_precision == 1.0
     assert s["track_recall"] == 0.0
     assert s["track_precision"] == 1.0
+
+
+def test_evaluator_rejects_dangling_and_duplicate_reference_lineage(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    lin_path = args[3] / "reference_lineage.json"
+
+    # 1. Dangling object_id
+    bad_lin = {"tracks": {"REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "NONEXISTENT"}]}}}
+    lin_path.write_text(json.dumps(bad_lin))
+    with pytest.raises(ValueError, match="missing object"):
+        ev.evaluate_against_reference(*args)
+
+    # 2. Duplicate (date, object_id) across two tracks
+    dup_lin = {
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+        }
+    }
+    lin_path.write_text(json.dumps(dup_lin))
+    with pytest.raises(ValueError, match="Duplicate assignment"):
+        ev.evaluate_against_reference(*args)

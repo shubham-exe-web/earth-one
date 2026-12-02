@@ -1,5 +1,5 @@
-epoch_id,target_date,reference_source,scene_id,acq_datetime_utc,s1_offset_hours,footprint_coverage,annotator_1_mask,annotator_2_mask,adjudicated_mask,inter_annotator_kappa,lineage_file,status
-E1,2022-08-18,TBD,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
-E2,2022-08-30,SPOT_candidate,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
-E3,2022-09-11,PlanetScope_candidate,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
-E4,2022-09-23,TBD,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+epoch_id,target_date,reference_source,scene_id,acq_datetime_utc,s1_offset_hours,footprint_coverage,cloud_cover_pct,annotator_1_mask,annotator_2_mask,adjudicated_mask,inter_annotator_kappa,lineage_file,status
+E1,2022-08-18,sentinel-2-l2a_candidate (heavy_cloud_needs_VHR_or_SAR),S2B_MSIL2A_20220816T055639_R091_T42RVR_20220816T171309,2022-08-16T05:56:39Z,-43.49,1.0,73.7,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E2,2022-08-30,SPOT6/7_EMSR629 + sentinel-2-l2a_candidate,S2A_MSIL2A_20220831T055651_R091_T42RVR_20220901T063942,2022-08-31T05:56:51Z,28.51,1.0,2.3,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E3,2022-09-11,PlanetScope_candidate + sentinel-2-l2a_candidate,S2A_MSIL2A_20220910T055651_R091_T42RVR_20220911T193156,2022-09-10T05:56:51Z,-19.49,1.0,0.1,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E4,2022-09-23,landsat-c2-l2 + sentinel-2-l2a_candidate,LC08_L2SP_152041_20220921_02_T1;S2B_MSIL2A_20220925T055639_R091_T42RVR_20220925T223543,2022-09-21T05:56:59Z / 2022-09-25T05:56:39Z,-43.48 / 52.51,1.0,0.3 / 0.1,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
