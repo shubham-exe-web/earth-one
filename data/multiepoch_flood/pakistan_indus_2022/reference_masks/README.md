@@ -12,11 +12,13 @@ Place independently interpreted, prediction-blind reference masks here before ru
   3. CEMS delineation vectors (`EMSR629` shapefiles), or
   4. Each other's annotations.
 - Annotators receive only the original imagery, permitted terrain/context layers, the `grid.json` study boundary, and a shared interpretation guide.
+- **Temporal Alignment Safeguard:** Record each source image's exact UTC acquisition timestamp (`acq_datetime_utc`) and its signed offset in hours from the corresponding Sentinel-1 epoch (`s1_offset_hours`) in `reference_inventory.csv`. Never treat an image acquired on a different date as same-day evidence.
 - **Pre-Adjudication Agreement Protocol:**
   1. Annotator 1 and Annotator 2 independently complete and freeze their masks (`annotator_1_mask`, `annotator_2_mask`).
-  2. Calculate and record `inter_annotator_kappa` (Cohen's kappa over pixels where both annotators label `{0, 1}`, excluding `255`) **before** any adjudication.
+  2. Calculate and record `inter_annotator_kappa` (Cohen's kappa over pixels where both annotators label `{0, 1}`, excluding `255` NoData) **before** any adjudication, together with the full `2 × 2` inter-annotator confusion matrix and class-specific agreement (`flood` and `non-flood`, since flood pixels can be rare).
   3. Preserve both original frozen masks unchanged.
   4. Conduct adjudication on disagreements and save the separate final `reference_mask.npz` (`adjudicated_mask`).
+  5. Keep the CEMS `EMSR629` vector strictly outside the reference-label workflow (external comparison only).
 
 ## Independent Object Delineation and Cross-Epoch Reference Lineage
 Pixel-level `reference_mask.npz` alone only supports pixel accuracy and per-epoch object-detection counts. Evaluating temporal track identity (`track_precision`, `track_recall`, `IDF1`, `id_switches`, `fragmentation_rate`, `merge_rate`) requires two additional independently prepared files:
