@@ -26,7 +26,7 @@ Pixel-level `reference_mask.npz` alone only supports pixel accuracy and per-epoc
 2. **`reference_lineage.json`:**
    - Annotators independently link `object_id`s across epochs into named reference tracks (`tracks: {REF_ID: {history: [{date, polygon_id}]}}`) and record true hydrological splits/merges (`lineage_edges: [{date, type, parent, child}]`) based on visual continuity and basin connectivity, without consulting `track_lineage.json`.
    - **Required ID contract:** Every `history[].polygon_id` in `reference_lineage.json` **must equal** the exact `properties.object_id` of the corresponding feature in `<date>/reference_objects.geojson` on that `date`.
-   - Both annotators freeze their independent object/lineage assignments prior to adjudication; `scripts/evaluate_track_accuracy.py` enforces strict 1-to-1 completeness (`{objects in GeoJSON} == {objects in lineage}`), valid `lineage_edges[].type` (`split`, `merge`, `reappear`), and temporal ordering before computing identity metrics.
+   - Both annotators freeze their independent object/lineage assignments prior to adjudication; `scripts/evaluate_track_accuracy.py` enforces strict 1-to-1 completeness (`{objects in GeoJSON} == {objects in lineage}`), valid `lineage_edges[].type` (`split`, `merge`, `reappear`), non-self-referential `split`/`merge` with `>= 2` branches/sources at adjacent epochs, `reappear` (`parent == child` after an unobserved/empty gap), and temporal ordering before computing identity metrics.
 
 ## Two-Annotator-to-Final Directory Handoff
 - `annotator_1/<date>/{reference_mask.npz, reference_objects.geojson}` and `annotator_1/reference_lineage.json` (frozen unchanged before agreement/adjudication)

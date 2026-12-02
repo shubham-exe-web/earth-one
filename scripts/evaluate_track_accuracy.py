@@ -161,23 +161,66 @@ def _validate_reference_lineage(
             raise ValueError(f"Unassigned reference objects on {d} missing from reference_lineage.json: {unassigned}")
 
     valid_edge_types = {"split", "merge", "reappear"}
+    date_idx = {d: i for i, d in enumerate(dates)}
+    split_groups: dict[tuple[str, str], list[str]] = {}
+    merge_groups: dict[tuple[str, str], list[str]] = {}
+
     for edge in lin.get("lineage_edges", []):
         etype = edge.get("type")
         if etype not in valid_edge_types:
             raise ValueError(f"Invalid reference lineage edge type '{etype}' (allowed: {sorted(valid_edge_types)})")
         edate = str(edge.get("date", ""))
-        if edate not in dates:
+        if edate not in date_idx:
             raise ValueError(f"Reference lineage edge references unknown date '{edate}'")
-        for role in ("parent", "child"):
-            tid = edge.get(role)
+        e_i = date_idx[edate]
+        parent, child = edge.get("parent"), edge.get("child")
+        for role, tid in (("parent", parent), ("child", child)):
             if tid not in lin["tracks"]:
                 raise ValueError(f"Reference lineage edge references unknown {role} track '{tid}'")
-        p_dates = [str(h["date"]) for h in lin["tracks"][edge["parent"]]["history"]]
-        c_dates = [str(h["date"]) for h in lin["tracks"][edge["child"]]["history"]]
-        if not any(d < edate for d in p_dates):
-            raise ValueError(f"Lineage edge ({etype} on {edate}): parent '{edge['parent']}' has no observation before {edate}")
-        if not any(d >= edate for d in c_dates):
-            raise ValueError(f"Lineage edge ({etype} on {edate}): child '{edge['child']}' has no observation on/after {edate}")
+
+        p_dates = [str(h["date"]) for h in lin["tracks"][parent]["history"]]
+        c_dates = [str(h["date"]) for h in lin["tracks"][child]["history"]]
+
+        if etype == "reappear":
+            if parent != child:
+                raise ValueError(f"Lineage edge (reappear on {edate}): parent '{parent}' must equal child '{child}'")
+            if edate not in p_dates:
+                raise ValueError(f"Lineage edge (reappear on {edate}): track '{parent}' has no observation on {edate}")
+            prev_obs = [d for d in p_dates if d < edate]
+            if not prev_obs or (e_i - date_idx[prev_obs[-1]]) < 2:
+                raise ValueError(f"Lineage edge (reappear on {edate}): track '{parent}' lacks an intervening gap before {edate}")
+            continue
+
+        if parent == child:
+            raise ValueError(f"Self-referential {etype} edge on {edate} ('{parent}' -> '{child}') is not allowed")
+        if e_i == 0:
+            raise ValueError(f"Lineage edge ({etype} on {edate}): parent '{parent}' has no observation before {edate}")
+        prev_epoch = dates[e_i - 1]
+        if prev_epoch not in p_dates:
+            raise ValueError(f"Lineage edge ({etype} on {edate}): parent '{parent}' was not observed at immediately preceding epoch {prev_epoch}")
+        if edate not in c_dates:
+            raise ValueError(f"Lineage edge ({etype} on {edate}): child '{child}' has no observation on {edate}")
+
+        if etype == "split":
+            if c_dates[0] != edate:
+                raise ValueError(f"Lineage edge (split on {edate}): split child '{child}' first appears on {c_dates[0]}, expected {edate}")
+            split_groups.setdefault((edate, parent), []).append(child)
+        elif etype == "merge":
+            if p_dates[-1] >= edate:
+                raise ValueError(f"Lineage edge (merge on {edate}): merged parent '{parent}' continues on/after {edate}")
+            merge_groups.setdefault((edate, child), []).append(parent)
+
+    for (edate, parent), children in split_groups.items():
+        p_dates = [str(h["date"]) for h in lin["tracks"][parent]["history"]]
+        n_branches = len(set(children)) + (1 if edate in p_dates else 0)
+        if n_branches < 2:
+            raise ValueError(f"Split on {edate} from '{parent}' has only {n_branches} branch(es); expected >= 2")
+
+    for (edate, child), parents in merge_groups.items():
+        c_dates = [str(h["date"]) for h in lin["tracks"][child]["history"]]
+        n_sources = len(set(parents)) + (1 if any(d < edate for d in c_dates) else 0)
+        if n_sources < 2:
+            raise ValueError(f"Merge on {edate} into '{child}' has only {n_sources} source(s); expected >= 2")
 
 
 def _extract_per_epoch_ref_components(rmask: np.ndarray, grid: dict, min_px: int = 50) -> dict[str, object]:

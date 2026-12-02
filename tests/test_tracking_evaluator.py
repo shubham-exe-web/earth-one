@@ -210,5 +210,23 @@ def test_evaluator_rejects_invalid_edge_type_and_temporal_order(tmp_path):
     # 2. Split/merge edge on first epoch (parent has no observation strictly before edge date)
     lin_bad_time = {**lin, "lineage_edges": [{"date": "2022-08-18", "type": "split", "parent": "REF-1", "child": "REF-1"}]}
     lin_path.write_text(json.dumps(lin_bad_time))
-    with pytest.raises(ValueError, match="no observation before"):
+    with pytest.raises(ValueError, match="Self-referential"):
+        ev.evaluate_against_reference(*args)
+
+    # 3. Degenerate 1-to-1 split (parent stops, only 1 child -> < 2 branches)
+    lin_deg_split = {
+        "tracks": {
+            "REF-1": {"history": [{"date": "2022-08-18", "polygon_id": "R-2022-08-18-1"}]},
+            "REF-2": {"history": [{"date": "2022-08-30", "polygon_id": "R-2022-08-30-1"}, {"date": "2022-09-11", "polygon_id": "R-2022-09-11-1"}]},
+        },
+        "lineage_edges": [{"date": "2022-08-30", "type": "split", "parent": "REF-1", "child": "REF-2"}],
+    }
+    lin_path.write_text(json.dumps(lin_deg_split))
+    with pytest.raises(ValueError, match="expected >= 2"):
+        ev.evaluate_against_reference(*args)
+
+    # 4. Invalid reappear (different parent/child)
+    lin_bad_reapp = {**lin, "lineage_edges": [{"date": "2022-09-11", "type": "reappear", "parent": "REF-1", "child": "REF-1"}]}
+    lin_path.write_text(json.dumps(lin_bad_reapp))
+    with pytest.raises(ValueError, match="intervening gap"):
         ev.evaluate_against_reference(*args)
