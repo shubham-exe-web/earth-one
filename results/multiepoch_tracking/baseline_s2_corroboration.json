@@ -1,0 +1,11 @@
+{
+  "s2_datetime_utc": "2022-06-07T05:56:39.024000Z",
+  "s2_item_ids": [
+    "S2B_MSIL2A_20220607T055639_R091_T42RVR_20220607T134850"
+  ],
+  "clear_fraction": 0.991,
+  "non_perm_clear_pixels": 2079257,
+  "non_perm_ndwi_gt0_pct": 0.118,
+  "non_perm_mndwi_gt0_pct": 0.392,
+  "non_perm_scl_water_pct": 0.979
+}

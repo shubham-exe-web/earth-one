@@ -5,6 +5,7 @@ import json
 from pathlib import Path
 
 import numpy as np
+import pytest
 from shapely.geometry import box, mapping
 
 
@@ -18,33 +19,53 @@ def _load_eval():
     return mod
 
 
-def test_evaluator_end_to_end_with_synthetic_reference(tmp_path):
-    ev = _load_eval()
+def _setup_fixture(tmp_path, *, include_lineage=True, shift_ref_bounds=0.0, pred_nodata_on_flood=False):
     dates = ["2022-08-18", "2022-08-30", "2022-09-11"]
     pred_dir = tmp_path / "predictions"
     ref_dir = tmp_path / "reference_masks"
     out_dir = tmp_path / "results"
     out_dir.mkdir(parents=True)
 
-    # Write grid.json + 3 synthetic prediction/reference pairs (100x100 at 10 m)
-    (tmp_path / "grid.json").write_text(json.dumps({
+    grid_path = tmp_path / "grid.json"
+    grid_path.write_text(json.dumps({
         "crs": "EPSG:32642", "bounds_m": [0.0, 0.0, 1000.0, 1000.0], "size": 100, "res_m": 10.0,
     }))
     feats = []
+    ref_hist = []
     for idx, d in enumerate(dates):
         (pred_dir / d).mkdir(parents=True)
         (ref_dir / d).mkdir(parents=True)
         tri = np.zeros((100, 100), dtype=np.uint8)
+        pvalid = np.ones((100, 100), dtype=np.uint8)
         ref = np.zeros((100, 100), dtype=np.uint8)
-        # Flood box grows then recedes; mark top strip 255 NoData in ref
         x1 = 30 if idx == 1 else 20
         tri[10:30, 10:x1] = 1
         ref[10:30, 10:x1] = 1
-        ref[0:5, :] = 255
-        np.savez_compressed(pred_dir / d / "prediction.npz", tri_state=tri, pixel_resolution_m=np.array(10.0))
-        np.savez_compressed(ref_dir / d / "reference_mask.npz", ref_mask=ref, crs=np.array("EPSG:32642"))
+        ref[0:5, :] = 255  # reference NoData outside flood
+        if pred_nodata_on_flood:
+            # Half of the reference flood is UNRESOLVED (tri == 2) in prediction!
+            tri[10:20, 10:x1] = 2
+            pvalid[10:20, 10:x1] = 0
+
+        np.savez_compressed(pred_dir / d / "prediction.npz", tri_state=tri, valid_mask=pvalid, pixel_resolution_m=np.array(10.0))
+        np.savez_compressed(
+            ref_dir / d / "reference_mask.npz",
+            ref_mask=ref,
+            crs=np.array("EPSG:32642"),
+            utm_bounds_m=np.array([0.0 + shift_ref_bounds, 0.0, 1000.0 + shift_ref_bounds, 1000.0]),
+            pixel_resolution_m=np.array(10.0),
+        )
         geom = mapping(box(100.0, 700.0, x1 * 10.0, 900.0))
         feats.append({"type": "Feature", "geometry": geom, "properties": {"date": d, "track_id": "EO2-000001", "polygon_id": f"{d}:1"}})
+        if include_lineage:
+            (ref_dir / d / "reference_objects.geojson").write_text(json.dumps({
+                "type": "FeatureCollection",
+                "features": [{"type": "Feature", "geometry": geom, "properties": {"object_id": f"R-{d}-1"}}],
+            }))
+            ref_hist.append({"date": d, "polygon_id": f"R-{d}-1"})
+
+    if include_lineage:
+        (ref_dir / "reference_lineage.json").write_text(json.dumps({"tracks": {"REF-1": {"history": ref_hist}}}))
 
     pred_gj = out_dir / "prediction_tracks.geojson"
     pred_gj.write_text(json.dumps({"type": "FeatureCollection", "features": feats}))
@@ -54,16 +75,47 @@ def test_evaluator_end_to_end_with_synthetic_reference(tmp_path):
     }
     prov_path = out_dir / "provenance_manifest.json"
     prov_path.write_text(json.dumps(prov))
+    return prov_path, pred_gj, pred_dir, ref_dir, out_dir, grid_path
 
-    res = ev.evaluate_against_reference(prov_path, pred_gj, pred_dir, ref_dir, out_dir)
+
+def test_evaluator_with_independent_lineage(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    res = ev.evaluate_against_reference(*args)
     assert res["status"] == "EVALUATED"
     s = res["summary"]
-    assert s["track_precision"] == 1.0
-    assert s["track_recall"] == 1.0
-    assert s["idf1"] == 1.0
-    assert s["id_switches"] == 0
-    assert s["area_mae_ha"] == 0.0
-    assert s["onset_date_error_days"] == 0
-    assert s["peak_date_error_days"] == 0
-    rows = list(csv.DictReader(open(out_dir / "tracking_metrics.csv")))
-    assert any(r["metric"] == "idf1" and r["status"] == "EVALUATED" for r in rows)
+    assert s["track_precision"] == 1.0 and s["track_recall"] == 1.0 and s["idf1"] == 1.0
+    assert s["id_switches"] == 0 and s["area_mae_ha"] == 0.0
+    assert s["first_observed_epoch_diff_days"] == 0 and s["last_observed_epoch_diff_days"] == 0
+
+
+def test_evaluator_missing_lineage_keeps_identity_metrics_na(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=False)
+    res = ev.evaluate_against_reference(*args)
+    assert res["status"] == "PARTIAL_PIXEL_AND_PER_EPOCH_ONLY"
+    assert res["summary"]["idf1"] is None
+    assert res["summary"]["track_precision"] is None
+    rows = {r["metric"]: r for r in csv.DictReader(open(args[4] / "tracking_metrics.csv"))}
+    assert rows["idf1"]["value"] == "NA"
+    assert rows["idf1"]["status"] == "NOT_EVALUATED_MISSING_INDEPENDENT_LINEAGE"
+    assert res["per_epoch"][0]["matched_objects"] == 1
+
+
+def test_evaluator_rejects_shifted_reference_grid(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, shift_ref_bounds=10.0)
+    with pytest.raises(ValueError, match="utm_bounds_m"):
+        ev.evaluate_against_reference(*args)
+
+
+def test_evaluator_excludes_prediction_nodata_from_false_negatives(tmp_path):
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True, pred_nodata_on_flood=True)
+    res = ev.evaluate_against_reference(*args)
+    ep0 = res["per_epoch"][0]
+    # Half of 200 flood pixels are tri_state == 2 -> unobservable_ref_flood_px == 100, fn_joint_valid == 0, recall == 1.0!
+    assert ep0["unobservable_ref_flood_px"] == 100
+    assert ep0["fn_joint_valid"] == 0
+    assert ep0["recall"] == 1.0
+    assert ep0["pred_resolvable_coverage"] < 1.0

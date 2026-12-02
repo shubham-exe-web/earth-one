@@ -8,9 +8,9 @@
     "S1A_IW_GRDH_1SDV_20220911T012551_20220911T012616_044950_055EA1_rtc"
   ],
   "baseline_item_ids": [
-    "S1A_IW_GRDH_1SDV_20220806T012549_20220806T012614_044425_054D2F_rtc"
+    "S1A_IW_GRDH_1SDV_20220607T012546_20220607T012611_043550_053333_rtc"
   ],
-  "baseline_datetime_utc": "2022-08-06T01:26:02.451698Z",
+  "baseline_datetime_utc": "2022-06-07T01:25:58.845805Z",
   "s2_item_ids": [
     "S2A_MSIL2A_20220910T055651_R091_T42RVR_20220911T193156"
   ],
@@ -45,15 +45,15 @@
   ],
   "pixel_res_m": 10.0,
   "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
-  "git_commit": "725062a32f434d643ed53b29eb5d3eb17c623c83",
+  "git_commit": "26314afe8068859c3c042afe4d2fd375ee1b8f49",
   "valid_fraction": 1.0,
   "epoch_observed": true,
   "resolvable_fraction": 0.9768,
-  "flood_pixels": 859352,
-  "flood_area_ha": 8593.52,
-  "n_event_polygons": 454,
+  "flood_pixels": 774445,
+  "flood_area_ha": 7744.45,
+  "n_event_polygons": 460,
   "min_polygon_px": 50,
-  "prediction_npz_sha256": "7f217ae903b48edb13bdc16497d2bab412a9a9f896a7ad2f4dcfa815b7bcc698",
-  "event_polygons_sha256": "f4502cf6ae61c4e60180fef72fb9a8bb392137353fba38d66a5ce016a57ad096",
+  "prediction_npz_sha256": "6cb7425a13b0983f1993fdf182bc61bdd3ae139964a288b990b03cbe2d916aec",
+  "event_polygons_sha256": "c21362dadd56270b539bea01971d25a37144876850f95c67f920606e05d708e1",
   "reference_labels_accessed": false
 }

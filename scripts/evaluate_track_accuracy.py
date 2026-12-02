@@ -1,20 +1,22 @@
 #!/usr/bin/env python3
-"""Evaluate frozen multi-epoch predicted tracks against independently prepared reference tracks.
+"""Evaluate frozen multi-epoch predicted tracks against independently prepared reference masks
+and reference lineage.
 
 Design guarantees:
 1. Verifies SHA-256 of frozen `prediction_tracks.geojson` against `provenance_manifest.json`
    before inspecting any reference mask or reference lineage.
-2. Refuses to fabricate real-world accuracy if independent reference masks are absent; writes
-   `results/multiepoch_tracking/tracking_metrics.csv` with `NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE`.
-3. When independent reference masks (`1=Flood, 0=Non-flood, 255=Unobservable/NoData`) exist:
-   - Validates dimensions, CRS, and date alignment against `grid.json` and `provenance_manifest.json`.
-   - Extracts or loads independently identified reference objects & reference tracks (from
-     `reference_masks/<date>/reference_objects.geojson` + `reference_lineage.json` if provided,
-     or connected components linked independently on reference masks alone).
-   - Computes per-epoch spatial detection metrics (Precision, Recall, F1, IoU, Area Bias on `ref != 255`),
-     object-level Hungarian matching per epoch, IDF1, ID switches, Track Precision/Recall,
-     Fragmentation/Merge/Missed/False-track rates, Onset/Peak/Recession date errors, and
-     Area Trajectory MAE, RMSE, and correlation.
+2. Enforces exact grid alignment (`crs`, `utm_bounds_m`, `pixel_resolution_m`, `shape`) against
+   `grid.json` on every reference mask (`1=Flood, 0=Non-flood, 255=Unobservable/NoData`).
+3. Distinguishes prediction NoData (`tri_state == 2` or `valid_mask == 0`) from non-flood:
+   pixel classification metrics are computed strictly on `joint_valid = (ref != 255) & (tri != 2) & (pred_valid == 1)`,
+   while prediction coverage and reference-flood pixels unobservable to the model are reported separately.
+4. Independence guarantee: NEVER links reference components with Earth One's own tracker.
+   - Binary reference masks support pixel-level metrics and per-epoch object-detection metrics.
+   - Temporal identity metrics (`track_precision`, `track_recall`, `idf1`, `id_switches`,
+     `fragmentation_rate`, `merge_rate`, `missed_event_rate`, `false_track_rate`) remain `NA`
+     unless independently annotated `reference_objects.geojson` and `reference_lineage.json` exist.
+5. Temporal window honesty: reports `first_observed_epoch_diff_days` and
+   `last_observed_epoch_diff_days` (not true onset/recession when the series does not bracket the full event).
 """
 
 from __future__ import annotations
@@ -35,7 +37,6 @@ from shapely.geometry import shape
 ROOT = Path(__file__).resolve().parent.parent
 sys.path.insert(0, str(ROOT / "src"))
 
-from earth_one.tracking_association import Epoch, link_epochs  # noqa: E402
 from earth_one.tracking_validation import (  # noqa: E402
     area_trajectory_metrics,
     track_identity_metrics,
@@ -47,6 +48,26 @@ REF_DIR = BASE / "reference_masks"
 PRED_DIR = BASE / "predictions"
 OUT_DIR = ROOT / "results" / "multiepoch_tracking"
 
+IDENTITY_METRICS = [
+    "track_precision",
+    "track_recall",
+    "idf1",
+    "id_switches",
+    "fragmentation_rate",
+    "merge_rate",
+    "missed_event_rate",
+    "false_track_rate",
+]
+
+TEMPORAL_AND_AREA_METRICS = [
+    "first_observed_epoch_diff_days",
+    "last_observed_epoch_diff_days",
+    "peak_date_error_days",
+    "area_mae_ha",
+    "area_rmse_ha",
+    "area_correlation",
+]
+
 
 def _sha256(path: Path) -> str:
     return hashlib.sha256(path.read_bytes()).hexdigest()
@@ -56,13 +77,22 @@ def _parse_date(s: str) -> datetime:
     return datetime.strptime(s[:10], "%Y-%m-%d")
 
 
-def _load_ref_mask(path: Path, expected_shape: tuple[int, int], expected_crs: str) -> np.ndarray:
+def _load_ref_mask(path: Path, grid: dict) -> np.ndarray:
+    """Load and strictly validate reference mask shape, label codes, CRS, bounds, and resolution."""
     d = np.load(path)
-    if "ref_mask" not in d:
-        raise ValueError(f"{path} missing 'ref_mask' array")
-    if "crs" in d and str(d["crs"].item()) != expected_crs:
-        raise ValueError(f"{path} CRS {d['crs'].item()} != expected {expected_crs}")
+    for req in ("ref_mask", "crs", "utm_bounds_m", "pixel_resolution_m"):
+        if req not in d:
+            raise ValueError(f"{path} missing required grid metadata '{req}'")
+
+    if str(d["crs"].item()) != str(grid["crs"]):
+        raise ValueError(f"{path} CRS {d['crs'].item()} != expected {grid['crs']}")
+    if not np.allclose(d["utm_bounds_m"].astype(float), np.array(grid["bounds_m"], dtype=float), atol=1e-6):
+        raise ValueError(f"{path} utm_bounds_m {d['utm_bounds_m'].tolist()} != expected {grid['bounds_m']}")
+    if abs(float(d["pixel_resolution_m"].item()) - float(grid["res_m"])) > 1e-6:
+        raise ValueError(f"{path} pixel_resolution_m {d['pixel_resolution_m'].item()} != expected {grid['res_m']}")
+
     arr = d["ref_mask"].astype(np.uint8)
+    expected_shape = (int(grid["size"]), int(grid["size"]))
     if arr.shape != expected_shape:
         raise ValueError(f"{path} shape {arr.shape} != expected {expected_shape}")
     invalid_vals = set(np.unique(arr).tolist()) - {0, 1, 255}
@@ -71,47 +101,44 @@ def _load_ref_mask(path: Path, expected_shape: tuple[int, int], expected_crs: st
     return arr
 
 
-def _extract_ref_objects_and_tracks(
-    dates: list[str],
-    ref_masks: dict[str, np.ndarray],
-    ref_dir: Path,
-    res_m: float,
-    min_px: int = 50,
-) -> tuple[dict[str, dict[str, object]], dict[str, list[dict]]]:
-    """Return (per_date_geoms, ref_tracks_by_id).
-
-    Prefers explicit annotator `reference_objects.geojson` + `reference_lineage.json`;
-    falls back to 8-connected components on `ref_mask == 1` linked via `link_epochs`.
-    """
-    lin_path = ref_dir / "reference_lineage.json"
-    if lin_path.exists():
-        lin = json.loads(lin_path.read_text(encoding="utf-8"))
-        per_date_geoms: dict[str, dict[str, object]] = {}
-        for d in dates:
-            gj = json.loads((ref_dir / d / "reference_objects.geojson").read_text(encoding="utf-8"))
-            per_date_geoms[d] = {str(f["properties"]["object_id"]): shape(f["geometry"]) for f in gj["features"]}
-        return per_date_geoms, lin["tracks"]
-
+def _extract_per_epoch_ref_components(rmask: np.ndarray, grid: dict, min_px: int = 50) -> dict[str, object]:
+    """Extract per-epoch 8-connected components on `rmask == 1` (for per-epoch object metrics only)."""
     from rasterio.features import shapes
     from rasterio.transform import from_bounds
 
-    grid = json.loads((ref_dir.parent / "grid.json").read_text(encoding="utf-8"))
-    tf = from_bounds(*grid["bounds_m"], grid["size"], grid["size"])
-    epochs = []
-    per_date_geoms = {}
-    for d in dates:
-        mask = ref_masks[d] == 1
-        observed = bool(np.mean(ref_masks[d] != 255) >= 0.50)
-        lab, n = ndi.label(mask, structure=np.ones((3, 3), int))
-        sizes = ndi.sum(mask, lab, index=np.arange(1, n + 1)) if n else []
-        keep = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= min_px])
-        geoms = {}
-        for geom, val in shapes(lab.astype(np.int32), mask=keep, transform=tf, connectivity=8):
-            geoms[f"ref:{d}:{int(val)}"] = shape(geom)
-        per_date_geoms[d] = geoms
-        epochs.append(Epoch(d, observed, geoms))
-    lin = link_epochs(epochs)
-    return per_date_geoms, lin["tracks"]
+    tf = from_bounds(*grid["bounds_m"], int(grid["size"]), int(grid["size"]))
+    mask = rmask == 1
+    lab, n = ndi.label(mask, structure=np.ones((3, 3), int))
+    sizes = ndi.sum(mask, lab, index=np.arange(1, n + 1)) if n else []
+    keep = np.isin(lab, [i + 1 for i, s in enumerate(sizes) if s >= min_px])
+    geoms = {}
+    for geom, val in shapes(lab.astype(np.int32), mask=keep, transform=tf, connectivity=8):
+        geoms[f"cc:{int(val)}"] = shape(geom)
+    return geoms
+
+
+def _match_epoch_objects(
+    ref_geoms: dict[str, object],
+    pred_geoms: dict[str, tuple[str, object]],
+    min_match_iou: float,
+) -> list[tuple[str, str]]:
+    """Hungarian matching of reference vs predicted objects within one epoch -> [(ref_pid, pred_tid)]."""
+    r_items = list(ref_geoms.items())
+    p_items = list(pred_geoms.items())
+    if not r_items or not p_items:
+        return []
+    cost = np.ones((len(r_items), len(p_items)))
+    for i, (_rpid, rg) in enumerate(r_items):
+        for j, (_ppid, (_ptid, pg)) in enumerate(p_items):
+            inter = rg.intersection(pg).area
+            union = rg.area + pg.area - inter
+            cost[i, j] = 1.0 - (inter / union if union else 0.0)
+    rows, cols = linear_sum_assignment(cost)
+    matched = []
+    for i, j in zip(rows, cols):
+        if (1.0 - cost[i, j]) >= min_match_iou:
+            matched.append((r_items[i][0], p_items[j][1][0]))
+    return matched
 
 
 def evaluate_against_reference(
@@ -120,6 +147,7 @@ def evaluate_against_reference(
     pred_dir: Path,
     ref_dir: Path,
     out_dir: Path,
+    grid_path: Path | None = None,
     min_match_iou: float = 0.10,
 ) -> dict:
     prov = json.loads(prov_path.read_text(encoding="utf-8"))
@@ -137,54 +165,75 @@ def evaluate_against_reference(
         with open(metrics_csv, "w", newline="", encoding="utf-8") as f:
             w = csv.writer(f)
             w.writerow(["metric", "value", "status", "note"])
-            for m in [
-                "track_precision", "track_recall", "idf1", "id_switches",
-                "fragmentation_rate", "merge_rate", "missed_event_rate", "false_track_rate",
-                "onset_date_error_days", "peak_date_error_days", "recession_date_error_days",
-                "area_mae_ha", "area_rmse_ha", "area_correlation",
-            ]:
-                w.writerow([m, "NA", "NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE",
-                            f"Frozen prediction_tracks.geojson sha256={actual_sha[:12]}; missing {len(missing)}/{len(dates)} independent reference masks."])
+            for m in IDENTITY_METRICS + TEMPORAL_AND_AREA_METRICS:
+                w.writerow([
+                    m,
+                    "NA",
+                    "NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE",
+                    f"Frozen prediction_tracks.geojson sha256={actual_sha[:12]}; missing {len(missing)}/{len(dates)} independent reference masks.",
+                ])
         return {"status": "NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE", "missing": missing}
 
-    crs0 = prov["epochs"][0]["crs"]
-    ref_masks = {}
+    if grid_path is None:
+        grid_path = ref_dir.parent / "grid.json"
+    grid = json.loads(grid_path.read_text(encoding="utf-8"))
+    res_m = float(grid["res_m"])
+    px_ha = res_m * res_m / 1e4
+
     per_epoch_rows = []
     pred_area_ha, ref_area_ha = [], []
-
+    ref_masks = {}
     for ep in prov["epochs"]:
         d = ep["date"]
         pred_npz = np.load(pred_dir / d / "prediction.npz")
         tri = pred_npz["tri_state"]
-        res_m = float(pred_npz["pixel_resolution_m"].item())
-        rmask = _load_ref_mask(ref_dir / d / "reference_mask.npz", tri.shape, ep["crs"])
+        pred_valid = pred_npz["valid_mask"].astype(bool) if "valid_mask" in pred_npz else np.ones_like(tri, dtype=bool)
+        rmask = _load_ref_mask(ref_dir / d / "reference_mask.npz", grid)
         ref_masks[d] = rmask
 
-        valid = rmask != 255
-        p_pos = (tri == 1) & valid
-        r_pos = (rmask == 1) & valid
+        ref_valid = rmask != 255
+        pred_resolvable = (tri != 2) & pred_valid
+        joint_valid = ref_valid & pred_resolvable
+
+        p_pos = (tri == 1) & joint_valid
+        r_pos = (rmask == 1) & joint_valid
         tp = int(np.sum(p_pos & r_pos))
         fp = int(np.sum(p_pos & ~r_pos))
         fn = int(np.sum(~p_pos & r_pos))
+
+        unobs_ref_flood_px = int(np.sum((rmask == 1) & ref_valid & (~pred_resolvable)))
+        total_ref_flood_px = int(np.sum((rmask == 1) & ref_valid))
+        pred_cov = float(joint_valid.sum() / ref_valid.sum()) if ref_valid.any() else 0.0
+
         prec = tp / (tp + fp) if (tp + fp) else None
         rec = tp / (tp + fn) if (tp + fn) else None
         f1 = 2 * tp / (2 * tp + fp + fn) if (2 * tp + fp + fn) else None
         iou = tp / (tp + fp + fn) if (tp + fp + fn) else None
         bias = (tp + fp) / (tp + fn) if (tp + fn) else None
-        px_ha = res_m * res_m / 1e4
+
         p_ha, r_ha = float(p_pos.sum() * px_ha), float(r_pos.sum() * px_ha)
         pred_area_ha.append(p_ha)
         ref_area_ha.append(r_ha)
         per_epoch_rows.append({
-            "date": d, "valid_ref_pixels": int(valid.sum()), "tp": tp, "fp": fp, "fn": fn,
+            "date": d,
+            "ref_valid_pixels": int(ref_valid.sum()),
+            "joint_valid_pixels": int(joint_valid.sum()),
+            "pred_resolvable_coverage": round(pred_cov, 4),
+            "unobservable_ref_flood_px": unobs_ref_flood_px,
+            "unobservable_ref_flood_frac": round(unobs_ref_flood_px / total_ref_flood_px, 4) if total_ref_flood_px else "NA",
+            "tp": tp,
+            "fp": fp,
+            "fn_joint_valid": fn,
             "precision": round(prec, 4) if prec is not None else "NA",
             "recall": round(rec, 4) if rec is not None else "NA",
             "f1": round(f1, 4) if f1 is not None else "NA",
             "iou": round(iou, 4) if iou is not None else "NA",
             "area_bias": round(bias, 4) if bias is not None else "NA",
-            "pred_area_ha": round(p_ha, 2), "ref_area_ha": round(r_ha, 2),
+            "pred_area_ha": round(p_ha, 2),
+            "ref_area_ha": round(r_ha, 2),
         })
 
+    # Load frozen prediction tracks
     pred_gj = json.loads(pred_tracks_path.read_text(encoding="utf-8"))
     pred_geoms_by_date: dict[str, dict[str, tuple[str, object]]] = {d: {} for d in dates}
     pred_track_dates: dict[str, list[str]] = {}
@@ -194,64 +243,71 @@ def evaluate_against_reference(
         pred_geoms_by_date.setdefault(d, {})[pid] = (tid, shape(feat["geometry"]))
         pred_track_dates.setdefault(tid, []).append(d)
 
-    ref_geoms_by_date, ref_tracks = _extract_ref_objects_and_tracks(dates, ref_masks, ref_dir, res_m)
-    ref_obj_to_tid: dict[tuple[str, str], str] = {}
-    for rtid, rt in ref_tracks.items():
-        for h in rt["history"]:
-            ref_obj_to_tid[(h["date"], str(h["polygon_id"]))] = rtid
+    # Check whether independent annotator objects + lineage exist
+    lin_path = ref_dir / "reference_lineage.json"
+    has_independent_lineage = lin_path.exists() and all((ref_dir / d / "reference_objects.geojson").exists() for d in dates)
 
-    matches = []
-    n_ref_dets = sum(len(v) for v in ref_geoms_by_date.values())
-    n_pred_dets = sum(len(v) for v in pred_geoms_by_date.values())
-    for d in dates:
-        r_items = list(ref_geoms_by_date.get(d, {}).items())
-        p_items = list(pred_geoms_by_date.get(d, {}).items())
-        if not r_items or not p_items:
-            continue
-        cost = np.ones((len(r_items), len(p_items)))
-        for i, (_rpid, rg) in enumerate(r_items):
-            for j, (_ppid, (_ptid, pg)) in enumerate(p_items):
-                inter = rg.intersection(pg).area
-                union = rg.area + pg.area - inter
-                iou = inter / union if union else 0.0
-                cost[i, j] = 1.0 - iou
-        rows, cols = linear_sum_assignment(cost)
-        for i, j in zip(rows, cols):
-            iou = 1.0 - cost[i, j]
-            if iou >= min_match_iou:
-                rtid = ref_obj_to_tid.get((d, r_items[i][0]), r_items[i][0])
-                ptid = p_items[j][1][0]
-                matches.append((d, rtid, ptid))
+    if has_independent_lineage:
+        lin = json.loads(lin_path.read_text(encoding="utf-8"))
+        ref_tracks = lin["tracks"]
+        ref_geoms_by_date: dict[str, dict[str, object]] = {}
+        for d in dates:
+            gj = json.loads((ref_dir / d / "reference_objects.geojson").read_text(encoding="utf-8"))
+            ref_geoms_by_date[d] = {str(f["properties"]["object_id"]): shape(f["geometry"]) for f in gj["features"]}
+        ref_obj_to_tid = {(h["date"], str(h["polygon_id"])): rtid for rtid, rt in ref_tracks.items() for h in rt["history"]}
 
-    idm = track_identity_metrics(matches, n_ref_dets, n_pred_dets)
-    matched_ref = {m[1] for m in matches}
-    matched_pred = {m[2] for m in matches}
-    n_ref_tr = len(ref_tracks)
-    n_pred_tr = len(pred_track_dates)
-    tpr = track_precision_recall(n_pred_tr, len(matched_pred), n_ref_tr, len(matched_ref))
-    frag_rate = idm["fragmented_reference_tracks"] / n_ref_tr if n_ref_tr else None
-    merge_rate = idm["merged_predicted_tracks"] / n_pred_tr if n_pred_tr else None
+        matches = []
+        for idx, d in enumerate(dates):
+            ep_matches = _match_epoch_objects(ref_geoms_by_date[d], pred_geoms_by_date[d], min_match_iou)
+            per_epoch_rows[idx]["ref_objects"] = len(ref_geoms_by_date[d])
+            per_epoch_rows[idx]["pred_objects"] = len(pred_geoms_by_date[d])
+            per_epoch_rows[idx]["matched_objects"] = len(ep_matches)
+            for rpid, ptid in ep_matches:
+                matches.append((d, ref_obj_to_tid.get((d, rpid), rpid), ptid))
+
+        n_ref_dets = sum(len(v) for v in ref_geoms_by_date.values())
+        n_pred_dets = sum(len(v) for v in pred_geoms_by_date.values())
+        idm = track_identity_metrics(matches, n_ref_dets, n_pred_dets)
+        matched_ref = {m[1] for m in matches}
+        matched_pred = {m[2] for m in matches}
+        n_ref_tr, n_pred_tr = len(ref_tracks), len(pred_track_dates)
+        tpr = track_precision_recall(n_pred_tr, len(matched_pred), n_ref_tr, len(matched_ref))
+        id_summary = {
+            **tpr,
+            "idf1": idm["idf1"],
+            "id_switches": idm["id_switches"],
+            "fragmentation_rate": idm["fragmented_reference_tracks"] / n_ref_tr if n_ref_tr else None,
+            "merge_rate": idm["merged_predicted_tracks"] / n_pred_tr if n_pred_tr else None,
+        }
+        id_status = "EVALUATED"
+    else:
+        # Per-epoch connected-component object detection only; NO temporal identity metrics!
+        for idx, d in enumerate(dates):
+            cc_geoms = _extract_per_epoch_ref_components(ref_masks[d], grid)
+            ep_matches = _match_epoch_objects(cc_geoms, pred_geoms_by_date[d], min_match_iou)
+            per_epoch_rows[idx]["ref_objects"] = len(cc_geoms)
+            per_epoch_rows[idx]["pred_objects"] = len(pred_geoms_by_date[d])
+            per_epoch_rows[idx]["matched_objects"] = len(ep_matches)
+        id_summary = {k: None for k in IDENTITY_METRICS}
+        id_status = "NOT_EVALUATED_MISSING_INDEPENDENT_LINEAGE"
+
     area_m = area_trajectory_metrics(pred_area_ha, ref_area_ha)
-
     p_arr, r_arr = np.array(pred_area_ha), np.array(ref_area_ha)
     p_nz = [i for i, a in enumerate(p_arr) if a > 0]
     r_nz = [i for i, a in enumerate(r_arr) if a > 0]
-    onset_err = (_parse_date(dates[p_nz[0]]) - _parse_date(dates[r_nz[0]])).days if (p_nz and r_nz) else None
+    first_diff = (_parse_date(dates[p_nz[0]]) - _parse_date(dates[r_nz[0]])).days if (p_nz and r_nz) else None
+    last_diff = (_parse_date(dates[p_nz[-1]]) - _parse_date(dates[r_nz[-1]])).days if (p_nz and r_nz) else None
     peak_err = (_parse_date(dates[int(np.argmax(p_arr))]) - _parse_date(dates[int(np.argmax(r_arr))])).days
-    rec_err = (_parse_date(dates[p_nz[-1]]) - _parse_date(dates[r_nz[-1]])).days if (p_nz and r_nz) else None
 
     summary = {
-        "status": "EVALUATED",
+        "status": "EVALUATED" if has_independent_lineage else "PARTIAL_PIXEL_AND_PER_EPOCH_ONLY",
+        "identity_status": id_status,
         "prediction_tracks_sha256": actual_sha,
-        "crs": crs0,
-        **tpr,
-        "idf1": idm["idf1"],
-        "id_switches": idm["id_switches"],
-        "fragmentation_rate": frag_rate,
-        "merge_rate": merge_rate,
-        "onset_date_error_days": onset_err,
+        "crs": str(grid["crs"]),
+        **id_summary,
+        "first_observed_epoch_diff_days": first_diff,
+        "last_observed_epoch_diff_days": last_diff,
         "peak_date_error_days": peak_err,
-        "recession_date_error_days": rec_err,
         "area_mae_ha": area_m["mae"],
         "area_rmse_ha": area_m["rmse"],
         "area_correlation": area_m["correlation"],
@@ -261,17 +317,21 @@ def evaluate_against_reference(
     with open(out_dir / "tracking_metrics.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.writer(f)
         w.writerow(["metric", "value", "status", "note"])
-        for k, v in summary.items():
-            if k in ("status", "prediction_tracks_sha256", "crs"):
-                continue
-            w.writerow([k, v if v is not None else "NA", "EVALUATED", f"sha256={actual_sha[:12]}"])
+        for k in IDENTITY_METRICS:
+            v = summary[k]
+            note = f"sha256={actual_sha[:12]}" if has_independent_lineage else "Requires independent reference_lineage.json + reference_objects.geojson"
+            w.writerow([k, v if v is not None else "NA", id_status, note])
+        for k in TEMPORAL_AND_AREA_METRICS:
+            v = summary[k]
+            note = "Windowed 4-epoch span (does not bracket true pre-flood onset or full recession)" if "epoch_diff" in k else f"sha256={actual_sha[:12]}"
+            w.writerow([k, v if v is not None else "NA", "EVALUATED", note])
 
     with open(out_dir / "event_metrics.csv", "w", newline="", encoding="utf-8") as f:
         w = csv.DictWriter(f, fieldnames=list(per_epoch_rows[0].keys()))
         w.writeheader()
         w.writerows(per_epoch_rows)
 
-    return {"status": "EVALUATED", "summary": summary, "per_epoch": per_epoch_rows}
+    return {"status": summary["status"], "summary": summary, "per_epoch": per_epoch_rows}
 
 
 def main() -> int:
@@ -290,10 +350,10 @@ def main() -> int:
         ref_dir=REF_DIR,
         out_dir=OUT_DIR,
     )
-    if res["status"] != "EVALUATED":
+    if res["status"] == "NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE":
         print(f"Wrote {OUT_DIR / 'tracking_metrics.csv'} with NA (missing {len(res['missing'])} independent reference masks).")
         return 4 if args.strict else 0
-    print(f"Evaluated tracking accuracy: {res['summary']}")
+    print(f"Evaluated tracking accuracy ({res['status']}): {res['summary']}")
     return 0
 
 
