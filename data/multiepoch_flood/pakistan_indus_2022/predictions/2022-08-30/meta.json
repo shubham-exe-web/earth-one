@@ -46,7 +46,7 @@
   ],
   "pixel_res_m": 10.0,
   "operative_config_sha256": "6e374d9e76d10d1d2b9f396f7eb907279f0bb7935c7ab746db15c3ff331d53d8",
-  "git_commit": "26314afe8068859c3c042afe4d2fd375ee1b8f49",
+  "git_commit": "84c2486afd0ee091533ec8eb8ae4940d34e86af5",
   "valid_fraction": 1.0,
   "epoch_observed": true,
   "resolvable_fraction": 0.9768,

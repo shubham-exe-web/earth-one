@@ -1,6 +1,6 @@
 {
   "schema": "earth_one_multiepoch_provenance_v1",
-  "git_commit": "26314afe8068859c3c042afe4d2fd375ee1b8f49",
+  "git_commit": "84c2486afd0ee091533ec8eb8ae4940d34e86af5",
   "tracker_version": "2.0.0",
   "association_params": {
     "iou_threshold": 0.2,

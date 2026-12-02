@@ -10,6 +10,6 @@ false_track_rate,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen predictio
 first_observed_epoch_diff_days,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
 last_observed_epoch_diff_days,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
 peak_date_error_days,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
-area_mae_ha,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
-area_rmse_ha,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
-area_correlation,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
+joint_valid_area_mae_ha,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
+joint_valid_area_rmse_ha,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
+joint_valid_area_correlation,NA,NOT_EVALUATED_PENDING_INDEPENDENT_REFERENCE,Frozen prediction_tracks.geojson sha256=f825651782ae; missing 4/4 independent reference masks.
