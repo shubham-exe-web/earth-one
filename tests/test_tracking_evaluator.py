@@ -60,6 +60,7 @@ def _setup_fixture(tmp_path, *, include_lineage=True, shift_ref_bounds=0.0, pred
         if include_lineage:
             (ref_dir / d / "reference_objects.geojson").write_text(json.dumps({
                 "type": "FeatureCollection",
+                "crs": {"type": "name", "properties": {"name": "EPSG:32642"}},
                 "features": [{"type": "Feature", "geometry": geom, "properties": {"object_id": f"R-{d}-1"}}],
             }))
             ref_hist.append({"date": d, "polygon_id": f"R-{d}-1"})
@@ -162,3 +163,33 @@ def test_evaluator_rejects_dangling_and_duplicate_reference_lineage(tmp_path):
     lin_path.write_text(json.dumps(dup_lin))
     with pytest.raises(ValueError, match="Duplicate assignment"):
         ev.evaluate_against_reference(*args)
+
+
+def test_evaluator_rejects_unassigned_duplicate_id_and_bad_crs(tmp_path):
+    ev = _load_eval()
+    # 1. Unassigned object in reference_objects.geojson
+    args = _setup_fixture(tmp_path / "unassigned", include_lineage=True)
+    gj_p = args[3] / "2022-08-18" / "reference_objects.geojson"
+    gj = json.loads(gj_p.read_text())
+    gj["features"].append({"type": "Feature", "geometry": mapping(box(10, 10, 50, 50)), "properties": {"object_id": "ORPHAN-1"}})
+    gj_p.write_text(json.dumps(gj))
+    with pytest.raises(ValueError, match="Unassigned reference objects"):
+        ev.evaluate_against_reference(*args)
+
+    # 2. Duplicate object_id in GeoJSON
+    args2 = _setup_fixture(tmp_path / "dupid", include_lineage=True)
+    gj_p2 = args2[3] / "2022-08-18" / "reference_objects.geojson"
+    gj2 = json.loads(gj_p2.read_text())
+    gj2["features"].append(gj2["features"][0])
+    gj_p2.write_text(json.dumps(gj2))
+    with pytest.raises(ValueError, match="duplicate object_id"):
+        ev.evaluate_against_reference(*args2)
+
+    # 3. Missing / mismatched CRS on reference_objects.geojson
+    args3 = _setup_fixture(tmp_path / "badcrs", include_lineage=True)
+    gj_p3 = args3[3] / "2022-08-18" / "reference_objects.geojson"
+    gj3 = json.loads(gj_p3.read_text())
+    gj3["crs"] = {"type": "name", "properties": {"name": "EPSG:4326"}}
+    gj_p3.write_text(json.dumps(gj3))
+    with pytest.raises(ValueError, match="CRS"):
+        ev.evaluate_against_reference(*args3)

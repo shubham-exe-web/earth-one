@@ -101,12 +101,34 @@ def _load_ref_mask(path: Path, grid: dict) -> np.ndarray:
     return arr
 
 
+def _load_reference_objects_geojson(path: Path, expected_crs: str) -> dict[str, object]:
+    """Load reference_objects.geojson, enforcing explicit CRS, unique IDs, and valid geometries."""
+    gj = json.loads(path.read_text(encoding="utf-8"))
+    crs_name = gj.get("crs", {}).get("properties", {}).get("name")
+    if crs_name != expected_crs:
+        raise ValueError(f"{path} CRS '{crs_name}' != expected '{expected_crs}'")
+
+    objs: dict[str, object] = {}
+    for feat in gj.get("features", []):
+        props = feat.get("properties", {})
+        if "object_id" not in props:
+            raise ValueError(f"{path} feature missing 'object_id'")
+        oid = str(props["object_id"])
+        if oid in objs:
+            raise ValueError(f"{path} contains duplicate object_id '{oid}'")
+        geom = shape(feat["geometry"])
+        if geom.is_empty or geom.area <= 0 or not geom.is_valid:
+            raise ValueError(f"{path} object '{oid}' has invalid or empty geometry")
+        objs[oid] = geom
+    return objs
+
+
 def _validate_reference_lineage(
     dates: list[str],
     lin: dict,
     ref_geoms_by_date: dict[str, dict[str, object]],
 ) -> None:
-    """Enforce referential integrity on independently annotated reference_lineage.json."""
+    """Enforce strict completeness and referential integrity on reference_lineage.json."""
     if "tracks" not in lin or not isinstance(lin["tracks"], dict) or not lin["tracks"]:
         raise ValueError("reference_lineage.json must contain a non-empty 'tracks' mapping")
 
@@ -121,14 +143,19 @@ def _validate_reference_lineage(
                 raise ValueError(f"Reference track '{rtid}' references unknown date '{d}'")
             if pid not in ref_geoms_by_date[d]:
                 raise ValueError(f"Reference track '{rtid}' references missing object '{pid}' on {d}")
-            geom = ref_geoms_by_date[d][pid]
-            if geom.is_empty or geom.area <= 0 or not geom.is_valid:
-                raise ValueError(f"Reference object '{pid}' on {d} has invalid or empty geometry")
             if (d, pid) in seen_objs:
                 raise ValueError(
                     f"Duplicate assignment: object ({d}, '{pid}') appears in both '{seen_objs[(d, pid)]}' and '{rtid}'"
                 )
             seen_objs[(d, pid)] = rtid
+
+    # Strict completeness: {objects in GeoJSON for each date} == {objects assigned in lineage}
+    for d in dates:
+        geojson_ids = set(ref_geoms_by_date.get(d, {}).keys())
+        assigned_ids = {pid for (dt, pid) in seen_objs if dt == d}
+        unassigned = sorted(geojson_ids - assigned_ids)
+        if unassigned:
+            raise ValueError(f"Unassigned reference objects on {d} missing from reference_lineage.json: {unassigned}")
 
     for edge in lin.get("lineage_edges", []):
         for role in ("parent", "child"):
@@ -288,8 +315,7 @@ def evaluate_against_reference(
         lin = json.loads(lin_path.read_text(encoding="utf-8"))
         ref_geoms_by_date: dict[str, dict[str, object]] = {}
         for d in dates:
-            gj = json.loads((ref_dir / d / "reference_objects.geojson").read_text(encoding="utf-8"))
-            ref_geoms_by_date[d] = {str(f["properties"]["object_id"]): shape(f["geometry"]) for f in gj["features"]}
+            ref_geoms_by_date[d] = _load_reference_objects_geojson(ref_dir / d / "reference_objects.geojson", str(grid["crs"]))
         _validate_reference_lineage(dates, lin, ref_geoms_by_date)
         ref_tracks = lin["tracks"]
         ref_obj_to_tid = {(h["date"], str(h["polygon_id"])): rtid for rtid, rt in ref_tracks.items() for h in rt["history"]}
