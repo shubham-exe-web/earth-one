@@ -1,11 +1,22 @@
 {
-  "schema": "earth_one_tracker_synthetic_validation_v1",
+  "schema": "earth_one_tracker_synthetic_validation_v2",
   "tracker_version": "2.0.0",
   "warning": "Synthetic software-correctness checks only; NOT real-world tracking accuracy.",
-  "parameters": {
+  "unit_parameters": {
     "iou_threshold": 0.2,
     "ios_threshold": 0.5,
     "max_centroid_distance_m": 50.0,
+    "w_iou": 1.0,
+    "w_dist": 0.5,
+    "w_area": 0.25,
+    "resolve_after": 2,
+    "recession_area_drop": 0.1,
+    "reappear_max_epochs": 3
+  },
+  "production_parameters": {
+    "iou_threshold": 0.2,
+    "ios_threshold": 0.5,
+    "max_centroid_distance_m": 2000.0,
     "w_iou": 1.0,
     "w_dist": 0.5,
     "w_area": 0.25,
@@ -72,6 +83,27 @@
         "false_track_rate": 0.6666666666666667,
         "missed_event_rate": 0.0,
         "single_epoch_false_tracks": 2
+      }
+    },
+    "prod_2km_continuation_and_isolation": {
+      "passed": true,
+      "metrics": {
+        "idf1": 1.0,
+        "id_switches": 0,
+        "fragmented_reference_tracks": 0,
+        "merged_predicted_tracks": 0,
+        "n_reference_tracks_matched": 2,
+        "n_predicted_tracks_matched": 2,
+        "track_precision": 1.0,
+        "track_recall": 1.0,
+        "false_track_rate": 0.0,
+        "missed_event_rate": 0.0
+      }
+    },
+    "prod_2km_false_association_guard": {
+      "passed": true,
+      "metrics": {
+        "n_tracks": 2
       }
     }
   }

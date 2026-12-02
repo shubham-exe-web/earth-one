@@ -1,0 +1,5 @@
+epoch_id,target_date,reference_source,scene_id,acq_datetime_utc,s1_offset_hours,footprint_coverage,annotator_1_mask,annotator_2_mask,adjudicated_mask,inter_annotator_kappa,lineage_file,status
+E1,2022-08-18,TBD,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E2,2022-08-30,SPOT_candidate,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E3,2022-09-11,PlanetScope_candidate,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
+E4,2022-09-23,TBD,TBD,TBD,NA,NA,TBD,TBD,TBD,NA,TBD,pending_independent_annotation
