@@ -63,9 +63,9 @@ TEMPORAL_AND_AREA_METRICS = [
     "first_observed_epoch_diff_days",
     "last_observed_epoch_diff_days",
     "peak_date_error_days",
-    "area_mae_ha",
-    "area_rmse_ha",
-    "area_correlation",
+    "joint_valid_area_mae_ha",
+    "joint_valid_area_rmse_ha",
+    "joint_valid_area_correlation",
 ]
 
 
@@ -149,6 +149,7 @@ def evaluate_against_reference(
     out_dir: Path,
     grid_path: Path | None = None,
     min_match_iou: float = 0.10,
+    min_track_overlap_fraction: float = 0.50,
 ) -> dict:
     prov = json.loads(prov_path.read_text(encoding="utf-8"))
     expected_sha = prov["outputs_sha256"]["prediction_tracks.geojson"]
@@ -229,8 +230,8 @@ def evaluate_against_reference(
             "f1": round(f1, 4) if f1 is not None else "NA",
             "iou": round(iou, 4) if iou is not None else "NA",
             "area_bias": round(bias, 4) if bias is not None else "NA",
-            "pred_area_ha": round(p_ha, 2),
-            "ref_area_ha": round(r_ha, 2),
+            "joint_valid_pred_area_ha": round(p_ha, 2),
+            "joint_valid_ref_area_ha": round(r_ha, 2),
         })
 
     # Load frozen prediction tracks
@@ -268,10 +269,32 @@ def evaluate_against_reference(
         n_ref_dets = sum(len(v) for v in ref_geoms_by_date.values())
         n_pred_dets = sum(len(v) for v in pred_geoms_by_date.values())
         idm = track_identity_metrics(matches, n_ref_dets, n_pred_dets)
-        matched_ref = {m[1] for m in matches}
-        matched_pred = {m[2] for m in matches}
+
+        # Require predeclared temporal-overlap fraction (>= min_track_overlap_fraction)
+        # under optimal one-to-one track pairing before counting a track as recovered/correct.
+        ref_ids = sorted(ref_tracks.keys())
+        pred_ids = sorted(pred_track_dates.keys())
+        n_ref_recovered = 0
+        n_pred_correct = 0
+        if ref_ids and pred_ids and matches:
+            co = np.zeros((len(ref_ids), len(pred_ids)), dtype=float)
+            for _d, rtid, ptid in matches:
+                if rtid in ref_tracks and ptid in pred_track_dates:
+                    co[ref_ids.index(rtid), pred_ids.index(ptid)] += 1.0
+            rows_idx, cols_idx = linear_sum_assignment(-co)
+            for i, j in zip(rows_idx, cols_idx):
+                cnt = co[i, j]
+                if cnt <= 0:
+                    continue
+                r_len = max(1, len(ref_tracks[ref_ids[i]]["history"]))
+                p_len = max(1, len(pred_track_dates[pred_ids[j]]))
+                if (cnt / r_len) >= min_track_overlap_fraction:
+                    n_ref_recovered += 1
+                if (cnt / p_len) >= min_track_overlap_fraction:
+                    n_pred_correct += 1
+
         n_ref_tr, n_pred_tr = len(ref_tracks), len(pred_track_dates)
-        tpr = track_precision_recall(n_pred_tr, len(matched_pred), n_ref_tr, len(matched_ref))
+        tpr = track_precision_recall(n_pred_tr, n_pred_correct, n_ref_tr, n_ref_recovered)
         id_summary = {
             **tpr,
             "idf1": idm["idf1"],
@@ -308,9 +331,9 @@ def evaluate_against_reference(
         "first_observed_epoch_diff_days": first_diff,
         "last_observed_epoch_diff_days": last_diff,
         "peak_date_error_days": peak_err,
-        "area_mae_ha": area_m["mae"],
-        "area_rmse_ha": area_m["rmse"],
-        "area_correlation": area_m["correlation"],
+        "joint_valid_area_mae_ha": area_m["mae"],
+        "joint_valid_area_rmse_ha": area_m["rmse"],
+        "joint_valid_area_correlation": area_m["correlation"],
     }
 
     out_dir.mkdir(parents=True, exist_ok=True)

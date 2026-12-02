@@ -85,7 +85,7 @@ def test_evaluator_with_independent_lineage(tmp_path):
     assert res["status"] == "EVALUATED"
     s = res["summary"]
     assert s["track_precision"] == 1.0 and s["track_recall"] == 1.0 and s["idf1"] == 1.0
-    assert s["id_switches"] == 0 and s["area_mae_ha"] == 0.0
+    assert s["id_switches"] == 0 and s["joint_valid_area_mae_ha"] == 0.0
     assert s["first_observed_epoch_diff_days"] == 0 and s["last_observed_epoch_diff_days"] == 0
 
 
@@ -119,3 +119,23 @@ def test_evaluator_excludes_prediction_nodata_from_false_negatives(tmp_path):
     assert ep0["fn_joint_valid"] == 0
     assert ep0["recall"] == 1.0
     assert ep0["pred_resolvable_coverage"] < 1.0
+
+
+def test_evaluator_requires_temporal_overlap_for_track_recovery(tmp_path):
+    """A track with only 1/3 matched epochs (0.33 < 0.50) must NOT count as recovered/correct."""
+    ev = _load_eval()
+    args = _setup_fixture(tmp_path, include_lineage=True)
+    # Remove prediction from epochs 1 and 2 so pred track only matches 1 of 3 ref epochs
+    pred_gj_path = args[1]
+    gj = json.loads(pred_gj_path.read_text())
+    gj["features"] = gj["features"][:1]
+    pred_gj_path.write_text(json.dumps(gj))
+    prov = json.loads(args[0].read_text())
+    prov["outputs_sha256"]["prediction_tracks.geojson"] = hashlib.sha256(pred_gj_path.read_bytes()).hexdigest()
+    args[0].write_text(json.dumps(prov))
+
+    res = ev.evaluate_against_reference(*args, min_track_overlap_fraction=0.50)
+    s = res["summary"]
+    # Ref track has 3 epochs, only 1 matched (0.33 < 0.50) -> track_recall == 0.0; pred track has 1/1 -> track_precision == 1.0
+    assert s["track_recall"] == 0.0
+    assert s["track_precision"] == 1.0
