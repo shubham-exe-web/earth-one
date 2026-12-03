@@ -294,3 +294,26 @@
 
 ![Fig. S2 Validation maps part 2](../figures/figure_s3_validation_maps_part2.png)
 **Fig. S2** Real five-channel Earth observation diagnostic comparisons on $10.0\text{ m}$ local UTM grids with CEMS assessed footprint boundaries (teal dashed): EMSR445 Ukraine Prut (EPSG:32635), EMSR286 Colombia Cauca (EPSG:32618, flood-only reference inside the canyon footprint excluding Not Analysed and mass-movement zones), EMSR439 Bangladesh Development (EPSG:32646), and EMSR548 Italy Catania Development (EPSG:32633)
+
+---
+
+### Table S7 Multi-epoch object-tracking software verification and staged Pakistan Indus 2022 (EMSR629) validation protocol (externally unvalidated)
+
+**Panel A: Synthetic trajectory-lifecycle verification (tracker v2.0.0; IoU ≥ 0.20, IoS ≥ 0.50, max centroid distance 2,000 m, resolve_after = 2, reappear_max_epochs = 3)**
+| Synthetic scenario | Verification scope | Key verified assertion | Real-world accuracy status |
+| :--- | :--- | :--- | :--- |
+| continuation_two_events | Multi-epoch identity persistence | IDF1 = 1.0, 0 ID switches, 2/2 matched tracks | Software check only (synthetic) |
+| split_then_merge | Lineage topology transitions | Exact split and merge lineage edges recorded | Software check only (synthetic) |
+| disappearance_then_reappearance | Gap-bridging state machine | Final state = REAPPEARED within 3-epoch window | Software check only (synthetic) |
+| satellite_blackout_not_resolution | Observability blackout handling | 1 track retained in ACTIVE state during blackout | Software check only (synthetic) |
+| recession_state | Area-drop hysteresis | Transitions to RECESSION when area drop ≥ 10% | Software check only (synthetic) |
+| false_detections_isolated | Single-epoch clutter isolation | 2 isolated single-epoch detections separated (IDF1 = 0.75) | Software check only (synthetic) |
+| prod_2km_continuation_and_isolation | Production 2,000 m matching radius | IDF1 = 1.0, 0 ID switches, 2/2 matched tracks | Software check only (synthetic) |
+
+**Panel B: Staged four-epoch Pakistan Indus 2022 (EMSR629) open optical reference imagery and dual-annotator protocol (15.36 km × 15.36 km, EPSG:32642, 10.0 m; human annotation pending)**
+| Epoch | Target S1 date (Orbit 78 Desc) | Staged open optical reference candidate | Temporal offset vs. S1 | AOI clear fraction | Human dual-annotator status |
+| :--- | :--- | :--- | :--- | :--- | :--- |
+| E1 | 2022-08-18 | Sentinel-2B (S2B_MSIL2A_20220816T055639) | −43.49 h | 0.00% (rejected) | No cloud-free optical scene; pending |
+| E2 | 2022-08-30 | Sentinel-2A (S2A_MSIL2A_20220831T055651) | +28.51 h | 76.63% (SCL 4/5/6) | Staged for blinded QGIS annotation (pending) |
+| E3 | 2022-09-11 | Sentinel-2A (S2A_MSIL2A_20220910T055651) | −19.49 h | 87.10% (SCL 4/5/6) | Staged for blinded QGIS annotation (pending) |
+| E4 | 2022-09-23 | Landsat-8 (LC08_L2SP_152041_20220921) & Sentinel-2B (S2B_20220925T055639) | −43.48 h / +52.51 h | 100.00% / 91.71% | Supplementary outside ±43 h; pending |
