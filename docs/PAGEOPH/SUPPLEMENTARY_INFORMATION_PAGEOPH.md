@@ -367,5 +367,3 @@
 | dry_season_2019_sar_only (2019-05-10 pre-flood, S2 ablated) | 0.00% | 6.67% | 0.0074 | 93.33% | 100.00% | 19.44%–37.90% | 8.82%–10.26% | 0.1213–0.1517 |
 
 *Note:* Per-epoch predicted patch counts were 203, 75, 110 (rolling_12d_fused), 218, 74, 142 (rolling_12d_sar_only), 177, 178, 128 (dry_season_2019_fused), and 183, 183, 126 (dry_season_2019_sar_only) versus 9, 15, 28 CEMS reference objects. Temporal track fragmentation rate (fragmented reference tracks / 30 reference tracks) was 0.00% across all runs due to near-zero matched tracks. Track Recall and Track Precision use symmetric 0.50 epoch-overlap thresholds normalized by each track's own length ($\mathrm{matched\_epochs} / |\mathrm{ref}_i| \ge 0.50$ vs. $\mathrm{matched\_epochs} / |\mathrm{pred}_j| \ge 0.50$); consequently, when a 3-epoch predicted track matches a 1-epoch reference track on 1 epoch, it increments Track Recall and IDF1 while Track Precision remains 0.00%.
-
-<!-- portrait -->

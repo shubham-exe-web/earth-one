@@ -48,10 +48,10 @@ def find_shapefile_path(ev_entry: dict) -> Path:
     return matches[0]
 
 
-def save_all(fig: plt.Figure, filename: str, out_dirs: list[Path]) -> None:
+def save_all(fig: plt.Figure, filename: str, out_dirs: list[Path], dpi: int = 300) -> None:
     for d in out_dirs:
         d.mkdir(parents=True, exist_ok=True)
-        fig.savefig(d / filename, dpi=300, bbox_inches="tight")
+        fig.savefig(d / filename, dpi=dpi, bbox_inches="tight")
 
 
 def render_spatial_comparison_figure(
@@ -354,7 +354,7 @@ def generate_figure_4(out_dirs: list[Path]) -> None:
     ax1.legend(lines1 + lines2, labels1 + labels2, loc="upper left", fontsize=9.8, framealpha=0.94)
 
     plt.tight_layout()
-    save_all(fig, "figure_4_observability_calibration.png", out_dirs)
+    save_all(fig, "figure_4_observability_calibration.png", out_dirs, dpi=600)
     plt.close(fig)
     print("Generated Figure 4: figure_4_observability_calibration.png (no embedded title)")
 
@@ -449,8 +449,8 @@ def generate_figure_5(out_dirs: list[Path]) -> None:
     ax2.legend(loc="upper right", fontsize=9.2)
 
     plt.tight_layout()
-    save_all(fig, "figure_5_risk_coverage_curves.png", out_dirs)
-    save_all(fig, "figure_4_risk_coverage_curves.png", out_dirs)
+    save_all(fig, "figure_5_risk_coverage_curves.png", out_dirs, dpi=600)
+    save_all(fig, "figure_4_risk_coverage_curves.png", out_dirs, dpi=600)
     plt.close(fig)
     print("Generated Figure 5: figure_5_risk_coverage_curves.png")
 

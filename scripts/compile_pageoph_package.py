@@ -974,6 +974,43 @@ def _compute_proportional_widths_dxa(rows: list[list[str]], n_cols: int, avail_i
     return raw_dxa
 
 
+def _add_page_number_footer(sec) -> None:
+    """Add centered automatic 'Page X of Y' numbering to section footer."""
+    sec.footer_distance = Inches(0.35)
+    footer = sec.footer
+    footer.is_linked_to_previous = False
+    p = footer.paragraphs[0] if footer.paragraphs else footer.add_paragraph()
+    p.text = ""
+    p.alignment = WD_ALIGN_PARAGRAPH.CENTER
+
+    def _add_run(txt: str):
+        r = p.add_run(txt)
+        r.font.name = "Calibri"
+        r.font.size = Pt(9.0)
+        r.font.color.rgb = RGBColor(0x64, 0x74, 0x8B)
+        return r
+
+    def _add_field(field_name: str):
+        r_begin = _add_run("")
+        fld_begin = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="begin"/>')
+        r_begin._r.append(fld_begin)
+        r_instr = _add_run("")
+        instr = parse_xml(f'<w:instrText {nsdecls("w")} xml:space="preserve"> {field_name} </w:instrText>')
+        r_instr._r.append(instr)
+        r_sep = _add_run("")
+        fld_sep = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="separate"/>')
+        r_sep._r.append(fld_sep)
+        _add_run("1")
+        r_end = _add_run("")
+        fld_end = parse_xml(f'<w:fldChar {nsdecls("w")} w:fldCharType="end"/>')
+        r_end._r.append(fld_end)
+
+    _add_run("Page ")
+    _add_field("PAGE")
+    _add_run(" of ")
+    _add_field("NUMPAGES")
+
+
 def _configure_section(sec, *, landscape: bool) -> None:
     if landscape:
         sec.orientation = WD_ORIENT.LANDSCAPE
@@ -991,6 +1028,7 @@ def _configure_section(sec, *, landscape: bool) -> None:
         sec.bottom_margin = Inches(0.75)
         sec.left_margin = Inches(0.65)
         sec.right_margin = Inches(0.65)
+    _add_page_number_footer(sec)
 
 
 def markdown_to_docx(md_path: str, docx_path: str) -> None:
@@ -1141,12 +1179,14 @@ def markdown_to_docx(md_path: str, docx_path: str) -> None:
             if in_code_block:
                 in_code_block = False
                 p = doc.add_paragraph()
-                p.paragraph_format.space_before = Pt(4)
-                p.paragraph_format.space_after = Pt(6)
+                p.paragraph_format.space_before = Pt(3)
+                p.paragraph_format.space_after = Pt(4)
+                p.paragraph_format.line_spacing = 1.0
                 p.paragraph_format.left_indent = Inches(0.2)
+                p.paragraph_format.keep_together = True
                 run = p.add_run("\n".join(code_block_lines))
                 run.font.name = "Consolas"
-                run.font.size = Pt(9.0)
+                run.font.size = Pt(8.5)
                 run.font.color.rgb = RGBColor(0x1E, 0x29, 0x3B)
                 code_block_lines = []
                 has_content_in_section = True
