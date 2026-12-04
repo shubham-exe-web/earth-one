@@ -1,0 +1,23 @@
+{
+  "crs": "EPSG:32636",
+  "size": 1536,
+  "res_m": 10.0,
+  "bounds_m": [
+    476680.0,
+    139270.0,
+    492040.0,
+    154630.0
+  ],
+  "bbox_wgs84": [
+    32.79037917067318,
+    1.260008852112881,
+    32.92844432194262,
+    1.398982227495106
+  ],
+  "centroid_utm": [
+    484360.0,
+    146950.0
+  ],
+  "common_aoi_area_km2": 740.64,
+  "centering_rule": "Label-blind geometric centroid of common areaOfInterestA (MONIT01 \u2229 MONIT02 \u2229 MONIT07)"
+}

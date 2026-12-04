@@ -1,0 +1,4 @@
+date,ref_valid_pixels,joint_valid_pixels,pred_resolvable_coverage,unobservable_ref_flood_px,unobservable_ref_flood_frac,tp,fp,fn_joint_valid,precision,recall,f1,iou,area_bias,joint_valid_pred_area_ha,joint_valid_ref_area_ha,ref_objects,pred_objects,matched_objects
+2020-07-27,1811044,1587857,0.8768,21119,0.1325,9342,89313,128893,0.0947,0.0676,0.0789,0.0411,0.7137,986.55,1382.35,9,203,0
+2020-08-08,1811044,1607689,0.8877,15243,0.0976,7583,29095,133286,0.2067,0.0538,0.0854,0.0446,0.2604,366.78,1408.69,15,75,1
+2020-09-01,1811044,1638283,0.9046,11847,0.0484,10390,46512,222537,0.1826,0.0446,0.0717,0.0372,0.2443,569.02,2329.27,28,110,3

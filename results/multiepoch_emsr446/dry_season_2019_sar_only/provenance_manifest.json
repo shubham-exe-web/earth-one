@@ -1,0 +1,22 @@
+{
+  "schema": "earth_one_multiepoch_provenance_v1",
+  "tracker_version": "2.0.0",
+  "epochs": [
+    {
+      "date": "2020-07-27",
+      "observed": true
+    },
+    {
+      "date": "2020-08-08",
+      "observed": true
+    },
+    {
+      "date": "2020-09-01",
+      "observed": true
+    }
+  ],
+  "outputs_sha256": {
+    "prediction_tracks.geojson": "ab98b8830e9ad2b90096ba8d3c9f1b0abf4c5ae8f8c08a8226609b001becd05a",
+    "track_lineage.json": "28f5cb0ce6be24346b085d76b297172483ec0425c48a5a0b782390f18e02810f"
+  }
+}

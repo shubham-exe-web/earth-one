@@ -310,10 +310,10 @@
 | false_detections_isolated | Single-epoch clutter isolation | 2 isolated single-epoch detections separated (IDF1 = 0.75) | Software check only (synthetic) |
 | prod_2km_continuation_and_isolation | Production 2,000 m matching radius | IDF1 = 1.0, 0 ID switches, 2/2 matched tracks | Software check only (synthetic) |
 
-**Panel B: Staged four-epoch Pakistan Indus 2022 (EMSR629) open optical reference imagery and dual-annotator protocol (15.36 km × 15.36 km, EPSG:32642, 10.0 m; human annotation pending)**
-| Epoch | Target S1 date (Orbit 78 Desc) | Staged open optical reference candidate | Temporal offset vs. S1 | AOI clear fraction | Human dual-annotator status |
-| :--- | :--- | :--- | :--- | :--- | :--- |
-| E1 | 2022-08-18 | Sentinel-2B (S2B_MSIL2A_20220816T055639) | −43.49 h | 0.00% (rejected) | No cloud-free optical scene; pending |
-| E2 | 2022-08-30 | Sentinel-2A (S2A_MSIL2A_20220831T055651) | +28.51 h | 76.63% (SCL 4/5/6) | Staged for blinded QGIS annotation (pending) |
-| E3 | 2022-09-11 | Sentinel-2A (S2A_MSIL2A_20220910T055651) | −19.49 h | 87.10% (SCL 4/5/6) | Staged for blinded QGIS annotation (pending) |
-| E4 | 2022-09-23 | Landsat-8 (LC08_L2SP_152041_20220921) & Sentinel-2B (S2B_20220925T055639) | −43.48 h / +52.51 h | 100.00% / 91.71% | Supplementary outside ±43 h; pending |
+**Panel B: Unseen 36-day multi-epoch external stress test on EMSR446 AOI01 (Lake Kyoga, Uganda; 2020-07-27, 2020-08-08, 2020-09-01; label-blind areaOfInterestA centroid (484360, 146950) EPSG:32636, 1,811,044 valid ref px/epoch, prevalence 8.80% / 8.62% / 13.52%)**
+| Configuration (S1B Orbit 50 Desc) | Track Precision | Track Recall | IDF1 | Missed-Event Rate | False-Track Rate | Per-Epoch Precision Range | Per-Epoch Recall Range | Per-Epoch F1 Range |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| rolling_12d_fused (operative baseline + causal S2) | 0.46% | 10.00% | 0.0136 | 90.00% | 99.54% | 9.47%–20.67% | 4.46%–6.76% | 0.0717–0.0854 |
+| rolling_12d_sar_only (S2 ablated) | 0.00% | 3.33% | 0.0041 | 96.67% | 100.00% | 9.41%–17.66% | 5.73%–6.76% | 0.0787–0.0977 |
+| dry_season_2019_fused (2019-05-10 pre-flood + causal S2) | 0.53% | 13.33% | 0.0150 | 86.67% | 99.47% | 18.96%–38.85% | 7.45%–9.85% | 0.1203–0.1427 |
+| dry_season_2019_sar_only (2019-05-10 pre-flood, S2 ablated) | 0.00% | 6.67% | 0.0074 | 93.33% | 100.00% | 19.44%–37.90% | 8.82%–10.26% | 0.1213–0.1517 |

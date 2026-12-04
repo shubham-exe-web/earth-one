@@ -1,0 +1,15 @@
+metric,value,status,note
+track_precision,0.0045871559633027525,EVALUATED,sha256=0e3e9ed0dd92
+track_recall,0.1,EVALUATED,sha256=0e3e9ed0dd92
+idf1,0.013636363636363636,EVALUATED,sha256=0e3e9ed0dd92
+id_switches,0,EVALUATED,sha256=0e3e9ed0dd92
+fragmentation_rate,0.0,EVALUATED,sha256=0e3e9ed0dd92
+merge_rate,0.0045871559633027525,EVALUATED,sha256=0e3e9ed0dd92
+missed_event_rate,0.9,EVALUATED,sha256=0e3e9ed0dd92
+false_track_rate,0.9954128440366973,EVALUATED,sha256=0e3e9ed0dd92
+first_observed_epoch_diff_days,0,EVALUATED,Windowed 4-epoch span (does not bracket true pre-flood onset or full recession)
+last_observed_epoch_diff_days,0,EVALUATED,Windowed 4-epoch span (does not bracket true pre-flood onset or full recession)
+peak_date_error_days,-36,EVALUATED,sha256=0e3e9ed0dd92
+joint_valid_area_mae_ha,1065.9866666666667,EVALUATED,sha256=0e3e9ed0dd92
+joint_valid_area_rmse_ha,1202.87352488392,EVALUATED,sha256=0e3e9ed0dd92
+joint_valid_area_correlation,-0.22052579641017897,EVALUATED,sha256=0e3e9ed0dd92

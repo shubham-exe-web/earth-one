@@ -1,0 +1,4562 @@
+{
+  "schema": "earth_one_event_lineage_v2.0",
+  "tracker_version": "2.0.0",
+  "parameters": {
+    "iou_threshold": 0.2,
+    "ios_threshold": 0.5,
+    "max_centroid_distance_m": 2000.0,
+    "w_iou": 1.0,
+    "w_dist": 0.5,
+    "w_area": 0.25,
+    "resolve_after": 2,
+    "recession_area_drop": 0.1,
+    "reappear_max_epochs": 3
+  },
+  "tracks": {
+    "EO2-000001": {
+      "track_id": "EO2-000001",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0001",
+          "area_m2": 103800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0001",
+          "area_m2": 120600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0001",
+          "area_m2": 101100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000002": {
+      "track_id": "EO2-000002",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0002",
+          "area_m2": 227500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0002",
+          "area_m2": 231000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0002",
+          "area_m2": 235500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000003": {
+      "track_id": "EO2-000003",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0003",
+          "area_m2": 20900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0006",
+          "area_m2": 11500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0003",
+          "area_m2": 20800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000004": {
+      "track_id": "EO2-000004",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0004",
+          "area_m2": 357100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0003",
+          "area_m2": 366200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0004",
+          "area_m2": 361400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000005": {
+      "track_id": "EO2-000005",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0005",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0007",
+          "area_m2": 6100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0008",
+          "area_m2": 6600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000006": {
+      "track_id": "EO2-000006",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0006",
+          "area_m2": 8400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0004",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0005",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000007": {
+      "track_id": "EO2-000007",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0007",
+          "area_m2": 7300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0005",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0010",
+          "area_m2": 8500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000008": {
+      "track_id": "EO2-000008",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0008",
+          "area_m2": 15300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0009",
+          "area_m2": 8500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0006",
+          "area_m2": 6700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000009": {
+      "track_id": "EO2-000009",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0009",
+          "area_m2": 38900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0011",
+          "area_m2": 31300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0007",
+          "area_m2": 40500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000010": {
+      "track_id": "EO2-000010",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0010",
+          "area_m2": 165500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0012",
+          "area_m2": 174000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0009",
+          "area_m2": 166200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000011": {
+      "track_id": "EO2-000011",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0011",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0008",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0012",
+          "area_m2": 9900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000012": {
+      "track_id": "EO2-000012",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0012",
+          "area_m2": 14300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0013",
+          "area_m2": 14700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0011",
+          "area_m2": 21000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000013": {
+      "track_id": "EO2-000013",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0013",
+          "area_m2": 24200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0014",
+          "area_m2": 26800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0013",
+          "area_m2": 18100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000014": {
+      "track_id": "EO2-000014",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0014",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0018",
+          "area_m2": 11300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0017",
+          "area_m2": 6400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000015": {
+      "track_id": "EO2-000015",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0015",
+          "area_m2": 83600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0015",
+          "area_m2": 85800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0014",
+          "area_m2": 85700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000016": {
+      "track_id": "EO2-000016",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0016",
+          "area_m2": 7000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0016",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0015",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000017": {
+      "track_id": "EO2-000017",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0017",
+          "area_m2": 38500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0017",
+          "area_m2": 31200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0016",
+          "area_m2": 35500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000018": {
+      "track_id": "EO2-000018",
+      "first_date": "2020-07-27",
+      "state": "RESOLVED",
+      "resolved_epochs_ago": 1,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0018",
+          "area_m2": 6300.0
+        }
+      ],
+      "missed": 2
+    },
+    "EO2-000019": {
+      "track_id": "EO2-000019",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0019",
+          "area_m2": 30900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0019",
+          "area_m2": 30600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0018",
+          "area_m2": 30200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000020": {
+      "track_id": "EO2-000020",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0020",
+          "area_m2": 22900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0020",
+          "area_m2": 18500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0020",
+          "area_m2": 37600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000021": {
+      "track_id": "EO2-000021",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0021",
+          "area_m2": 8500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0022",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0022",
+          "area_m2": 5200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000022": {
+      "track_id": "EO2-000022",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0022",
+          "area_m2": 22300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0021",
+          "area_m2": 21000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0021",
+          "area_m2": 38100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000023": {
+      "track_id": "EO2-000023",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0023",
+          "area_m2": 15200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0023",
+          "area_m2": 13400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0019",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000024": {
+      "track_id": "EO2-000024",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000035",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0024",
+          "area_m2": 66500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0024",
+          "area_m2": 21200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000025": {
+      "track_id": "EO2-000025",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0025",
+          "area_m2": 16400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0025",
+          "area_m2": 31800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0026",
+          "area_m2": 7500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000026": {
+      "track_id": "EO2-000026",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0026",
+          "area_m2": 35400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0027",
+          "area_m2": 46600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0024",
+          "area_m2": 33800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000027": {
+      "track_id": "EO2-000027",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0027",
+          "area_m2": 10700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0047",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0040",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000028": {
+      "track_id": "EO2-000028",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000035",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0028",
+          "area_m2": 58300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0032",
+          "area_m2": 26300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000029": {
+      "track_id": "EO2-000029",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000035",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0029",
+          "area_m2": 9100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0029",
+          "area_m2": 19400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000030": {
+      "track_id": "EO2-000030",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0030",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0030",
+          "area_m2": 7200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0028",
+          "area_m2": 11500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000031": {
+      "track_id": "EO2-000031",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0031",
+          "area_m2": 9400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0033",
+          "area_m2": 6300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0031",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000032": {
+      "track_id": "EO2-000032",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0032",
+          "area_m2": 10100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0031",
+          "area_m2": 17800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0030",
+          "area_m2": 19000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000033": {
+      "track_id": "EO2-000033",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000035",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0033",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0026",
+          "area_m2": 6200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000034": {
+      "track_id": "EO2-000034",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0034",
+          "area_m2": 13300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0038",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0032",
+          "area_m2": 10300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000035": {
+      "track_id": "EO2-000035",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0035",
+          "area_m2": 6200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0028",
+          "area_m2": 23900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0023",
+          "area_m2": 112000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000036": {
+      "track_id": "EO2-000036",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0036",
+          "area_m2": 9600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0035",
+          "area_m2": 7200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0027",
+          "area_m2": 7800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000037": {
+      "track_id": "EO2-000037",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0037",
+          "area_m2": 14100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0036",
+          "area_m2": 15100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0029",
+          "area_m2": 211200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000038": {
+      "track_id": "EO2-000038",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0038",
+          "area_m2": 11600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0037",
+          "area_m2": 12400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0034",
+          "area_m2": 16300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000039": {
+      "track_id": "EO2-000039",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0039",
+          "area_m2": 10800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0044",
+          "area_m2": 9600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0038",
+          "area_m2": 6300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000040": {
+      "track_id": "EO2-000040",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0040",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0034",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0033",
+          "area_m2": 9300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000041": {
+      "track_id": "EO2-000041",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0041",
+          "area_m2": 12200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0041",
+          "area_m2": 9700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0025",
+          "area_m2": 10300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000042": {
+      "track_id": "EO2-000042",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0042",
+          "area_m2": 10700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0043",
+          "area_m2": 11100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0036",
+          "area_m2": 11000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000043": {
+      "track_id": "EO2-000043",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0043",
+          "area_m2": 5800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0045",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0037",
+          "area_m2": 6800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000044": {
+      "track_id": "EO2-000044",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0044",
+          "area_m2": 9000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0046",
+          "area_m2": 11200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0039",
+          "area_m2": 8400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000045": {
+      "track_id": "EO2-000045",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0045",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0042",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0035",
+          "area_m2": 8700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000046": {
+      "track_id": "EO2-000046",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0046",
+          "area_m2": 7100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0039",
+          "area_m2": 6600.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000047": {
+      "track_id": "EO2-000047",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0047",
+          "area_m2": 13900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0053",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0042",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000048": {
+      "track_id": "EO2-000048",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0048",
+          "area_m2": 136300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0054",
+          "area_m2": 137600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0044",
+          "area_m2": 131700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000049": {
+      "track_id": "EO2-000049",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0049",
+          "area_m2": 9600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0055",
+          "area_m2": 9900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0041",
+          "area_m2": 16400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000050": {
+      "track_id": "EO2-000050",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0050",
+          "area_m2": 42000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0056",
+          "area_m2": 33000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0043",
+          "area_m2": 45500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000051": {
+      "track_id": "EO2-000051",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0051",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0057",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0045",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000052": {
+      "track_id": "EO2-000052",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0052",
+          "area_m2": 7700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0051",
+          "area_m2": 8900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0048",
+          "area_m2": 7500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000053": {
+      "track_id": "EO2-000053",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0053",
+          "area_m2": 6200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0059",
+          "area_m2": 10500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0047",
+          "area_m2": 5400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000054": {
+      "track_id": "EO2-000054",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0054",
+          "area_m2": 12700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0058",
+          "area_m2": 14000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0046",
+          "area_m2": 13300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000055": {
+      "track_id": "EO2-000055",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0055",
+          "area_m2": 33000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0061",
+          "area_m2": 41000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0050",
+          "area_m2": 41300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000056": {
+      "track_id": "EO2-000056",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0056",
+          "area_m2": 6900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0062",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0049",
+          "area_m2": 7500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000057": {
+      "track_id": "EO2-000057",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0057",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0064",
+          "area_m2": 12200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0051",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000058": {
+      "track_id": "EO2-000058",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0058",
+          "area_m2": 5800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0050",
+          "area_m2": 5700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000059": {
+      "track_id": "EO2-000059",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0059",
+          "area_m2": 8900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0066",
+          "area_m2": 8600.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000060": {
+      "track_id": "EO2-000060",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0060",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0065",
+          "area_m2": 15700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000061": {
+      "track_id": "EO2-000061",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0061",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0060",
+          "area_m2": 5100.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000062": {
+      "track_id": "EO2-000062",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000050",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0062",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0052",
+          "area_m2": 19500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000063": {
+      "track_id": "EO2-000063",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0063",
+          "area_m2": 19700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0068",
+          "area_m2": 19900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0053",
+          "area_m2": 16800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000064": {
+      "track_id": "EO2-000064",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0064",
+          "area_m2": 14900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0071",
+          "area_m2": 14200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0054",
+          "area_m2": 12500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000065": {
+      "track_id": "EO2-000065",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0065",
+          "area_m2": 5500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0049",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000066": {
+      "track_id": "EO2-000066",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0066",
+          "area_m2": 5800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0067",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000067": {
+      "track_id": "EO2-000067",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0067",
+          "area_m2": 8800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0070",
+          "area_m2": 20700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000068": {
+      "track_id": "EO2-000068",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0068",
+          "area_m2": 9600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0073",
+          "area_m2": 6300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000069": {
+      "track_id": "EO2-000069",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0069",
+          "area_m2": 6400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0048",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000070": {
+      "track_id": "EO2-000070",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0070",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0040",
+          "area_m2": 5200.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000071": {
+      "track_id": "EO2-000071",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0071",
+          "area_m2": 361500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0074",
+          "area_m2": 351900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0055",
+          "area_m2": 355900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000072": {
+      "track_id": "EO2-000072",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0072",
+          "area_m2": 15400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0075",
+          "area_m2": 15400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0056",
+          "area_m2": 21300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000073": {
+      "track_id": "EO2-000073",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0073",
+          "area_m2": 86800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0077",
+          "area_m2": 79800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0057",
+          "area_m2": 68700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000074": {
+      "track_id": "EO2-000074",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0074",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0078",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0070",
+          "area_m2": 5100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000075": {
+      "track_id": "EO2-000075",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0075",
+          "area_m2": 9100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0079",
+          "area_m2": 5900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000076": {
+      "track_id": "EO2-000076",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0076",
+          "area_m2": 9900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0082",
+          "area_m2": 9600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0059",
+          "area_m2": 6300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000077": {
+      "track_id": "EO2-000077",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0077",
+          "area_m2": 20600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0080",
+          "area_m2": 20700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0058",
+          "area_m2": 7900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000078": {
+      "track_id": "EO2-000078",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0078",
+          "area_m2": 10400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0083",
+          "area_m2": 9800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0060",
+          "area_m2": 9500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000079": {
+      "track_id": "EO2-000079",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0079",
+          "area_m2": 7500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0063",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000080": {
+      "track_id": "EO2-000080",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0080",
+          "area_m2": 5500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0085",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0062",
+          "area_m2": 10500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000081": {
+      "track_id": "EO2-000081",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0081",
+          "area_m2": 13100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0086",
+          "area_m2": 16800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0064",
+          "area_m2": 15600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000082": {
+      "track_id": "EO2-000082",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0082",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0087",
+          "area_m2": 6900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0065",
+          "area_m2": 6500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000083": {
+      "track_id": "EO2-000083",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0083",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0081",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000084": {
+      "track_id": "EO2-000084",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0084",
+          "area_m2": 6400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0088",
+          "area_m2": 8400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0066",
+          "area_m2": 6400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000085": {
+      "track_id": "EO2-000085",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0085",
+          "area_m2": 9000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0091",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0068",
+          "area_m2": 9300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000086": {
+      "track_id": "EO2-000086",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0086",
+          "area_m2": 7900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0089",
+          "area_m2": 5800.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000087": {
+      "track_id": "EO2-000087",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000096",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0087",
+          "area_m2": 7200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0102",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000088": {
+      "track_id": "EO2-000088",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0088",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0069",
+          "area_m2": 6200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0052",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000089": {
+      "track_id": "EO2-000089",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0089",
+          "area_m2": 31200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0094",
+          "area_m2": 20400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0071",
+          "area_m2": 19100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000090": {
+      "track_id": "EO2-000090",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0090",
+          "area_m2": 39100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0095",
+          "area_m2": 37800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0072",
+          "area_m2": 36200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000091": {
+      "track_id": "EO2-000091",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0091",
+          "area_m2": 7800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0092",
+          "area_m2": 8600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0074",
+          "area_m2": 43900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000092": {
+      "track_id": "EO2-000092",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0092",
+          "area_m2": 6400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0096",
+          "area_m2": 7400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0073",
+          "area_m2": 7100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000093": {
+      "track_id": "EO2-000093",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0093",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0098",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0075",
+          "area_m2": 6800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000094": {
+      "track_id": "EO2-000094",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0094",
+          "area_m2": 7800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0097",
+          "area_m2": 8300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0076",
+          "area_m2": 7800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000095": {
+      "track_id": "EO2-000095",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0095",
+          "area_m2": 7700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0063",
+          "area_m2": 7300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000096": {
+      "track_id": "EO2-000096",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0096",
+          "area_m2": 22500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0101",
+          "area_m2": 10100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0078",
+          "area_m2": 21100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000097": {
+      "track_id": "EO2-000097",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0097",
+          "area_m2": 7000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0100",
+          "area_m2": 9100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0077",
+          "area_m2": 7600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000098": {
+      "track_id": "EO2-000098",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0098",
+          "area_m2": 7800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0125",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0096",
+          "area_m2": 7000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000099": {
+      "track_id": "EO2-000099",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0099",
+          "area_m2": 25800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0105",
+          "area_m2": 21500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0079",
+          "area_m2": 28800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000100": {
+      "track_id": "EO2-000100",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0100",
+          "area_m2": 31900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0103",
+          "area_m2": 34700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0080",
+          "area_m2": 18600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000101": {
+      "track_id": "EO2-000101",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0101",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0093",
+          "area_m2": 5100.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000102": {
+      "track_id": "EO2-000102",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0102",
+          "area_m2": 7600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0076",
+          "area_m2": 7900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000103": {
+      "track_id": "EO2-000103",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0103",
+          "area_m2": 10900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0072",
+          "area_m2": 9600.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000104": {
+      "track_id": "EO2-000104",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0104",
+          "area_m2": 6400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0134",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0092",
+          "area_m2": 6000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000105": {
+      "track_id": "EO2-000105",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0105",
+          "area_m2": 15000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0107",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000106": {
+      "track_id": "EO2-000106",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0106",
+          "area_m2": 13300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0108",
+          "area_m2": 9300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000107": {
+      "track_id": "EO2-000107",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0107",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0130",
+          "area_m2": 5700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000108": {
+      "track_id": "EO2-000108",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0108",
+          "area_m2": 6700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0104",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000109": {
+      "track_id": "EO2-000109",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0109",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0109",
+          "area_m2": 7100.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000110": {
+      "track_id": "EO2-000110",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0110",
+          "area_m2": 22800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0113",
+          "area_m2": 8800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0067",
+          "area_m2": 9200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000111": {
+      "track_id": "EO2-000111",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0111",
+          "area_m2": 7600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0111",
+          "area_m2": 6300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0084",
+          "area_m2": 5200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000112": {
+      "track_id": "EO2-000112",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0112",
+          "area_m2": 10900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0099",
+          "area_m2": 5700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000113": {
+      "track_id": "EO2-000113",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0113",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0112",
+          "area_m2": 12300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000114": {
+      "track_id": "EO2-000114",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0114",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0117",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0091",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000115": {
+      "track_id": "EO2-000115",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0115",
+          "area_m2": 6900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0106",
+          "area_m2": 6900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000116": {
+      "track_id": "EO2-000116",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0116",
+          "area_m2": 28800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0116",
+          "area_m2": 26500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0086",
+          "area_m2": 12000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000117": {
+      "track_id": "EO2-000117",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0117",
+          "area_m2": 7100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0115",
+          "area_m2": 21700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000118": {
+      "track_id": "EO2-000118",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0118",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0084",
+          "area_m2": 9400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0061",
+          "area_m2": 8400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000119": {
+      "track_id": "EO2-000119",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0119",
+          "area_m2": 84200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0121",
+          "area_m2": 51000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0088",
+          "area_m2": 56700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000120": {
+      "track_id": "EO2-000120",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0120",
+          "area_m2": 30200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0119",
+          "area_m2": 16300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0085",
+          "area_m2": 24400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000121": {
+      "track_id": "EO2-000121",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0121",
+          "area_m2": 10000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0120",
+          "area_m2": 18300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000122": {
+      "track_id": "EO2-000122",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0122",
+          "area_m2": 8400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0114",
+          "area_m2": 8900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000123": {
+      "track_id": "EO2-000123",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0123",
+          "area_m2": 58900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0123",
+          "area_m2": 54500.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000124": {
+      "track_id": "EO2-000124",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0124",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0110",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0083",
+          "area_m2": 5400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000125": {
+      "track_id": "EO2-000125",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0125",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0124",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0090",
+          "area_m2": 7900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000126": {
+      "track_id": "EO2-000126",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0126",
+          "area_m2": 5200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0090",
+          "area_m2": 7900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0069",
+          "area_m2": 7700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000127": {
+      "track_id": "EO2-000127",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000120",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0127",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0118",
+          "area_m2": 7000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000128": {
+      "track_id": "EO2-000128",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0128",
+          "area_m2": 7100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0127",
+          "area_m2": 7100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0089",
+          "area_m2": 8500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000129": {
+      "track_id": "EO2-000129",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0129",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0126",
+          "area_m2": 7000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0087",
+          "area_m2": 8500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000130": {
+      "track_id": "EO2-000130",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0130",
+          "area_m2": 13100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0138",
+          "area_m2": 20100.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000131": {
+      "track_id": "EO2-000131",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0131",
+          "area_m2": 10000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0122",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0081",
+          "area_m2": 8100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000132": {
+      "track_id": "EO2-000132",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0132",
+          "area_m2": 9000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0131",
+          "area_m2": 8700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0093",
+          "area_m2": 12400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000133": {
+      "track_id": "EO2-000133",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0133",
+          "area_m2": 6700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0132",
+          "area_m2": 6700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0094",
+          "area_m2": 6600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000134": {
+      "track_id": "EO2-000134",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0134",
+          "area_m2": 8100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0133",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0095",
+          "area_m2": 9000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000135": {
+      "track_id": "EO2-000135",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0135",
+          "area_m2": 6100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0129",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0106",
+          "area_m2": 7600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000136": {
+      "track_id": "EO2-000136",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0136",
+          "area_m2": 12000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0135",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000137": {
+      "track_id": "EO2-000137",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0137",
+          "area_m2": 39400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0136",
+          "area_m2": 38500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0097",
+          "area_m2": 38800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000138": {
+      "track_id": "EO2-000138",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0138",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0144",
+          "area_m2": 11500.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000139": {
+      "track_id": "EO2-000139",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0139",
+          "area_m2": 11000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0137",
+          "area_m2": 6700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0098",
+          "area_m2": 7200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000140": {
+      "track_id": "EO2-000140",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0140",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0154",
+          "area_m2": 9200.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000141": {
+      "track_id": "EO2-000141",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0141",
+          "area_m2": 12900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0139",
+          "area_m2": 9900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000142": {
+      "track_id": "EO2-000142",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0142",
+          "area_m2": 5800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0141",
+          "area_m2": 8700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000143": {
+      "track_id": "EO2-000143",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0143",
+          "area_m2": 5500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0158",
+          "area_m2": 5400.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000144": {
+      "track_id": "EO2-000144",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0144",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0160",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000145": {
+      "track_id": "EO2-000145",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0145",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0143",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0100",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000146": {
+      "track_id": "EO2-000146",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0146",
+          "area_m2": 20400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0142",
+          "area_m2": 24700.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0101",
+          "area_m2": 21600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000147": {
+      "track_id": "EO2-000147",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0147",
+          "area_m2": 10500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0145",
+          "area_m2": 9100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0102",
+          "area_m2": 7100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000148": {
+      "track_id": "EO2-000148",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0148",
+          "area_m2": 9800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0146",
+          "area_m2": 7500.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000149": {
+      "track_id": "EO2-000149",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0149",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0147",
+          "area_m2": 20600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0103",
+          "area_m2": 23600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000150": {
+      "track_id": "EO2-000150",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0150",
+          "area_m2": 23600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0148",
+          "area_m2": 11900.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000151": {
+      "track_id": "EO2-000151",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0151",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0128",
+          "area_m2": 5000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0082",
+          "area_m2": 5500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000152": {
+      "track_id": "EO2-000152",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0152",
+          "area_m2": 7200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0167",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0104",
+          "area_m2": 5400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000153": {
+      "track_id": "EO2-000153",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0153",
+          "area_m2": 12300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0152",
+          "area_m2": 16400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0108",
+          "area_m2": 16800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000154": {
+      "track_id": "EO2-000154",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0154",
+          "area_m2": 8900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0150",
+          "area_m2": 8600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0105",
+          "area_m2": 7900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000155": {
+      "track_id": "EO2-000155",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0155",
+          "area_m2": 6200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0140",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0099",
+          "area_m2": 9100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000156": {
+      "track_id": "EO2-000156",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0156",
+          "area_m2": 6300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0149",
+          "area_m2": 5900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0107",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000157": {
+      "track_id": "EO2-000157",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0157",
+          "area_m2": 13900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0155",
+          "area_m2": 11100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0111",
+          "area_m2": 9600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000158": {
+      "track_id": "EO2-000158",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0158",
+          "area_m2": 15000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0153",
+          "area_m2": 11600.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0109",
+          "area_m2": 9800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000159": {
+      "track_id": "EO2-000159",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0159",
+          "area_m2": 6600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0151",
+          "area_m2": 7000.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000160": {
+      "track_id": "EO2-000160",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0160",
+          "area_m2": 8700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0162",
+          "area_m2": 7700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000161": {
+      "track_id": "EO2-000161",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0161",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0156",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0112",
+          "area_m2": 7200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000162": {
+      "track_id": "EO2-000162",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0162",
+          "area_m2": 8700.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0157",
+          "area_m2": 9200.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0113",
+          "area_m2": 9000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000163": {
+      "track_id": "EO2-000163",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0163",
+          "area_m2": 23600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0159",
+          "area_m2": 23400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0114",
+          "area_m2": 25100.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000164": {
+      "track_id": "EO2-000164",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0164",
+          "area_m2": 6900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0161",
+          "area_m2": 5300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0110",
+          "area_m2": 7000.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000165": {
+      "track_id": "EO2-000165",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0165",
+          "area_m2": 5600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0163",
+          "area_m2": 6400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0121",
+          "area_m2": 5600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000166": {
+      "track_id": "EO2-000166",
+      "first_date": "2020-07-27",
+      "state": "MERGED",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": "EO2-000165",
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0166",
+          "area_m2": 5400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0176",
+          "area_m2": 166500.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000167": {
+      "track_id": "EO2-000167",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0167",
+          "area_m2": 41100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0164",
+          "area_m2": 25300.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000168": {
+      "track_id": "EO2-000168",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0168",
+          "area_m2": 5200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0177",
+          "area_m2": 10700.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000169": {
+      "track_id": "EO2-000169",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0169",
+          "area_m2": 14500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0165",
+          "area_m2": 12800.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000170": {
+      "track_id": "EO2-000170",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0170",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0166",
+          "area_m2": 6800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0115",
+          "area_m2": 15200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000171": {
+      "track_id": "EO2-000171",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0171",
+          "area_m2": 10200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0168",
+          "area_m2": 24000.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0116",
+          "area_m2": 9600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000172": {
+      "track_id": "EO2-000172",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0172",
+          "area_m2": 5500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0169",
+          "area_m2": 7500.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0119",
+          "area_m2": 6400.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000173": {
+      "track_id": "EO2-000173",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0173",
+          "area_m2": 6100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0170",
+          "area_m2": 8000.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000174": {
+      "track_id": "EO2-000174",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0174",
+          "area_m2": 6500.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0172",
+          "area_m2": 6900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0118",
+          "area_m2": 7200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000175": {
+      "track_id": "EO2-000175",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0175",
+          "area_m2": 8900.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0175",
+          "area_m2": 7100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0120",
+          "area_m2": 7200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000176": {
+      "track_id": "EO2-000176",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0176",
+          "area_m2": 16600.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0173",
+          "area_m2": 16400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0122",
+          "area_m2": 14900.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000177": {
+      "track_id": "EO2-000177",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0177",
+          "area_m2": 8000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0174",
+          "area_m2": 6800.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000178": {
+      "track_id": "EO2-000178",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0178",
+          "area_m2": 19400.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0179",
+          "area_m2": 19100.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0123",
+          "area_m2": 22200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000179": {
+      "track_id": "EO2-000179",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0179",
+          "area_m2": 6300.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0180",
+          "area_m2": 5000.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000180": {
+      "track_id": "EO2-000180",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0180",
+          "area_m2": 5100.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0171",
+          "area_m2": 5800.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0117",
+          "area_m2": 9800.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000181": {
+      "track_id": "EO2-000181",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0181",
+          "area_m2": 9800.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0181",
+          "area_m2": 8900.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0124",
+          "area_m2": 11700.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000182": {
+      "track_id": "EO2-000182",
+      "first_date": "2020-07-27",
+      "state": "RECESSION",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0182",
+          "area_m2": 9200.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0182",
+          "area_m2": 8400.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0125",
+          "area_m2": 6200.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000183": {
+      "track_id": "EO2-000183",
+      "first_date": "2020-07-27",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-07-27",
+          "polygon_id": "2020-07-27:ev_0183",
+          "area_m2": 6000.0
+        },
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0183",
+          "area_m2": 6300.0
+        },
+        {
+          "date": "2020-09-01",
+          "polygon_id": "2020-09-01:ev_0126",
+          "area_m2": 6600.0
+        }
+      ],
+      "missed": 0
+    },
+    "EO2-000184": {
+      "track_id": "EO2-000184",
+      "first_date": "2020-08-08",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0010",
+          "area_m2": 5600.0
+        }
+      ],
+      "missed": 1
+    },
+    "EO2-000185": {
+      "track_id": "EO2-000185",
+      "first_date": "2020-08-08",
+      "state": "ACTIVE",
+      "resolved_epochs_ago": 0,
+      "parents": [],
+      "merged_into": null,
+      "history": [
+        {
+          "date": "2020-08-08",
+          "polygon_id": "2020-08-08:ev_0178",
+          "area_m2": 5300.0
+        }
+      ],
+      "missed": 1
+    }
+  },
+  "lineage_edges": [
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000024",
+      "child": "EO2-000035"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000028",
+      "child": "EO2-000035"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000029",
+      "child": "EO2-000035"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000033",
+      "child": "EO2-000035"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000062",
+      "child": "EO2-000050"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000087",
+      "child": "EO2-000096"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000127",
+      "child": "EO2-000120"
+    },
+    {
+      "date": "2020-09-01",
+      "type": "merge",
+      "parent": "EO2-000166",
+      "child": "EO2-000165"
+    }
+  ]
+}
