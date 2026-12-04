@@ -427,7 +427,8 @@ Evaluated identically with unified Average Precision strictly inside the $9,727,
 | Candidate + Model confidence (abs(S − 0.20)) | 0.30804 | 0.09385 | 2.69× | 38.42× | 15.59% | 44.06% | 394,259 | 2.83× | Collapses Pooled AP to 0.09385 by pruning marginal floods |
 | Candidate + Geometric relief (G_geom) | 0.25757 | 0.12782 | 1.95× | 10.87× | 17.16% | 38.68% | 579,143 | 2.25× | Strong terrain-shadow ranking isolation |
 | Candidate + Slope filter (T_terrain) | 0.25821 | 0.12736 | 1.98× | 11.06× | 17.11% | 38.92% | 575,304 | 2.27× | Removes steep hillsides; preserves recall on flats |
-| Candidate + Permanent/Intertidal Water mask (W_water) | 0.20278 | 0.10056 | 2.25× | 22.03× | 14.43% | 39.29% | 493,729 | 2.72× | JRC GSW permanent/intertidal water control; keeps ridges |
+| Candidate + Low-lying intermittent/intertidal water (W_water) | 0.20278 | 0.10056 | 2.25× | 22.03× | 14.43% | 39.29% | 493,729 | 2.72× | Excludes low-lying intertidal flats (h ≤ 2.5 m, 0.10 ≤ f_perm < 0.70); keeps ridges |
+| Candidate + Permanent-water baseline (1 − f_perm) | 0.17250 | 0.07682 | 2.21× | 21.74× | 11.50% | 36.83% | 466,824 | 3.20× | Standalone JRC GSW baseline; retains dry uplands while dropping river margins |
 | Candidate + Corridor inradius (S_scale) | 0.21658 | 0.11216 | 2.12× | 22.97× | 15.13% | 35.86% | 503,252 | 2.37× | Excludes narrow corridor margins |
 | Candidate + Validity mask (D_validity) | 0.20956 | 0.11741 | 2.91× | 27.08× | 16.44% | 37.91% | 662,317 | 2.31× | Drops blank swath edges without slope gating |
 | Candidate + Score Top-k ranking | 0.26824 | 0.13034 | 2.08× | 11.21× | 16.44% | 43.86% | 662,317 | 2.67× | Retains 100% of FPs (662,317 px, zero suppression) |
@@ -435,7 +436,7 @@ Evaluated identically with unified Average Precision strictly inside the $9,727,
 | Otsu + Observability mask (O ≥ 0.50) | 0.18464 | 0.17041 | 3.01× | 3.27× | 12.60% | 78.70% | 1,466,639 | 6.25× | Weak Macro AP (0.18464), 2.37× more FPs |
 | **Full observability engine (O ≥ 0.50)** | **0.25929** | **0.12326** | **2.17×** | **13.07×** | **16.38%** | **45.08%** | **618,138** | **2.75×** | **Simultaneous +27.7% Macro / +12.1% Pool gain & FP cut** |
 
-*Note on Table 4b:* Planetary Computer sentinel-1-rtc STAC assets do not distribute per-pixel layover/shadow masks; accordingly, G_geom (50 m relief) and T_terrain (DEM slope) serve as the DEM-based SAR geometry controls, while W_water serves as the JRC GSW permanent/intertidal water control.
+*Note on Table 4b:* Planetary Computer sentinel-1-rtc STAC assets do not distribute per-pixel layover/shadow masks; accordingly, G_geom (50 m relief) and T_terrain (DEM slope) serve as DEM-derived proxies for SAR geometry rather than direct layover/shadow measurements. W_water tests the low-lying intermittent/intertidal water penalty (h ≤ 2.5 m, 0.10 ≤ f_perm < 0.70), whereas (1 − f_perm) provides a standalone JRC GSW permanent-water baseline.
 
 **Table 4c** Leave-one-component-out (LOCO) and partial non-circularity observability ablations at matched $48.69\%$ valid coverage ($4,736,281$ pixels)
 | Configuration | Score branch & retained O components | Macro AP | Pooled AP | SR_pool | Mean event SR | FP pixels | Effect relative to full / random baseline |
