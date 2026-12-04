@@ -242,6 +242,52 @@
 
 ---
 
+### Table S4d Event × Observability-bin pre-morphology confusion counts across all eight held-out activations (40 cells; 9,727,871 CEMS-assessed pixels)
+| Event | Observability bin (O) | Valid pixels | TP | FP | FN | TN | Precision |
+| :--- | :--- | :--- | :--- | :--- | :--- | :--- | :--- |
+| EMSR348 (Mozambique) | Bin 1 [0.0, 0.2) | 189,391 | 1 | 177 | 35 | 189,178 | 0.56% |
+| EMSR348 (Mozambique) | Bin 2 [0.2, 0.4) | 170,095 | 1,918 | 14,707 | 20,950 | 132,520 | 11.54% |
+| EMSR348 (Mozambique) | Bin 3 [0.4, 0.6) | 107,383 | 9 | 6,215 | 54 | 101,105 | 0.14% |
+| EMSR348 (Mozambique) | Bin 4 [0.6, 0.8) | 142,346 | 47 | 11,521 | 175 | 130,603 | 0.41% |
+| EMSR348 (Mozambique) | Bin 5 [0.8, 1.0] | 1,733,764 | 51,034 | 201,762 | 49,419 | 1,431,549 | 20.19% |
+| EMSR468 (Italy) | Bin 1 [0.0, 0.2) | 1,636,871 | 2 | 0 | 1,387 | 1,635,482 | 100.00% |
+| EMSR468 (Italy) | Bin 2 [0.2, 0.4) | 106,903 | 323 | 635 | 1,925 | 104,020 | 33.72% |
+| EMSR468 (Italy) | Bin 3 [0.4, 0.6) | 58,813 | 406 | 1,011 | 1,845 | 55,551 | 28.65% |
+| EMSR468 (Italy) | Bin 4 [0.6, 0.8) | 17,611 | 267 | 524 | 1,043 | 15,777 | 33.75% |
+| EMSR468 (Italy) | Bin 5 [0.8, 1.0] | 19,659 | 272 | 705 | 1,503 | 17,179 | 27.84% |
+| EMSR517 (Germany) | Bin 1 [0.0, 0.2) | 325,434 | 0 | 3 | 0 | 325,431 | 0.00% |
+| EMSR517 (Germany) | Bin 2 [0.2, 0.4) | 140,040 | 9 | 4,054 | 20 | 135,957 | 0.22% |
+| EMSR517 (Germany) | Bin 3 [0.4, 0.6) | 148,222 | 8 | 5,714 | 20 | 142,480 | 0.14% |
+| EMSR517 (Germany) | Bin 4 [0.6, 0.8) | 107,997 | 46 | 5,475 | 32 | 102,444 | 0.83% |
+| EMSR517 (Germany) | Bin 5 [0.8, 1.0] | 116,280 | 373 | 8,304 | 106 | 107,497 | 4.30% |
+| EMSR464 (Vietnam) | Bin 1 [0.0, 0.2) | 827 | 2 | 36 | 8 | 781 | 5.26% |
+| EMSR464 (Vietnam) | Bin 2 [0.2, 0.4) | 39,335 | 141 | 4,047 | 547 | 34,600 | 3.37% |
+| EMSR464 (Vietnam) | Bin 3 [0.4, 0.6) | 17,741 | 76 | 2,054 | 73 | 15,538 | 3.57% |
+| EMSR464 (Vietnam) | Bin 4 [0.6, 0.8) | 55,379 | 149 | 7,708 | 265 | 47,257 | 1.90% |
+| EMSR464 (Vietnam) | Bin 5 [0.8, 1.0] | 482,420 | 7,172 | 221,488 | 1,634 | 252,126 | 3.14% |
+| EMSR357 (India) | Bin 1 [0.0, 0.2) | 1,248,385 | 0 | 44 | 34,667 | 1,213,674 | 0.00% |
+| EMSR357 (India) | Bin 2 [0.2, 0.4) | 146,272 | 73 | 4,980 | 709 | 140,510 | 1.44% |
+| EMSR357 (India) | Bin 3 [0.4, 0.6) | 161,939 | 114 | 6,834 | 700 | 154,291 | 1.64% |
+| EMSR357 (India) | Bin 4 [0.6, 0.8) | 94,095 | 74 | 4,359 | 622 | 89,040 | 1.67% |
+| EMSR357 (India) | Bin 5 [0.8, 1.0] | 708,605 | 25,120 | 100,546 | 28,725 | 554,214 | 19.99% |
+| EMSR445 (Ukraine) | Bin 1 [0.0, 0.2) | 51,863 | 4 | 6 | 230 | 51,623 | 40.00% |
+| EMSR445 (Ukraine) | Bin 2 [0.2, 0.4) | 166,858 | 592 | 2,706 | 262 | 163,298 | 17.95% |
+| EMSR445 (Ukraine) | Bin 3 [0.4, 0.6) | 223,517 | 650 | 4,006 | 99 | 218,762 | 13.96% |
+| EMSR445 (Ukraine) | Bin 4 [0.6, 0.8) | 158,203 | 504 | 4,835 | 104 | 152,760 | 9.44% |
+| EMSR445 (Ukraine) | Bin 5 [0.8, 1.0] | 258,354 | 19,833 | 28,848 | 527 | 209,146 | 40.74% |
+| EMSR567 (Australia) | Bin 1 [0.0, 0.2) | 57,620 | 2 | 5 | 4,062 | 53,551 | 28.57% |
+| EMSR567 (Australia) | Bin 2 [0.2, 0.4) | 197,419 | 3,339 | 1,806 | 15,159 | 177,115 | 64.90% |
+| EMSR567 (Australia) | Bin 3 [0.4, 0.6) | 249,845 | 4,983 | 2,405 | 15,975 | 226,482 | 67.45% |
+| EMSR567 (Australia) | Bin 4 [0.6, 0.8) | 152,650 | 3,757 | 1,711 | 17,313 | 129,869 | 68.71% |
+| EMSR567 (Australia) | Bin 5 [0.8, 1.0] | 138,885 | 8,407 | 1,543 | 35,004 | 93,931 | 84.49% |
+| EMSR286 (Colombia) | Bin 1 [0.0, 0.2) | 92,848 | 0 | 0 | 12,659 | 80,189 | NA |
+| EMSR286 (Colombia) | Bin 2 [0.2, 0.4) | 1,105 | 22 | 66 | 89 | 928 | 25.00% |
+| EMSR286 (Colombia) | Bin 3 [0.4, 0.6) | 626 | 73 | 170 | 6 | 377 | 30.04% |
+| EMSR286 (Colombia) | Bin 4 [0.6, 0.8) | 365 | 79 | 187 | 0 | 99 | 29.70% |
+| EMSR286 (Colombia) | Bin 5 [0.8, 1.0] | 1,906 | 422 | 1,120 | 39 | 325 | 27.37% |
+
+---
+
 ### Table S5 Complete Sentinel-1 repeat-pair timing, causal Sentinel-2 acquisition, and antecedent ERA5 precipitation ledger across 11 activations
 
 **Panel A: Satellite acquisition timing, repeat cycles, causal Sentinel-2 lags, and clear-sky fractions**
@@ -320,6 +366,6 @@
 | dry_season_2019_fused (2019-05-10 pre-flood + causal S2) | 0.53% | 13.33% | 0.0150 | 86.67% | 99.47% | 18.96%–38.85% | 7.45%–9.85% | 0.1203–0.1427 |
 | dry_season_2019_sar_only (2019-05-10 pre-flood, S2 ablated) | 0.00% | 6.67% | 0.0074 | 93.33% | 100.00% | 19.44%–37.90% | 8.82%–10.26% | 0.1213–0.1517 |
 
-*Note:* Track Recall and Track Precision use symmetric 0.50 epoch-overlap thresholds normalized by each track's own length ($\mathrm{matched\_epochs} / |\mathrm{ref}_i| \ge 0.50$ vs. $\mathrm{matched\_epochs} / |\mathrm{pred}_j| \ge 0.50$); consequently, when a 3-epoch predicted track matches a 1-epoch reference track on 1 epoch, it increments Track Recall and IDF1 while Track Precision remains 0.00%.
+*Note:* Per-epoch predicted patch counts were 203, 75, 110 (rolling_12d_fused), 218, 74, 142 (rolling_12d_sar_only), 177, 178, 128 (dry_season_2019_fused), and 183, 183, 126 (dry_season_2019_sar_only) versus 9, 15, 28 CEMS reference objects. Temporal track fragmentation rate (fragmented reference tracks / 30 reference tracks) was 0.00% across all runs due to near-zero matched tracks. Track Recall and Track Precision use symmetric 0.50 epoch-overlap thresholds normalized by each track's own length ($\mathrm{matched\_epochs} / |\mathrm{ref}_i| \ge 0.50$ vs. $\mathrm{matched\_epochs} / |\mathrm{pred}_j| \ge 0.50$); consequently, when a 3-epoch predicted track matches a 1-epoch reference track on 1 epoch, it increments Track Recall and IDF1 while Track Precision remains 0.00%.
 
 <!-- portrait -->
