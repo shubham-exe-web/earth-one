@@ -297,7 +297,7 @@
 
 ---
 
-### Table S7 Multi-epoch object-tracking software verification and staged Pakistan Indus 2022 (EMSR629) validation protocol (externally unvalidated)
+### Table S7 Multi-epoch object-tracking software verification (Panel A) and unseen 36-day external wetland stress test on EMSR446 AOI01 Lake Kyoga, Uganda (Panel B)
 
 **Panel A: Synthetic trajectory-lifecycle verification (tracker v2.0.0; IoU ≥ 0.20, IoS ≥ 0.50, max centroid distance 2,000 m, resolve_after = 2, reappear_max_epochs = 3)**
 | Synthetic scenario | Verification scope | Key verified assertion | Real-world accuracy status |
