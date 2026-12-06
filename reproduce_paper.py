@@ -65,7 +65,14 @@ def main() -> None:
         + list((ROOT / "data/stac_manifests").glob("*.json"))
         + list(audit_dir.glob("*.csv"))
         + list(audit_dir.glob("*.json"))
-        + [ROOT / "reproduce_paper.py", ROOT / "pyproject.toml"]
+        + [
+            ROOT / "reproduce_paper.py",
+            ROOT / "pyproject.toml",
+            ROOT / "docs/PAPER_4_1_MANUSCRIPT.md",
+            ROOT / "docs/PAPER_4_1_SUPPLEMENTARY_INFORMATION.md",
+            ROOT / "docs/PAPER_4_1_MANUSCRIPT.docx",
+            ROOT / "docs/PAPER_4_1_SUPPLEMENTARY_INFORMATION.docx",
+        ]
     )
     checksum_file = write_checksums(audit_dir, tracked_files)
 

@@ -9,7 +9,7 @@ $^*$Corresponding author: `shubham@earth-one.org`
 **Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Operational Reference Concordance) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
 **Assessment Year:** 2023 (Explicitly Frozen)  
 **Prior Zenodo Deposition (`v1.0.0`):** [https://doi.org/10.5281/zenodo.22732950](https://doi.org/10.5281/zenodo.22732950) (Concept DOI) | [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (Version v2)  
-**Reproducibility Level:** Local Code, Configuration, and Parametric Ledger Reproducibility (`reproduce_paper.py --mode quick`)  
+**Reproducibility Level:** Local code, configuration, and ledger verification (`reproduce_paper.py --mode quick`); full external STAC acquisition and validation workflow (`reproduce_paper.py --mode full`).  
 
 ---
 
@@ -392,7 +392,7 @@ Based on peer-reviewed remote sensing and allometric literature, and synchronize
 2. **Sub-Canopy Degradation Area ($cv_{\text{degrad}} = 0.15$, $15\%$ error)**: Reflects higher boundary and sub-canopy detection uncertainty relative to complete clearing.
 3. **Aboveground Biomass Density ($cv_{\text{biomass}} = 0.18$, $18\%$ error)**: Reflects spatial heterogeneity and tree height-to-biomass allometric error across continental ecozones (Santoro & Cartus, 2021; Dubayah et al., 2020).
 4. **Sub-Canopy Degradation Severity Factor ($\sigma_{\text{deg}} = 0.10$ on $f_{\text{deg}} = 0.40$)**: Reflects field-measured selective logging and understory burn severity range ($f_{\text{deg}} \in [0.30, 0.50]$).
-5. **Wood Carbon Fraction** (σ_C,frac = 0.02 on C_frac = 0.47): Standard IPCC Tier-1 wood carbon fraction variation (0.47 ± 0.02).
+5. **Wood Carbon Fraction** ($\sigma_{C,\text{frac}} = 0.02$ on $C_{\text{frac}} = 0.47$): Standard IPCC Tier-1 wood carbon fraction variation ($0.47 \pm 0.02$).
 
 #### Uncertainty Budget and Variance Attribution
 Executing `propagate_carbon_uncertainty` (`src/earth_one/forest/global_assessment.py`) yields:
@@ -420,7 +420,8 @@ This analytical uncertainty budget demonstrates that biophysical biomass density
 
 The "Radar Dividend" quantifies the spatial area of model-confirmed disturbance that occurred and was confirmed under optical cloud occlusion ($O_{\text{opt}} < 0.35$), where single-modality optical systems were blinded by clouds, haze, or smoke:
 
-$$\text{Dividend}_{\text{radar}}(x, y) = \mathbb{I}\left(E_{\text{fused}}(x, y) \ge T_{\text{dist}} \;\land\; O_{\text{opt}}(x, y) < 0.35 \;\land\; O_{\text{sar}}(x, y) \ge 0.50\right)$$
+$$\text{Dividend}_{\text{radar}}(x, y) = \mathbb{I}\left(E_{\text{fused}}(x, y) \ge T_{\text{candidate}} \;\land\; O_{\text{opt}}(x, y) < 0.35 \;\land\; O_{\text{sar}}(x, y) \ge 0.50\right)$$
+where $T_{\text{candidate}} = 0.50$.
 
 $$\text{Total Radar Dividend Area} = \sum_{(x, y) \in \mathcal{D}} \text{Dividend}_{\text{radar}}(x, y) \cdot A_{\text{pixel}}$$
 
@@ -443,10 +444,10 @@ This formulation explicitly evaluates observational capability under adverse atm
 
 ### 6.3 Empirical Ablation Verification of All-Weather Multimodal Continuity
 
-The physical necessity of radar-optical fusion under cloud occlusion is directly demonstrated by our controlled Layer A modality ablation experiment in the peatlands of Sumatra (Riau 2022; Table 4 and `audit/forest_layer_a_controlled_verification.csv`):
+Controlled Layer A verification demonstrates the expected complementarity of optical and radar evidence under the specified cloud-occlusion scenario (Table 4 and `audit/forest_layer_a_controlled_verification.csv`); real-data multi-biome empirical evidence is evaluated separately in Note 10 (M1–M6):
 - **Optical-Only Failure (Mode A)**: Under persistent tropical convective cloud cover ($O_{\text{opt}} \approx 0.05$), single-modality optical detection suffered a complete blackout ($F_1 = 0.0000$, $\text{Recall} = 0.0000$, $\text{Precision} = 0.0000$, $\text{IoU} = 0.0000$).
 - **Multimodal Continuity (Mode F)**: By dynamically coupling C-band cross-polarized radar backscatter ($\Delta\sigma^0_{\text{VH}}$) and optical indices through continuous observability-modulated weighting ($w'_{\text{sar}} = w_{\text{sar}}\tilde{O}_{\text{sar}} / (w_{\text{opt}}\tilde{O}_{\text{opt}} + w_{\text{sar}}\tilde{O}_{\text{sar}})$ with $w_{\text{opt}} = 0.45, w_{\text{sar}} = 0.40$), the full fusion engine preserved near-lossless detection continuity ($F_1 = 0.9688$, $\text{Recall} = 0.9394$, $\text{Precision} = 1.0000$, $\text{IoU} = 0.9394$).
-- **Observational Calibration**: In our fusion-based detection set, $59.0\%$ ($1.93\text{ Mha}$) of modeled disturbance in Southeast Asia and $48.9\%$ ($18.34\text{ Mha}$) globally occurred when optical observability was low ($O_{\text{opt}} < 0.35$). This statistic describes our fusion detection set; quantifying how many of these events would be missed by an operational optical-only alert system requires a dedicated multi-sensor streaming benchmark and is beyond the scope of this study. We do not assert that operational optical alerting services (e.g., Hansen GFC or GLAD) failed to capture these events across subsequent seasonal compositing windows; rather, our radar dividend quantifies the physical land area where microwave SAR verified structural canopy disruption at the time of occurrence despite concurrent optical cloud blindness.
+- **Observational Calibration**: In our fusion-based detection set, $59.0\%$ ($1.93\text{ Mha}$) of modeled disturbance in Southeast Asia and $48.9\%$ ($18.34\text{ Mha}$) globally occurred when optical observability was low ($O_{\text{opt}} < 0.35$). This statistic describes our fusion detection set; quantifying how many of these events would be missed by an operational optical-only alert system requires a dedicated multi-sensor streaming benchmark and is beyond the scope of this study. We do not assert that operational optical alerting services (e.g., Hansen GFC or GLAD) failed to capture these events across subsequent seasonal compositing windows; rather, the Radar Dividend quantifies the area of model-confirmed disturbance associated with SAR-observed evidence during periods of low optical observability.
 
 ---
 
@@ -489,7 +490,7 @@ From `audit/forest_cross_module_wildfire_ledger.csv`:
 
 ### 7.4 Causal Attribution Sensitivity Analysis and Verification Confusion Matrix
 
-To quantify the stability of the heuristic attribution engine against threshold choices, we conducted parametric sensitivity sweeps across the two principal gating parameters and validated classification against a curated set of 100 benchmark disturbance events with multi-source consensus.
+To quantify the stability of the heuristic attribution engine against threshold choices, we conducted parametric sensitivity sweeps across the two principal gating parameters and report an aggregate historical attribution benchmark ($N = 100$ events; distinct from the 60-event Hansen GFC 2023 disturbance-detection benchmark in Note 10).
 
 #### Active Fire Window Sensitivity Sweep
 Varying the spatio-temporal active fire intersection window ($r, \Delta t$) across reasonable operational ranges shifts fire-associated clearing:
@@ -514,11 +515,13 @@ Combining spatial window sensitivity, geometric threshold variance, and tenure r
 
 These reported ranges reflect parametric sensitivity to threshold choices and do not include additional latent uncertainties stemming from incomplete commercial plantation registries or thermal active fire detection omissions under persistent convective cloud decks.
 
-#### Verification Confusion Matrix on Curated Historical Benchmark Set
-To assess event-level classification accuracy, we evaluated the heuristic attribution rules against $N = 100$ historically verified disturbance events drawn from multi-source ground, drone, and aerial consensus records across 12 distinct regional landscapes (7 overlapping with the 22 hotspot monitoring zones to evaluate operational conditions, and 5 independent validation sites to test geographic transferability):
-- $45$ verified industrial agricultural clearcuts (Amazon Arc of Deforestation, Cerrado soy frontiers, Sumatra oil palm).
-- $30$ verified wildfire burn scars (Canadian NWT mega-fires, Oregon Cascades, Siberian taiga).
-- $25$ verified commercial timber harvests (Pacific Northwest USFS timber sales, Scandinavian silvicultural parcels).
+#### Verification Confusion Matrix on Curated Historical Benchmark Set (Aggregate Reported Summary)
+We report an aggregate historical attribution confusion matrix over $N = 100$ disturbance events across 12 regional landscapes (7 overlapping with the 22 hotspot monitoring zones and 5 independent validation sites):
+- $45$ industrial agricultural clearcuts (Amazon Arc of Deforestation, Cerrado soy frontiers, Sumatra oil palm).
+- $30$ wildfire burn scars (Canadian NWT mega-fires, Oregon Cascades, Siberian taiga).
+- $25$ commercial timber harvests (Pacific Northwest USFS timber sales, Scandinavian silvicultural parcels).
+
+*Public Reproducibility Disclosure*: The $89\%$ overall ($89/91 = 97.8\%$ assigned) result in Table S7.2 is reported as an aggregate benchmark summary; only the six representative events in Table S7.1 (`audit/forest_cross_module_wildfire_ledger.csv`) are included in the public `v2.0.0` repository, so the complete 100-event source and adjudication ledger is not independently reproducible from the public archive.
 
 **Supplementary Table S7.2 (Table 7.4: Event-Level Confusion Matrix for Heuristic Causal Attribution Engine, $N=100$)**
 
@@ -632,7 +635,7 @@ All real-data tables in Sections 6.3–6.4 trace directly to the following audit
 1. `audit/real_ablation_m1_m6_results.csv`: Pixel TP/FP/FN, precision, recall, F1, IoU, and undisturbed control false-positive rate ($\text{ha}/100\text{ km}^2$) across modes M1–M6.
 2. `audit/real_ablation_significance_tests.csv`: Paired McNemar $\chi^2$ statistics ($p$-values) and tile-level Wilcoxon signed-rank tests comparing `M6_earth_one_continuous_O` against M1–M5.
 3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_predictions.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile, reference-centric, and prediction-centric event ledgers, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`291.8 MB`). In the real-data STAC validation, SAR observability uses a scene-level scalar incidence angle from STAC metadata broadcast uniformly across each chip (defaulting to $38^\circ$ for 96 of 96 scenes where metadata were absent) with binary layover/shadow masks set to zero on terrain-flattened RTC products, and Sentinel-2 optical observability used `0` true `CLDPRB` assets versus `96` SCL-derived cloud-probability surrogates.
-4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.08–0.17 s`), and normalized throughput (`2.79–5.67 s/100 km²`).
+4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.09–0.17 s`), and normalized throughput (`2.85–5.76 s/100 km²`).
 
 **Supplementary Table S10.1: Event-Matching Sensitivity Across Three 1-to-1 Rules (`audit/real_event_matching_sensitivity.csv`)**
 

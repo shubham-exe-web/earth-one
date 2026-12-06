@@ -67,6 +67,10 @@ def set_table_borders(table):
 def format_math_text(text: str) -> str:
     """Clean LaTeX math markup for clean Word rendering."""
     s = text
+    s = s.replace(r'\bigl(', '(').replace(r'\bigr)', ')').replace(r'\bigl', '').replace(r'\bigr', '')
+    s = re.sub(r'\\widehat\{?\\text\{([^}]+)\}\}?_\{([^}]+)\}', r'\1̂_{\2}', s)
+    s = re.sub(r'\\widehat\{?([A-Za-z0-9]+)\}?_\{([^}]+)\}', r'\1̂_{\2}', s)
+    s = re.sub(r'\\widehat\{([^}]+)\}', r'\1̂', s)
     s = re.sub(r'\\text\{([^}]+)\}', r'\1', s)
     s = re.sub(r'\\mathbf\{([^}]+)\}', r'\1', s)
     s = re.sub(r'\\mathcal\{([^}]+)\}', r'\1', s)
@@ -76,13 +80,13 @@ def format_math_text(text: str) -> str:
     s = s.replace(r'\tilde{O}', 'Õ').replace(r'\hat{y}', 'ŷ').replace(r'\bar{r}', 'r̄')
     s = re.sub(r'\\tilde\{([^}]+)\}', r'\1̃', s)
     s = re.sub(r'\\hat\{([^}]+)\}', r'\1̂', s)
-    s = s.replace(r'\begin{cases}', '{ ').replace(r'\end{cases}', ' }').replace(r'\\', '; ')
+    s = s.replace(r'\begin{cases}', '{ ').replace(r'\end{cases}', ' }').replace(r'\begin{bmatrix}', '[ ').replace(r'\end{bmatrix}', ' ]').replace(r'\\', '; ')
     s = s.replace('&', ' ')
     s = s.replace(r'\left', '').replace(r'\right', '').replace(r'\!', '')
     s = s.replace(r'\qquad', '  ').replace(r'\quad', ' ')
     s = s.replace(r'\vert{}', '|').replace(r'\vert', '|')
     s = s.replace(r'\lvert', '|').replace(r'\rvert', '|')
-    s = s.replace(r'\ge', '≥').replace(r'\le', '≤').replace(r'\approx', '≈')
+    s = s.replace(r'\ge', '≥').replace(r'\le', '≤').replace(r'\approx', '≈').replace(r'\sim', '~')
     s = s.replace(r'\Delta', 'Δ').replace(r'\sigma', 'σ').replace(r'\tau', 'τ')
     s = s.replace(r'\theta', 'θ').replace(r'\kappa', 'κ').replace(r'\beta', 'β')
     s = s.replace(r'\lambda', 'λ').replace(r'\alpha', 'α').replace(r'\mu', 'μ').replace(r'\rho', 'ρ')
@@ -260,6 +264,7 @@ def create_styled_document(title: str, subtitle: str) -> docx.Document:
     normal_style.font.name = 'Calibri'
     normal_style.font.size = Pt(10.5)
     normal_style.font.color.rgb = COLOR_DARK
+    normal_style.paragraph_format.widow_control = True
     normal_style.paragraph_format.line_spacing = 1.15
     normal_style.paragraph_format.space_after = Pt(4)
     
@@ -329,6 +334,8 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
 
     if header_cells and header_cells[0] == "Reference Name" and num_cols == 7:
         col_weights = [2.2, 2.8, 1.0, 1.8, 1.0, 1.0, 4.2]
+    elif header_cells and header_cells[0] == "Test File" and num_cols == 4:
+        col_weights = [2.5, 0.8, 3.3, 0.9]
     else:
         col_weights = []
         for col_idx in range(num_cols):
@@ -343,7 +350,15 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
             col_weights.append(eff ** 0.75)
 
     tot_weight = sum(col_weights)
-    col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
+    if header_cells and header_cells[0] == "Test File" and num_cols == 4:
+        col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
+        col_widths[0] = Inches(2.5)
+        rem = avail_width_in - 2.5
+        rem_w = sum(col_weights[1:])
+        for j in range(1, num_cols):
+            col_widths[j] = Inches(rem * (col_weights[j] / rem_w))
+    else:
+        col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
 
     if header_cells and header_cells[0] == "Component":
         pad_v, pad_h = 40, 30
@@ -421,10 +436,13 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
             clean_cell = cell_value.replace(r'\_', '_').replace(r'\*', '*')
             add_formatted_runs(p, clean_cell, default_color=COLOR_DARK)
             for r in p.runs:
-                r.font.size = Pt(7.5) if (col_idx == 0 and header_cells[0] == "Tile ID") else data_font_size
+                if col_idx == 0 and header_cells[0] in ("Tile ID", "Test File"):
+                    r.font.size = Pt(7.5)
+                else:
+                    r.font.size = data_font_size
 
     spacer = doc.add_paragraph()
-    spacer.paragraph_format.space_after = Pt(4)
+    spacer.paragraph_format.space_after = Pt(2)
 
     if switched_to_landscape:
         sec = doc.add_section(WD_SECTION.NEW_PAGE)
@@ -663,9 +681,10 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
         if bullet_match:
             item_text = bullet_match.group(2)
             p = doc.add_paragraph(style='List Bullet')
-            p.paragraph_format.space_before = Pt(1)
-            p.paragraph_format.space_after = Pt(2)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.space_before = Pt(0.5)
+            p.paragraph_format.space_after = Pt(1.5)
+            p.paragraph_format.line_spacing = 1.12
+            p.paragraph_format.widow_control = True
             add_formatted_runs(p, item_text)
             i += 1
             continue
@@ -675,9 +694,10 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.30)
             p.paragraph_format.first_line_indent = Inches(-0.20)
-            p.paragraph_format.space_before = Pt(0) if in_references else Pt(1)
-            p.paragraph_format.space_after = Pt(1.5) if in_references else Pt(2)
-            p.paragraph_format.line_spacing = 1.05 if in_references else 1.15
+            p.paragraph_format.space_before = Pt(0) if in_references else Pt(0.5)
+            p.paragraph_format.space_after = Pt(1.5)
+            p.paragraph_format.line_spacing = 1.05 if in_references else 1.12
+            p.paragraph_format.widow_control = True
             nrun = p.add_run(f"{num_idx}. ")
             nrun.bold = True
             nrun.font.name = 'Calibri'
@@ -733,8 +753,9 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
 
         p = doc.add_paragraph()
         p.paragraph_format.space_before = Pt(2)
-        p.paragraph_format.space_after = Pt(4)
+        p.paragraph_format.space_after = Pt(3)
         p.paragraph_format.line_spacing = 1.15
+        p.paragraph_format.widow_control = True
         add_formatted_runs(p, stripped)
         i += 1
 
@@ -769,25 +790,3 @@ if __name__ == "__main__":
         doc_title="Supplementary Information",
         doc_subtitle="Extended Notes, Mathematical Derivations, and Comprehensive Audit Ledgers"
     )
-
-    # 3. RSE Reframed Manuscript
-    rse_ms_md = docs_dir / "PAPER_4_1_RSE_MANUSCRIPT.md"
-    rse_ms_docx = docs_dir / "PAPER_4_1_RSE_MANUSCRIPT.docx"
-    if rse_ms_md.exists():
-        build_docx_from_markdown(
-            md_path=rse_ms_md,
-            output_docx_path=rse_ms_docx,
-            doc_title="Manuscript (RSE Reframed)",
-            doc_subtitle="Synergistic Sentinel-1 SAR and Sentinel-2 Characterization of Global Forest Disturbance"
-        )
-
-    # 4. RSE Reframed Supplementary Information
-    rse_si_md = docs_dir / "PAPER_4_1_RSE_SUPPLEMENTARY_INFORMATION.md"
-    rse_si_docx = docs_dir / "PAPER_4_1_RSE_SUPPLEMENTARY_INFORMATION.docx"
-    if rse_si_md.exists():
-        build_docx_from_markdown(
-            md_path=rse_si_md,
-            output_docx_path=rse_si_docx,
-            doc_title="Supplementary Information (RSE Reframed)",
-            doc_subtitle="Extended Methodological Notes, Mathematical Derivations, and Calibration Ledgers"
-        )

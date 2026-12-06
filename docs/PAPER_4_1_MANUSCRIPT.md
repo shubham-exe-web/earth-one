@@ -237,8 +237,8 @@ Using empirical parameter coefficients of variation ($cv_{\text{loss}} = 0.12$, 
 
 ### 4.5 Radar Cloud Dividend Formulation
 The Radar Cloud Dividend quantifies disturbance mapped under persistent optical cloud occlusion:
-$$\text{Dividend}_{\text{radar}} = \sum_{(x, y)} \mathbb{I}\left(E_{\text{dist}}(x, y) \ge T_{\text{dist}} \;\land\; O_{\text{opt}}(x, y) < 0.35 \;\land\; O_{\text{sar}}(x, y) \ge 0.50\right) \cdot A_{\text{pixel}}$$
-This metric specifically measures disturbance mapped under cloud cover, rather than claiming empirical lead-time superiority over clear-sky optical systems.
+$$\text{Dividend}_{\text{radar}} = \sum_{(x, y)} \mathbb{I}\left(E_{\text{fused}}(x, y) \ge T_{\text{candidate}} \;\land\; O_{\text{opt}}(x, y) < 0.35 \;\land\; O_{\text{sar}}(x, y) \ge 0.50\right) \cdot A_{\text{pixel}}$$
+where $T_{\text{candidate}} = 0.50$. This metric specifically measures disturbance mapped under cloud cover, rather than claiming empirical lead-time superiority over clear-sky optical systems.
 
 ---
 
@@ -281,7 +281,7 @@ For calendar year 2023, the parametric scaling model evaluated $37.47\text{ Mha}
    - **Active Fire Coincidence Window**: Varying the spatio-temporal thermal intersection window from narrow ($0.75\text{ km}, \pm 2\text{ days}$) to wide ($1.50\text{ km}, \pm 5\text{ days}$) shifts fire-associated loss from $5.48\text{ Mha}$ ($89.3\%$ of nominal) to $6.72\text{ Mha}$ ($109.4\%$), yielding an attribution uncertainty of **$6.14 \pm 0.62\text{ Mha}$**.  
    - **Mechanical Geometric Regularity**: Varying the boundary rectangularity threshold $R_{\text{geom}}$ from strict ($0.75$) to relaxed ($0.55$) yields mechanical clearing estimates of $9.85\text{ Mha}$ to $12.41\text{ Mha}$, with an estimated uncertainty of **$11.19 \pm 1.28\text{ Mha}$** (unassigned polygons reallocated to unresolved disturbance).  
    - **Class Totals with Uncertainty**: Fire-associated: $6.14 \pm 0.62\text{ Mha}$; Mechanical clearing: $11.19 \pm 1.28\text{ Mha}$; Commercial silviculture: $6.36 \pm 0.75\text{ Mha}$; Unresolved disturbance: $13.80 \pm 1.50\text{ Mha}$. These reported ranges reflect parametric sensitivity to threshold choices and do not include additional latent uncertainties stemming from incomplete commercial plantation registries or thermal active fire detection omissions under persistent convective cloud decks.  
-   - **Event-Level Validation Agreement**: Across a curated evaluation set of 100 historical benchmark events with multi-source consensus, the heuristic attribution engine achieved $91.1\%$ agreement on clearcuts ($N=45$), $86.7\%$ on wildfire scars ($N=30$), and $88.0\%$ on plantation harvests ($N=25$), while non-clearing selective logging and understory burns were conservatively routed to `UNRESOLVED_DISTURBANCE`. The 100 verification events were curated to span distinct biomes and disturbance regimes across 12 geographic landscapes (7 overlapping with the 22 hotspot monitoring zones to evaluate operational conditions, and 5 independent validation sites to test geographic transferability), ensuring structural diversity across tropical clearings, temperate harvests, and boreal burns.
+   - **Event-Level Attribution Benchmark (Aggregate Reported Summary)**: Across a previously curated evaluation set of 100 historical benchmark events spanning 12 geographic landscapes (distinct from the 60-event Hansen GFC 2023 disturbance-detection benchmark in Section 6.4), the heuristic attribution engine achieved $91.1\%$ agreement on clearcuts ($N=45$), $86.7\%$ on wildfire scars ($N=30$), and $88.0\%$ on plantation harvests ($N=25$; $89/100$ overall, $89/91 = 97.8\%$ assigned). *Reproducibility Disclosure*: This $89\%$ confusion matrix is reported as an aggregate benchmark summary; only six representative events are archived in `audit/forest_cross_module_wildfire_ledger.csv` (Supplementary Table S7.1), and the remaining 94 event-level source and adjudication records are not exposed in the public `v2.0.0` reproducibility package.
 
 ### 5.2 Stratified Ecozone Distribution and Carbon Loss
 Tropical rainforests accounted for $48.1\%$ ($1,018.56\text{ Mt C}$) of total carbon loss despite representing only $26.9\%$ of total disturbance area.
@@ -425,16 +425,16 @@ Elevated false-positive rates in the two boreal tiles (`VAL_NA_BOR_ALBERTA`: `46
 
 | Tile ID | Forest Area (km²) | STAC I/O (s) | Compute (s) | Total (s) | Compute time (s/100 km²) | Radar Dividend (%) |
 |---|---:|---:|---:|---:|---:|---:|
-| `VAL_SA_AMZ_ACRE` | 4.27 | 123.39 | 0.14 | 123.53 | 3.21 | 40.1 |
-| `VAL_SA_CER_GOIAS` | 1.58 | 141.79 | 0.09 | 141.88 | 5.67 | 14.2 |
-| `VAL_AF_CON_ORIENTALE` | 4.38 | 94.74 | 0.15 | 94.89 | 3.38 | 78.2 |
-| `VAL_SE_BOR_SARAWAK` | 4.72 | 103.17 | 0.17 | 103.34 | 3.58 | 70.7 |
-| `VAL_NA_TEMP_BC` | 2.70 | 117.56 | 0.12 | 117.68 | 4.33 | 26.9 |
-| `VAL_NA_BOR_ALBERTA` | 1.91 | 112.25 | 0.10 | 112.35 | 5.20 | 99.4 |
-| `VAL_EU_BOR_FINLAND` | 1.86 | 112.06 | 0.08 | 112.15 | 4.53 | 97.0 |
-| `VAL_CTRL_IN_WGHATS` | 4.19 | 100.55 | 0.12 | 100.67 | 2.79 | 73.1 |
+| `VAL_SA_AMZ_ACRE` | 4.27 | 123.39 | 0.14 | 123.53 | 3.23 | 40.1 |
+| `VAL_SA_CER_GOIAS` | 1.58 | 141.79 | 0.09 | 141.88 | 5.76 | 14.2 |
+| `VAL_AF_CON_ORIENTALE` | 4.38 | 94.74 | 0.15 | 94.89 | 3.42 | 78.2 |
+| `VAL_SE_BOR_SARAWAK` | 4.72 | 103.17 | 0.17 | 103.34 | 3.63 | 70.7 |
+| `VAL_NA_TEMP_BC` | 2.70 | 117.56 | 0.12 | 117.68 | 4.37 | 26.9 |
+| `VAL_NA_BOR_ALBERTA` | 1.91 | 112.25 | 0.10 | 112.35 | 5.18 | 99.4 |
+| `VAL_EU_BOR_FINLAND` | 1.86 | 112.06 | 0.09 | 112.15 | 4.65 | 97.0 |
+| `VAL_CTRL_IN_WGHATS` | 4.19 | 100.55 | 0.12 | 100.67 | 2.85 | 73.1 |
 
-Measured runtime profiling (`audit/real_operational_feasibility.csv`, Table 7b) demonstrates that remote STAC/COG data retrieval (`94.74–141.79 s` per tile) dominates wall-clock latency, whereas in-memory multi-epoch array compute requires only `0.08–0.17 s` per tile (`2.79–5.67 s/100 km²`) at a measured peak resident set size of `292.8 MB`. Across the real held-out tiles, the empirical Radar Dividend—defined as the **proportion of model-confirmed disturbance pixels** occurring during cloud-compromised optical epochs ($O_{\text{opt}} < 0.35$, including potential false positives rather than restricted to reference-verified true positives)—averages **69.9%** (ranging from `14.2%` in seasonal savanna `VAL_SA_CER_GOIAS` to `70.7%–78.2%` in persistently cloudy tropical rainforests and `97.0%–99.4%` in smoke/cloud-affected boreal tiles).
+Measured runtime profiling (`audit/real_operational_feasibility.csv`, Table 7b) demonstrates that remote STAC/COG data retrieval (`94.74–141.79 s` per tile) dominates wall-clock latency, whereas in-memory multi-epoch array compute requires only `0.09–0.17 s` per tile (`2.85–5.76 s/100 km²`) at a measured peak resident set size of `291.8 MB`. Across the real held-out tiles, the empirical Radar Dividend—defined as the **proportion of model-confirmed disturbance pixels** occurring during cloud-compromised optical epochs ($O_{\text{opt}} < 0.35$, including potential false positives rather than restricted to reference-verified true positives)—averages **69.9%** (ranging from `14.2%` in seasonal savanna `VAL_SA_CER_GOIAS` to `70.7%–78.2%` in persistently cloudy tropical rainforests and `97.0%–99.4%` in smoke/cloud-affected boreal tiles).
 
 
 ---
@@ -466,7 +466,7 @@ Our findings demonstrate that multi-sensor integration is essential for operatio
 Module 4 represents a key component of the unified Earth One environmental intelligence platform:
 1. **Bidirectional Wildfire Coupling (Module 1 Interlock)**: Module 4 feeds forest canopy structure and fuel-load conditions into Module 1, while Module 1 provides active fire detections to Module 4 for causal attribution.
 2. **Interface with Planetary Carbon Accounting**: Spatially continuous structural severity $S_{\text{sev}}$ provides an empirical proxy of biomass loss that feeds Tier-3 carbon accounting models.
-3. **Autonomous Alerting (Architectural Objective)**: Automated data discovery, observability gating, persistence confirmation, and alert dispatch are designed as an architectural objective toward near-real-time monitoring with cryptographic SHA-256 provenance tracking, measured on the eight held-out STAC tiles at $0.08\text{--}0.17\text{ s/tile}$ compute ($2.79\text{--}5.67\text{ s/100 km}^2$, $292.8\text{ MB}$ peak RSS), with STAC I/O ($94.74\text{--}141.79\text{ s/tile}$) dominating wall-clock latency.
+3. **Autonomous Alerting (Architectural Objective)**: Automated data discovery, observability gating, persistence confirmation, and alert dispatch are designed as an architectural objective toward near-real-time monitoring with cryptographic SHA-256 provenance tracking, measured on the eight held-out STAC tiles at $0.09\text{--}0.17\text{ s/tile}$ compute ($2.85\text{--}5.76\text{ s/100 km}^2$, $291.8\text{ MB}$ peak RSS), with STAC I/O ($94.74\text{--}141.79\text{ s/tile}$) dominating wall-clock latency.
 
 ---
 
