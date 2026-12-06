@@ -88,8 +88,10 @@ def format_math_text(text: str) -> str:
     s = s.replace(r'\lambda', 'λ').replace(r'\alpha', 'α').replace(r'\mu', 'μ').replace(r'\rho', 'ρ')
     s = s.replace(r'\times', '×').replace(r'\cdot', '·').replace(r'\pm', '±')
     s = s.replace(r'\to', '→').replace(r'\in', '∈').replace(r'\land', '∧')
+    s = s.replace(r'\%', '%').replace(r'\{', '{').replace(r'\}', '}')
     s = s.replace(r'\circ', '°').replace(r'\dots', '…').replace(r'\sum', '∑')
     s = s.replace(r'\epsilon', 'ε').replace(r'\partial', '∂').replace(r'\_', '_')
+    s = s.replace(r'\^°', '°').replace('^°', '°').replace('^\\circ', '°')
     s = s.replace(r'\;', ' ').replace(r'\,', ' ')
     for cmd in (r'\exp', r'\min', r'\max', r'\cos', r'\sin', r'\log'):
         s = s.replace(cmd, cmd[1:])
@@ -130,10 +132,13 @@ def format_math_text(text: str) -> str:
 
 
 def add_math_runs(paragraph, math_str: str, font_size=None, color=COLOR_DARK, bold=False, italic=True):
-    """Render math string into native Word runs with subscript/superscript formatting and zero raw braces."""
+    """Render math string into native Word runs with nested subscript/superscript formatting and zero raw braces."""
     s = format_math_text(math_str)
-    # Restore ^0, _2, ^2, ^3 if needed or handle uniformly via native Word sub/superscript
-    parts = re.split(r'(_\{[^}]+\}|_[A-Za-z0-9]+|\^\{[^}]+\}|\^[A-Za-z0-9]+)', s)
+    # Flatten nested subscripts like A_{loss, z} -> A_loss,z so regex splits cleanly
+    s = re.sub(r'_\{([^{}]*)\{([^{}]*)\}([^{}]*)\}', r'_\1\2\3', s)
+    s = re.sub(r'_\{([^{}]+)\}', lambda m: '_' + m.group(1).replace('_', ''), s)
+    s = re.sub(r'\^\{([^{}]+)\}', lambda m: '^' + m.group(1), s)
+    parts = re.split(r'(_[A-Za-z0-9,.\-]+|\^[A-Za-z0-9,.\-°]+)', s)
     for part in parts:
         if not part:
             continue
@@ -146,12 +151,12 @@ def add_math_runs(paragraph, math_str: str, font_size=None, color=COLOR_DARK, bo
             r.font.size = font_size
         if part.startswith('_'):
             r.font.subscript = True
-            r.text = part[1:].lstrip('{').rstrip('}')
+            r.text = part[1:].replace('{', '').replace('}', '').replace('_', '')
         elif part.startswith('^'):
             r.font.superscript = True
-            r.text = part[1:].lstrip('{').rstrip('}')
+            r.text = part[1:].replace('{', '').replace('}', '')
         else:
-            r.text = part.replace('{', '').replace('}', '')
+            r.text = part.replace('{', '').replace('}', '').replace('_', ' ')
 
 
 def add_formatted_runs(paragraph, text: str, default_bold=False, default_italic=False, default_color=COLOR_DARK):
@@ -338,7 +343,7 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
     col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
 
     if header_cells and header_cells[0] == "Component":
-        pad_v, pad_h = 50, 60
+        pad_v, pad_h = 40, 30
         data_font_size = Pt(7.5)
         hdr_font_size = Pt(8.0)
     elif num_cols <= 5:

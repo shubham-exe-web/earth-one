@@ -5,7 +5,7 @@
 **Author:** Shubham Sharma$^{1,*}$  
 $^{1}$Advanced Earth Observation Division, Earth One Project  
 $^*$Corresponding author: `shubham@earth-one.org`  
-**Module Identifier:** `earth_one.forest` (Release `v2.0.0`, GitHub tag `v2.0.0` synchronized; Zenodo `v2.0.0` DOI `[INSERT_DOI]`)  
+**Module Identifier:** `earth_one.forest` (Release `v2.0.0`, GitHub tag `v2.0.0` synchronized; Zenodo `v2.0.0` DOI pending final Zenodo deposition)  
 **Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Operational Reference Concordance) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
 **Assessment Year:** 2023 (Explicitly Frozen)  
 **Prior Zenodo Deposition (`v1.0.0`):** [https://doi.org/10.5281/zenodo.22732950](https://doi.org/10.5281/zenodo.22732950) (Concept DOI) | [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (Version v2)  
@@ -175,12 +175,12 @@ The programmatic audit (`earth_one.forest.reference_governance.audit_reference_g
 
 | Reference Name | Declared Role | Independent Physical Truth? | Circular Leakage Risk? | Resolution Ratio | MMU Ratio $\mathcal{R}_{\text{MMU}}$ | Scientific Disclaimer |
 |---|---|:---:|:---:|:---:|:---:|---|
-| **PRODES Amazonia 2023** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.00x | **12.02x** | Agreement represents operational concordance, not in-situ ground truth. Reference MMU is 6.25 ha vs Earth One 0.52 ha. |
-| **MapBiomas Alerta 2023** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 0.15x | **0.19x** | Agreement represents operational concordance. Reference MMU is 0.10 ha (PlanetScope validated). |
-| **GFW Tree Cover Loss** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.50x | **0.17x** | Agreement represents operational concordance. Reference MMU is 0.09 ha (Landsat 30m unclustered). |
-| **USFS FACTS Harvest Audit** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Excluded from Oregon attribution inputs)** | 1.50x | **0.96x** | Agreement represents operational concordance. Reference MMU is 0.50 ha. |
-| **Canadian NFDB Wildfire** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.50x | **1.92x** | Agreement represents operational concordance. Reference MMU is 1.00 ha. |
-| **GEDI L2A/L4A Canopy Drop** | `POTENTIAL_INDEPENDENT_STRUCTURAL_REFERENCE (EXTRACTION PENDING)` | **Pending** | **None (Passed)** | 1.25x | **0.10x** | GEDI02_A granule IDs archived (6 tiles within ±51.6°); authenticated Earthdata HDF5 download and shot-level ΔRH98 extraction pending credentials. |
+| **PRODES Amazonia 2023** | Competing Operational Product | False | **None (Passed)** | 1.00x | **12.02x** | Agreement represents operational concordance, not in-situ ground truth. Reference MMU is 6.25 ha vs Earth One 0.52 ha. |
+| **MapBiomas Alerta 2023** | Competing Operational Product | False | **None (Passed)** | 0.15x | **0.19x** | Agreement represents operational concordance. Reference MMU is 0.10 ha (PlanetScope validated). |
+| **GFW Tree Cover Loss** | Competing Operational Product | False | **None (Passed)** | 1.50x | **0.17x** | Agreement represents operational concordance. Reference MMU is 0.09 ha (Landsat 30m unclustered). |
+| **USFS FACTS Harvest Audit** | Competing Operational Product | False | **None (Excluded from Oregon attribution inputs)** | 1.50x | **0.96x** | Agreement represents operational concordance. Reference MMU is 0.50 ha. |
+| **Canadian NFDB Wildfire** | Competing Operational Product | False | **None (Passed)** | 1.50x | **1.92x** | Agreement represents operational concordance. Reference MMU is 1.00 ha. |
+| **GEDI L2A/L4A Canopy Drop** | Potential Independent Structural Reference (Pending) | **Pending** | **None (Passed)** | 1.25x | **0.10x** | GEDI02_A granule IDs archived (6 tiles within ±51.6°); authenticated Earthdata HDF5 download and shot-level ΔRH98 extraction pending credentials. |
 
 ---
 
@@ -237,8 +237,6 @@ The complete Layer A ablation suite ($N=30$ runs across 5 biomes $\times$ 6 abla
 ### 5.1 Planetary Hotspot Monitoring Landscapes and Sampling Frame
 
 To bridge local pixel-level multimodal signal detection with continental and planetary forest monitoring, Earth One defines a sampling frame of **22 representative planetary hotspot monitoring landscapes** (`src/earth_one/forest/global_ecozones.py`, audited in `audit/global_forest_assessment_manifest.json`). These landscapes span all 6 populated continental divisions and all 7 canonical FAO Global Ecological Zones (GEZ). Each landscape is empirically benchmarked against official national forest inventories, regional satellite monitoring systems, and peer-reviewed disturbance datasets:
-
-<!-- section: landscape -->
 
 **Supplementary Table S5.1: Empirical Calibration Master Table for 22 Planetary Hotspot Monitoring Landscapes**
 
@@ -540,11 +538,9 @@ To assess event-level classification accuracy, we evaluated the heuristic attrib
 
 ## Supplementary Note 8: Spatial Block Bootstrap Resampling and Uncertainty Bounds
 
-To prevent spatial autocorrelation from artificially compressing confidence intervals, Layer B concordance metrics and area bias factors were estimated using **Spatial Block Bootstrapping**:
-1. Because the five Layer B demonstration fixtures span only $14\text{--}30\text{ ha}$, a $500\text{ m} \times 500\text{ m}$ ($25\text{ ha}$) block cannot yield multiple independent spatial blocks within a single fixture. Accordingly, within-fixture resampling is restricted to $100\text{ m} \times 100\text{ m}$ ($1\text{ ha}$, $5 \times 5\text{ px}$) sub-blocks—the minimum scale yielding $K \ge 14$ blocks per fixture ($K = 14\text{--}30$)—strictly to characterize local boundary variance, while multi-site uncertainty is estimated via tile-level cluster bootstrapping across the 7 disturbed held-out tiles ($n_{\text{boot}} = 2{,}000$, reflecting limited geographic replication).
-2. For each bootstrap iteration $b \in \{1, \dots, B\}$ ($B = 1,000$), $K$ spatial sub-blocks are sampled with replacement.
-3. Concordance metrics ($F_1^{(b)}$, $\text{IoU}^{(b)}$, $\beta_{\text{area}}^{(b)}$) are computed across the resampled spatial composite.
-4. Two-tailed $95\%$ confidence intervals $[\theta_{0.025}, \theta_{0.975}]$ are derived from the empirical bootstrap distribution percentiles.
+To prevent spatial autocorrelation from artificially compressing confidence intervals, uncertainty bounds were estimated using two distinct bootstrap procedures:
+1. **Within-Fixture Spatial-Block Resampling (Layer B, $B = 1{,}000$ iterations):** Partitions each demonstration fixture into $100\text{ m} \times 100\text{ m}$ ($1\text{ ha}$, $5 \times 5\text{ px}$) sub-blocks—yielding $K = 20$ (Amazon Pará, $20.00\text{ ha}$), $K = 19$ (Cerrado MATOPIBA, $19.36\text{ ha}$), $K = 15$ (Sumatra Riau, $14.88\text{ ha}$), $K = 14$ (Oregon Cascades, $14.40\text{ ha}$), and $K = 30$ (Boreal NWT, $30.00\text{ ha}$) valid blocks—strictly to quantify local boundary variance. Concordance metrics ($F_1^{(b)}$, $\text{IoU}^{(b)}$, $\beta_{\text{area}}^{(b)}$) and two-tailed $95\%$ CIs are derived from the empirical bootstrap percentiles.
+2. **Across-Site Tile-Cluster Bootstrap (Real-Data Validation, $n_{\text{boot}} = 2{,}000$ iterations):** Resamples the $7$ disturbed held-out tiles with replacement to derive 95% CIs for event recall and median intra-year detection DOY, explicitly noting limited geographic replication at $n = 7$.
 
 *Caveat on Local Resampling vs. Global Replication*: We emphasize that this bootstrap procedure quantifies spatial delineation variance within each local pilot fixture. It does not replace extensive multi-landscape replication across hundreds of stratified random global sites, which is required for an exhaustive planetary operational validation.
 
@@ -635,7 +631,7 @@ Representative frozen provenance records from `data/stac_manifests/heldout_stac_
 All real-data tables in Sections 6.3–6.4 trace directly to the following audited outputs:
 1. `audit/real_ablation_m1_m6_results.csv`: Pixel TP/FP/FN, precision, recall, F1, IoU, and undisturbed control false-positive rate ($\text{ha}/100\text{ km}^2$) across modes M1–M6.
 2. `audit/real_ablation_significance_tests.csv`: Paired McNemar $\chi^2$ statistics ($p$-values) and tile-level Wilcoxon signed-rank tests comparing `M6_earth_one_continuous_O` against M1–M5.
-3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile and row-level event counts, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`292.8 MB`). In the real-data STAC validation, SAR observability uses a scene-level scalar incidence angle from STAC metadata broadcast uniformly across each chip (defaulting to $38^\circ$ for 96 of 96 scenes where metadata were absent) with binary layover/shadow masks set to zero on terrain-flattened RTC products, and Sentinel-2 optical observability used `0` true `CLDPRB` assets versus `96` SCL-derived cloud-probability surrogates.
+3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_predictions.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile, reference-centric, and prediction-centric event ledgers, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`291.8 MB`). In the real-data STAC validation, SAR observability uses a scene-level scalar incidence angle from STAC metadata broadcast uniformly across each chip (defaulting to $38^\circ$ for 96 of 96 scenes where metadata were absent) with binary layover/shadow masks set to zero on terrain-flattened RTC products, and Sentinel-2 optical observability used `0` true `CLDPRB` assets versus `96` SCL-derived cloud-probability surrogates.
 4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.08–0.17 s`), and normalized throughput (`2.79–5.67 s/100 km²`).
 
 **Supplementary Table S10.1: Event-Matching Sensitivity Across Three 1-to-1 Rules (`audit/real_event_matching_sensitivity.csv`)**

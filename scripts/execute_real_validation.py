@@ -631,8 +631,10 @@ def process_tile(
         "s1_n_scenes_total": len(s1_tgt_records),
         "s1_n_scenes_default_38deg": sum(1 for r in s1_tgt_records if r.get("used_default_38deg", False)),
         "o_opt": np.stack([r["o_opt"] for r in s2_tgt_records], axis=0),
+        "o_sar": np.stack([r["o_sar"] for r in s1_tgt_records], axis=0),
         "e_fused": mode_results["M6_earth_one_continuous_O"]["e_fused_stack"],
         "confirmed_mask": mode_results["M6_earth_one_continuous_O"]["confirmed_mask"],
+        "pred_events": len(mode_results["M6_earth_one_continuous_O"]["pred_polys"]),
         "forest_mask": is_forest_prior,
         "ref_mask": ref_dist_mask,
         "mode_results": mode_results,
@@ -891,6 +893,7 @@ def main() -> None:
         ref_df,
         str(REPO_ROOT / "audit/real_event_matches.csv"),
         str(REPO_ROOT / "audit/real_event_matching_sensitivity.csv"),
+        str(REPO_ROOT / "audit/real_event_predictions.csv"),
     )
     (REPO_ROOT / "audit/real_event_validation_summary.json").write_text(json.dumps({
         "event_matching_summary": ev_summary,

@@ -225,10 +225,12 @@ def export_event_match_ledger(
     ref_df: pd.DataFrame,
     out_matches_csv: str,
     out_sensitivity_csv: str,
+    out_predictions_csv: str | None = None,
 ) -> tuple[pd.DataFrame, pd.DataFrame]:
-    """Export row-level event matches (TP, FP, FN, CONTROL_FP) and 3-rule matching sensitivity."""
+    """Export row-level event matches (TP, FP, FN, CONTROL_FP), prediction-centric ledger, and 3-rule sensitivity."""
     def _run_rule(min_iou: float, max_centroid_dist_m: float | None):
         rows = []
+        pred_rows = []
         tot_tp, tot_fp, tot_fn = 0, 0, 0
         for tid in sorted(set(pred_df["tile_id"]).union(set(ref_df["tile_id"]))):
             sub_p = pred_df[pred_df["tile_id"] == tid].reset_index(drop=True)
@@ -243,6 +245,15 @@ def export_event_match_ledger(
                         "centroid_dist_m": np.nan,
                         "match_decision": "CONTROL_FP",
                         "detection_doy_2023": (pd.Timestamp(p["confirm_date"]) - pd.Timestamp("2023-01-01")).days,
+                    })
+                    pred_rows.append({
+                        "pred_id": p.get("pred_id", ""),
+                        "tile_id": tid,
+                        "matched_event_id": "",
+                        "iou": 0.0,
+                        "centroid_dist_m": np.nan,
+                        "detection_date": p["confirm_date"],
+                        "classification": "FP",
                     })
                 continue
 
@@ -264,10 +275,12 @@ def export_event_match_ledger(
                         cands.append((iou, -dist_m, r_idx, p_idx, doy))
             cands.sort(reverse=True)
             m_ref, m_pred = set(), set()
+            pred_to_match = {}
             for iou, neg_d, r_idx, p_idx, doy in cands:
                 if r_idx not in m_ref and p_idx not in m_pred:
                     m_ref.add(r_idx)
                     m_pred.add(p_idx)
+                    pred_to_match[p_idx] = (sub_r.loc[r_idx, "event_id"], iou, -neg_d)
                     rows.append({
                         "tile_id": tid,
                         "pred_event_id": sub_p.loc[p_idx, "pred_id"],
@@ -278,6 +291,16 @@ def export_event_match_ledger(
                         "detection_doy_2023": int(doy),
                     })
             for p_idx, pred in sub_p.iterrows():
+                m = pred_to_match.get(p_idx)
+                pred_rows.append({
+                    "pred_id": pred["pred_id"],
+                    "tile_id": tid,
+                    "matched_event_id": m[0] if m else "",
+                    "iou": round(float(m[1]), 4) if m else 0.0,
+                    "centroid_dist_m": round(float(m[2]), 2) if m else np.nan,
+                    "detection_date": pred["confirm_date"],
+                    "classification": "TP" if m else "FP",
+                })
                 if p_idx not in m_pred:
                     rows.append({
                         "tile_id": tid,
@@ -305,12 +328,14 @@ def export_event_match_ledger(
         prec = tot_tp / (tot_tp + tot_fp) if (tot_tp + tot_fp) > 0 else 0.0
         rec = tot_tp / (tot_tp + tot_fn) if (tot_tp + tot_fn) > 0 else 0.0
         f1 = 2 * prec * rec / (prec + rec) if (prec + rec) > 0 else 0.0
-        return pd.DataFrame(rows), {"tp": tot_tp, "fp": tot_fp, "fn": tot_fn, "precision": round(prec, 4), "recall": round(rec, 4), "f1": round(f1, 4)}
+        return pd.DataFrame(rows), pd.DataFrame(pred_rows), {"tp": tot_tp, "fp": tot_fp, "fn": tot_fn, "precision": round(prec, 4), "recall": round(rec, 4), "f1": round(f1, 4)}
 
-    permissive_df, s_perm = _run_rule(0.0, 100.0)
-    _, s_mod = _run_rule(0.10, None)
-    _, s_strict = _run_rule(0.25, None)
+    permissive_df, pred_ledger_df, s_perm = _run_rule(0.0, 100.0)
+    _, _, s_mod = _run_rule(0.10, None)
+    _, _, s_strict = _run_rule(0.25, None)
     permissive_df.to_csv(out_matches_csv, index=False)
+    if out_predictions_csv is not None:
+        pred_ledger_df.to_csv(out_predictions_csv, index=False)
 
     sens_df = pd.DataFrame([
         {"rule": "Permissive (IoU > 0 or d_centroid <= 100 m)", **s_perm},

@@ -198,8 +198,17 @@ def test_process_tile_fresh_vs_cached_parity(tmp_path, monkeypatch) -> None:
     }
 
     res_fresh = erv.process_tile(feat, FakeCatalog(), cache_dir=tmp_path, force_refresh=True)
-    res_cached = erv.process_tile(feat, FakeCatalog(), cache_dir=tmp_path, force_refresh=False)
+
+    # Assert cached path loads strictly from NPZ without calling STAC or COGs
+    class FailCatalog:
+        def search(self, *args, **kwargs):
+            raise AssertionError("Cache missed: STAC search called on cached run")
+
+    monkeypatch.setattr(erv, "read_reprojected_cog", lambda *a, **k: (_ for _ in ()).throw(AssertionError("Cache missed: COG read called")))
+    res_cached = erv.process_tile(feat, FailCatalog(), cache_dir=tmp_path, force_refresh=False)
 
     np.testing.assert_allclose(res_fresh["o_opt"], res_cached["o_opt"], atol=1e-6)
+    np.testing.assert_allclose(res_fresh["o_sar"], res_cached["o_sar"], atol=1e-6)
     np.testing.assert_allclose(res_fresh["e_fused"], res_cached["e_fused"], atol=1e-6)
     np.testing.assert_array_equal(res_fresh["confirmed_mask"], res_cached["confirmed_mask"])
+    assert res_fresh["pred_events"] == res_cached["pred_events"]

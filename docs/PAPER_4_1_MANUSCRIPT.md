@@ -457,6 +457,7 @@ Our findings demonstrate that multi-sensor integration is essential for operatio
 3. **SAR Volume Saturation & Physical Constraints**: C-band radar ($5.405\text{ GHz}$) saturates in dense closed-canopy forests with biomass $> 100 - 150\text{ Mg/ha}$. Consequently, subtle understory selective logging cannot always be detected via Sentinel-1 alone. Furthermore, SAR backscatter is sensitive to soil dielectric moisture fluctuations, rain-cell attenuation, wind-induced canopy motion, and radar layover/shadow in complex topography. Future integration of L-band SAR (NISAR, ALOS-4) will improve canopy penetration.
 4. **Causal Attribution Uncertainties**: Attribution tags represent heuristic cause-consistent classifications based on spatial-temporal proximity to active fire hotspots and geometric regularity, rather than definitive ground-truth causal determinations. Observational ambiguity is explicitly acknowledged through an `UNRESOLVED_DISTURBANCE` category ($13.80\text{ Mha}$, $36.8\%$) and attribution confidence scores. Thermal fire detections can still be missed due to cloud/smoke occlusion, orbital overpass timing, or low-intensity understory smoldering.
 5. **Biomass Coarseness & Excluded Carbon Pools**: Ecozone-average biomass densities introduce uncertainty ($cv_{\text{biomass}} = 0.18$), resulting in an analytic carbon uncertainty of $\pm 242.11\text{ Mt C}$ ($11.4\%$, or $\sim 2.1 \pm 0.4\text{ Gt C}$). Furthermore, belowground root biomass (BGB, adding $20\text{--}26\%$), coarse woody debris, litter, soil organic carbon (SOC), and peatland burning/smoldering are excluded. These figures represent committed Aboveground Biomass (AGB) consequences under complete oxidation, not dynamic annual gas flux.
+6. **Constrained Real-Data Benchmark Scope & Pending Physical Lidar Validation**: The 8-tile real-data benchmark tested a constrained configuration—using the median baseline fallback on 8 Sentinel-2 baseline scenes rather than second-order harmonic fitting, a uniform $38^\circ$ scene-level SAR incidence angle with zero layover/shadow masks across `96/96` terrain-flattened RTC scenes, and `96` SCL-derived cloud surrogates with `0` `CLDPRB` assets—and authenticated GEDI $\Delta\text{RH98}$ physical canopy-height validation remains future work.
 
 ---
 
@@ -492,6 +493,7 @@ Repository assets and audited results tables:
 - Real-Data Paired Significance Tests: `audit/real_ablation_significance_tests.csv`
 - Real-Data Held-Out Event Ledger: `audit/real_event_validation_ledger.csv`
 - Real-Data Row-Level Event Matches: `audit/real_event_matches.csv`
+- Real-Data Prediction-Centric Ledger: `audit/real_event_predictions.csv`
 - Real-Data Matching Sensitivity: `audit/real_event_matching_sensitivity.csv`
 - Real-Data Event Summary & Bootstrap CIs: `audit/real_event_validation_summary.json`
 - Real-Data Operational Feasibility Profile: `audit/real_operational_feasibility.csv`
