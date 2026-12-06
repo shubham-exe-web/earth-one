@@ -88,7 +88,7 @@ def format_math_text(text: str) -> str:
     s = s.replace(r'\lambda', 'λ').replace(r'\alpha', 'α').replace(r'\mu', 'μ').replace(r'\rho', 'ρ')
     s = s.replace(r'\times', '×').replace(r'\cdot', '·').replace(r'\pm', '±')
     s = s.replace(r'\to', '→').replace(r'\in', '∈').replace(r'\land', '∧')
-    s = s.replace(r'\circ', '°').replace(r'\dots', '…').replace(r'\sum', 'Σ')
+    s = s.replace(r'\circ', '°').replace(r'\dots', '…').replace(r'\sum', '∑')
     s = s.replace(r'\epsilon', 'ε').replace(r'\partial', '∂').replace(r'\_', '_')
     s = s.replace(r'\;', ' ').replace(r'\,', ' ')
     for cmd in (r'\exp', r'\min', r'\max', r'\cos', r'\sin', r'\log'):
@@ -125,6 +125,7 @@ def format_math_text(text: str) -> str:
         s = s[:idx] + f"{_wrap_term(num[0])} / {_wrap_term(den[0])}" + s[den[1]:]
     s = s.replace('^0', '⁰').replace('_2', '₂').replace('^2', '²').replace('^3', '³')
     s = s.replace('CO2', 'CO₂').replace('CO2e', 'CO₂e')
+    s = s.replace('$', '')
     return s
 
 
@@ -310,7 +311,11 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
     tot_weight = sum(col_weights)
     col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
 
-    if num_cols <= 5:
+    if header_cells and header_cells[0] == "Component":
+        pad_v, pad_h = 50, 60
+        data_font_size = Pt(7.5)
+        hdr_font_size = Pt(8.0)
+    elif num_cols <= 5:
         pad_v, pad_h = 100, 120
         data_font_size = Pt(9.0)
         hdr_font_size = Pt(9.5)

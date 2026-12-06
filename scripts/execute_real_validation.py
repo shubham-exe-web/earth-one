@@ -26,6 +26,7 @@ from scipy.ndimage import label
 from scipy.stats import wilcoxon
 from shapely.geometry import Polygon, shape
 from statsmodels.stats.contingency_tables import mcnemar
+from statsmodels.stats.multitest import multipletests
 
 REPO_ROOT = Path(__file__).resolve().parents[1]
 if str(REPO_ROOT) not in sys.path:
@@ -190,20 +191,37 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         s2_base_nbr = list(npz["s2_base_nbr"])
         s2_base_dates = list(meta["s2_base_dates"])
         s2_tgt_records = json.loads(str(npz["s2_tgt_meta"]))
+        o_opt_has_prob = bool(meta.get("o_opt_includes_cloud_prob", False))
         for k, rec in enumerate(s2_tgt_records):
             rec["nbr"] = npz["s2_tgt_nbr"][k]
             rec["p_cloud"] = npz["s2_tgt_p_cloud"][k]
-            # Apply cached cloud_prob factor onto SCL-weighted optical observability
-            rec["o_opt"] = npz["s2_tgt_o_opt"][k] * np.clip(1.0 - rec["p_cloud"], 0.0, 1.0)
+            if o_opt_has_prob:
+                rec["o_opt"] = npz["s2_tgt_o_opt"][k].astype(np.float32)
+            else:
+                rec["o_opt"] = (npz["s2_tgt_o_opt"][k] * np.clip(1.0 - rec["p_cloud"], 0.0, 1.0)).astype(np.float32)
             rec["scl_valid"] = npz["s2_tgt_scl_valid"][k]
         s1_base_by_orbit = {"ascending": ([], []), "descending": ([], [])}
         for k, (orb, dt) in enumerate(zip(meta["s1_base_orbits"], meta["s1_base_dates"])):
             s1_base_by_orbit[orb][0].append(npz["s1_base_vh"][k])
             s1_base_by_orbit[orb][1].append(dt)
         s1_tgt_records = json.loads(str(npz["s1_tgt_meta"]))
+        s1_inc_missing = sum(1 for r in s1_tgt_records if "used_default_38deg" not in r)
+        if s1_inc_missing > 0:
+            ids = [r["id"] for r in s1_tgt_records]
+            items_by_id = {it.id: it for it in cat.search(collections=["sentinel-1-rtc"], ids=ids).items()}
+            for r in s1_tgt_records:
+                it = items_by_id.get(r["id"])
+                raw_inc = (it.properties.get("view:incidence_angle") or it.properties.get("sat:incidence_angle")) if it else None
+                r["used_default_38deg"] = raw_inc is None
+                r["inc_angle_deg"] = float(raw_inc) if raw_inc is not None else 38.0
         for k, rec in enumerate(s1_tgt_records):
             rec["vh_db"] = npz["s1_tgt_vh"][k]
-            rec["o_sar"] = npz["s1_tgt_o_sar"][k]
+            if not o_opt_has_prob or s1_inc_missing > 0:
+                inc_arr = np.full(rec["vh_db"].shape, float(rec.get("inc_angle_deg", 38.0)), dtype=np.float32)
+                rtc_mask = np.zeros(rec["vh_db"].shape, dtype=np.uint8)
+                rec["o_sar"] = compute_sar_observability(sar_vh_db=rec["vh_db"], incidence_angle_deg=inc_arr, layover_shadow_mask=rtc_mask)
+            else:
+                rec["o_sar"] = npz["s1_tgt_o_sar"][k]
         sub_bbox = meta["sub_bbox"]
         ht = meta["ht"]
         dst_shape = tuple(meta["dst_shape"])
@@ -211,6 +229,24 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         s2_base_sel_ids = meta["s2_base_ids"]
         s1_base_sel_ids = meta["s1_base_ids"]
         io_time = float(meta["io_time_s"])
+        if not o_opt_has_prob or s1_inc_missing > 0:
+            meta["o_opt_includes_cloud_prob"] = True
+            np.savez_compressed(
+                cache_path,
+                is_forest_prior=is_forest_prior,
+                ref_dist_mask=ref_dist_mask,
+                s2_base_nbr=npz["s2_base_nbr"],
+                s2_tgt_nbr=npz["s2_tgt_nbr"],
+                s2_tgt_o_opt=np.stack([r["o_opt"] for r in s2_tgt_records], axis=0),
+                s2_tgt_scl_valid=npz["s2_tgt_scl_valid"],
+                s2_tgt_p_cloud=npz["s2_tgt_p_cloud"],
+                s1_base_vh=npz["s1_base_vh"],
+                s1_tgt_vh=npz["s1_tgt_vh"],
+                s1_tgt_o_sar=np.stack([r["o_sar"] for r in s1_tgt_records], axis=0),
+                s2_tgt_meta=npz["s2_tgt_meta"],
+                s1_tgt_meta=json.dumps([{"date": r["date"], "orbit": r["orbit"], "id": r["id"], "inc_angle_deg": r["inc_angle_deg"], "used_default_38deg": r["used_default_38deg"]} for r in s1_tgt_records]),
+                meta=json.dumps(meta),
+            )
     else:
         sub_bbox, ht = select_subchip_bbox(tile_bbox, is_control=is_control)
         from pyproj import Transformer
@@ -313,8 +349,10 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             vh_lin = read_reprojected_cog(item.assets["vh"].href, dst_shape, dst_transform, dst_crs)
             vh_db = 10.0 * np.log10(np.clip(vh_lin, 1e-6, None))
             vh_db[np.isnan(vh_lin) | (vh_lin <= 0)] = np.nan
-            inc_val = item.properties.get("view:incidence_angle") or item.properties.get("sat:incidence_angle") or 38.0
-            inc_arr = np.full(vh_db.shape, float(inc_val), dtype=np.float32)
+            raw_inc = item.properties.get("view:incidence_angle") or item.properties.get("sat:incidence_angle")
+            used_default_inc = raw_inc is None
+            inc_val = float(raw_inc) if raw_inc is not None else 38.0
+            inc_arr = np.full(vh_db.shape, inc_val, dtype=np.float32)
             rtc_mask = np.zeros(vh_db.shape, dtype=np.uint8)  # Terrain-flattened RTC: binary shadow/layover masks set to 0
             o_sar = compute_sar_observability(sar_vh_db=vh_db, incidence_angle_deg=inc_arr, layover_shadow_mask=rtc_mask)
             s1_tgt_records.append({
@@ -323,6 +361,8 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
                 "vh_db": vh_db,
                 "o_sar": o_sar,
                 "id": item.id,
+                "inc_angle_deg": inc_val,
+                "used_default_38deg": used_default_inc,
             })
 
         io_time = time.perf_counter() - t0
@@ -341,7 +381,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             s1_tgt_vh=np.stack([r["vh_db"] for r in s1_tgt_records], axis=0),
             s1_tgt_o_sar=np.stack([r["o_sar"] for r in s1_tgt_records], axis=0),
             s2_tgt_meta=json.dumps([{"date": r["date"], "id": r["id"]} for r in s2_tgt_records]),
-            s1_tgt_meta=json.dumps([{"date": r["date"], "orbit": r["orbit"], "id": r["id"]} for r in s1_tgt_records]),
+            s1_tgt_meta=json.dumps([{"date": r["date"], "orbit": r["orbit"], "id": r["id"], "inc_angle_deg": r["inc_angle_deg"], "used_default_38deg": r["used_default_38deg"]} for r in s1_tgt_records]),
             meta=json.dumps({
                 "sub_bbox": sub_bbox,
                 "ht": ht,
@@ -353,6 +393,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
                 "s1_base_orbits": s1_base_orbs,
                 "s1_base_ids": s1_base_sel_ids,
                 "io_time_s": io_time,
+                "o_opt_includes_cloud_prob": True,
             }),
         )
 
@@ -565,6 +606,8 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         "s2_tgt_ids": [r["id"] for r in s2_tgt_records],
         "s1_base_ids": s1_base_sel_ids,
         "s1_tgt_ids": [r["id"] for r in s1_tgt_records],
+        "s1_n_scenes_total": len(s1_tgt_records),
+        "s1_n_scenes_default_38deg": sum(1 for r in s1_tgt_records if r.get("used_default_38deg", False)),
         "forest_mask": is_forest_prior,
         "ref_mask": ref_dist_mask,
         "mode_results": mode_results,
@@ -613,13 +656,24 @@ def main() -> None:
             "s2_2023_item_ids": res["s2_tgt_ids"],
             "s1_baseline_item_ids": res["s1_base_ids"],
             "s1_2023_item_ids": res["s1_tgt_ids"],
+            "s1_n_scenes_total": res["s1_n_scenes_total"],
+            "s1_n_scenes_default_38deg": res["s1_n_scenes_default_38deg"],
             "gedi02a_granule_ids": gedi_ids,
         })
+
+    n_scenes_total = sum(int(o["s1_n_scenes_total"]) for o in tile_outputs)
+    n_scenes_default_38deg = sum(int(o["s1_n_scenes_default_38deg"]) for o in tile_outputs)
 
     # 1. Save frozen STAC + GEDI provenance manifest
     manifest_path = REPO_ROOT / "data/stac_manifests/heldout_stac_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
-    manifest_path.write_text(json.dumps({"tiles": manifest_records}, indent=2))
+    manifest_path.write_text(json.dumps({
+        "tiles": manifest_records,
+        "s1_incidence_angle_summary": {
+            "n_scenes_total": n_scenes_total,
+            "n_scenes_default_38deg": n_scenes_default_38deg,
+        },
+    }, indent=2))
 
     # 2. Aggregate M1-M6 ablation results & paired McNemar / Wilcoxon tests
     ablation_rows = []
@@ -690,7 +744,13 @@ def main() -> None:
             "mean_tile_f1_delta": round(float(np.mean(m6_f1s - b_f1s)), 4),
             "wilcoxon_p_value": float(w_p) if np.isfinite(w_p) else None,
         })
-    pd.DataFrame(sig_rows).to_csv(REPO_ROOT / "audit/real_ablation_significance_tests.csv", index=False)
+    sig_df = pd.DataFrame(sig_rows)
+    valid_w = sig_df["wilcoxon_p_value"].notna()
+    sig_df["holm_adjusted_p_value"] = np.nan
+    if valid_w.any():
+        _, adj_p, _, _ = multipletests(sig_df.loc[valid_w, "wilcoxon_p_value"].to_numpy(), method="holm")
+        sig_df.loc[valid_w, "holm_adjusted_p_value"] = np.round(adj_p, 6)
+    sig_df.to_csv(REPO_ROOT / "audit/real_ablation_significance_tests.csv", index=False)
 
     # 3. Event-level validation + Cluster Bootstrap 95% CIs + Empirical Radar Dividend + Operational Runtime
     all_pred_rows, all_ref_rows, tile_summary_rows, runtime_rows = [], [], [], []
@@ -803,13 +863,17 @@ def main() -> None:
         "event_matching_summary": ev_summary,
         "cluster_bootstrap_95ci": ci,
         "matching_sensitivity": sens_df.to_dict(orient="records"),
+        "s1_incidence_angle_summary": {
+            "n_scenes_total": n_scenes_total,
+            "n_scenes_default_38deg": n_scenes_default_38deg,
+        },
         "empirical_radar_dividend_pct": emp_radar_pct,
         "peak_rss_mb": round(peak_ram_mb, 1),
     }, indent=2))
 
     print("\n=== REAL-DATA VALIDATION COMPLETE ===")
     print("Ablation M1-M6:\n", pd.DataFrame(ablation_rows).to_string(index=False))
-    print("\nPaired Significance:\n", pd.DataFrame(sig_rows).to_string(index=False))
+    print("\nPaired Significance:\n", sig_df.to_string(index=False))
     print("\nEvent Summary:", ev_summary)
     print("Cluster Bootstrap 95% CI:", ci)
     print(f"Empirical Radar Dividend: {emp_radar_pct}% | Peak RSS: {peak_ram_mb:.1f} MB")

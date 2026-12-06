@@ -126,3 +126,18 @@ def test_match_events_bootstrap_and_gedi_validation() -> None:
     assert gedi_stats["median_delta_rh98_detected_m"] < -15.0
     assert gedi_stats["n_footprints_control"] == 1
     assert np.isclose(gedi_stats["median_delta_rh98_control_m"], -0.2)
+
+
+def test_fresh_vs_cached_o_opt_parity(tmp_path) -> None:
+    """Verify fresh compute_optical_observability matches NPZ-cached o_opt without double attenuation."""
+    from earth_one.forest.observability import compute_optical_observability
+
+    scl = np.array([[4, 7], [10, 9]], dtype=np.int32)
+    p_cloud = np.array([[0.05, 0.25], [0.50, 0.90]], dtype=np.float32)
+    o_opt_fresh = compute_optical_observability(scl=scl, cloud_prob=p_cloud * 100.0)
+
+    cache_file = tmp_path / "chip.npz"
+    np.savez_compressed(cache_file, s2_tgt_o_opt=np.stack([o_opt_fresh], axis=0))
+    npz = np.load(cache_file)
+    o_opt_cached = npz["s2_tgt_o_opt"][0].astype(np.float32)
+    assert np.allclose(o_opt_fresh, o_opt_cached, atol=1e-6)

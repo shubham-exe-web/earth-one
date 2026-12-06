@@ -420,7 +420,7 @@ This analytical uncertainty budget demonstrates that biophysical biomass density
 
 ### 6.1 Mathematical Formulation of the Radar Cloud Dividend
 
-The "Radar Dividend" quantifies the spatial area of verified forest disturbance that occurred and was confirmed under optical cloud occlusion ($O_{\text{opt}} < 0.35$), where single-modality optical systems were blinded by clouds, haze, or smoke:
+The "Radar Dividend" quantifies the spatial area of model-confirmed disturbance that occurred and was confirmed under optical cloud occlusion ($O_{\text{opt}} < 0.35$), where single-modality optical systems were blinded by clouds, haze, or smoke:
 
 $$\text{Dividend}_{\text{radar}}(x, y) = \mathbb{I}\left(E_{\text{fused}}(x, y) \ge T_{\text{dist}} \;\land\; O_{\text{opt}}(x, y) < 0.35 \;\land\; O_{\text{sar}}(x, y) \ge 0.50\right)$$
 
@@ -635,7 +635,7 @@ Representative frozen provenance records from `data/stac_manifests/heldout_stac_
 All real-data tables in Sections 6.3–6.4 trace directly to the following audited outputs:
 1. `audit/real_ablation_m1_m6_results.csv`: Pixel TP/FP/FN, precision, recall, F1, IoU, and undisturbed control false-positive rate ($\text{ha}/100\text{ km}^2$) across modes M1–M6.
 2. `audit/real_ablation_significance_tests.csv`: Paired McNemar $\chi^2$ statistics ($p$-values) and tile-level Wilcoxon signed-rank tests comparing `M6_earth_one_continuous_O` against M1–M5.
-3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile and row-level event counts, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`221.4 MB`).
+3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile and row-level event counts, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`217.6 MB`). In the real-data STAC validation, SAR observability uses a scene-level scalar incidence angle from STAC metadata broadcast uniformly across each chip (defaulting to $38^\circ$ for 96 of 96 scenes where metadata were absent) with binary layover/shadow masks set to zero on terrain-flattened RTC products, rather than a per-pixel DEM-derived geometric observability surface.
 4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.08–0.17 s`), and normalized throughput (`2.79–5.67 s/100 km²`).
 
 **Supplementary Table S10.1: Event-Matching Sensitivity Across Three 1-to-1 Rules (`audit/real_event_matching_sensitivity.csv`)**

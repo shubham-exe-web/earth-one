@@ -47,6 +47,10 @@
       "f1": 0.2412
     }
   ],
+  "s1_incidence_angle_summary": {
+    "n_scenes_total": 96,
+    "n_scenes_default_38deg": 96
+  },
   "empirical_radar_dividend_pct": 69.9,
-  "peak_rss_mb": 221.4
+  "peak_rss_mb": 217.6
 }

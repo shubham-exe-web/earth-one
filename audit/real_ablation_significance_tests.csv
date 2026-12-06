@@ -1,6 +1,6 @@
-comparison,m6_only_correct_px,baseline_only_correct_px,mcnemar_stat,mcnemar_p_value,mean_tile_f1_delta,wilcoxon_p_value
-M6 vs M1_optical_binary_scl,9436,10915,107.3404,3.7491786795970657e-25,-0.1006,0.15625
-M6 vs M2_sar_only_raw,7074,1329,3926.3996,0.0,0.0771,0.015625
-M6 vs M3_binary_scl_hard_sar_fallback,4518,4682,2.8879,0.08924525895455203,-0.0569,0.578125
-M6 vs M4_binary_scl_unweighted_blend,111,50,22.3602,2.260037727553568e-06,0.0024,0.078125
-M6 vs M5_scl_prob_surrogate_sar,170,387,83.763,5.577859750797315e-20,-0.0037,0.09375
+comparison,m6_only_correct_px,baseline_only_correct_px,mcnemar_stat,mcnemar_p_value,mean_tile_f1_delta,wilcoxon_p_value,holm_adjusted_p_value
+M6 vs M1_optical_binary_scl,9436,10915,107.3404,3.7491786795970657e-25,-0.1006,0.15625,0.3125
+M6 vs M2_sar_only_raw,7074,1329,3926.3996,0.0,0.0771,0.015625,0.078125
+M6 vs M3_binary_scl_hard_sar_fallback,4518,4682,2.8879,0.08924525895455203,-0.0569,0.578125,0.578125
+M6 vs M4_binary_scl_unweighted_blend,111,50,22.3602,2.260037727553568e-06,0.0024,0.078125,0.3125
+M6 vs M5_scl_prob_surrogate_sar,170,387,83.763,5.577859750797315e-20,-0.0037,0.09375,0.3125

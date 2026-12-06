@@ -50,22 +50,22 @@ def main() -> None:
 
     # 2. Optional full real-data STAC fetch + M1-M6 ablation + event validation
     if args.mode == "full":
-        run_step("STAC Data Fetch (Held-Out Tiles)", [py, "scripts/fetch_stac_data.py"])
-        if (ROOT / "scripts/run_ablation_benchmark.py").exists():
-            run_step("M1-M6 Ablation Benchmark", [py, "scripts/run_ablation_benchmark.py"])
-        if (ROOT / "scripts/run_event_validation.py").exists():
-            run_step("Independent Event & GEDI Validation", [py, "scripts/run_event_validation.py"])
+        run_step("Real-Data STAC Validation, M1-M6 Ablation & Event Matching", [py, "scripts/execute_real_validation.py"])
 
     # 3. Parametric global ledger & Taylor uncertainty
     if (ROOT / "src/earth_one/forest/global_runner.py").exists():
         run_step("Parametric Global Ledger", [py, "-m", "earth_one.forest.global_runner"])
 
-    # 4. Generate cryptographic checksums & manifest
+    # 4. Generate expanded cryptographic checksums & manifest
     tracked_files = (
-        list((ROOT / "src/earth_one/forest").glob("*.py"))
+        list((ROOT / "src/earth_one/forest").rglob("*.py"))
+        + list((ROOT / "scripts").glob("*.py"))
+        + list((ROOT / "tests/forest").glob("*.py"))
         + list((ROOT / "configs").glob("*.geojson"))
+        + list((ROOT / "data/stac_manifests").glob("*.json"))
         + list(audit_dir.glob("*.csv"))
         + list(audit_dir.glob("*.json"))
+        + [ROOT / "reproduce_paper.py", ROOT / "pyproject.toml"]
     )
     checksum_file = write_checksums(audit_dir, tracked_files)
 
