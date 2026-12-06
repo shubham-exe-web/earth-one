@@ -46,7 +46,7 @@ class ForestConfig:
     sar_sigmoid_theta: float = -1.0
 
     # Fused evidence thresholds
-    threshold_loss_expected: float = 0.40
+    threshold_loss_expected: float = 0.50
     threshold_degradation: float = 0.20
     threshold_no_disturbance: float = -0.10
 

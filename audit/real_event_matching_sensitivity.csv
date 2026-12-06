@@ -1,0 +1,4 @@
+rule,tp,fp,fn,precision,recall,f1
+Permissive (IoU > 0 or d_centroid <= 100 m),37,102,23,0.2662,0.6167,0.3719
+Moderate (IoU >= 0.10),31,108,29,0.223,0.5167,0.3116
+Strict (IoU >= 0.25),24,115,36,0.1727,0.4,0.2412

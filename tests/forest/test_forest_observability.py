@@ -34,3 +34,12 @@ def test_composite_observability():
     assert res.well_observed_fraction == 1.0
     assert res.mean_composite_observability == 1.0
     assert len(res.provenance_hash) > 0
+
+    # Complement-union invariant: O_opt = 0.0, O_sar = 0.8 -> O = 0.8 (not 0.4)
+    scl_cloud = np.full((4, 4), 9, dtype=np.int32)  # O_opt = 0.0
+    sar_valid = np.full((4, 4), -14.0, dtype=np.float32)
+    inc_deg = np.full((4, 4), 35.0, dtype=np.float32)  # |35-38|/15 = 0.2 -> O_sar = 0.8
+    res_union = evaluate_forest_observability(scl=scl_cloud, sar_vh_db=sar_valid, incidence_angle_deg=inc_deg)
+    assert np.allclose(res_union.optical_observability, 0.0)
+    assert np.allclose(res_union.sar_observability, 0.8)
+    assert np.allclose(res_union.composite_observability, 0.8)

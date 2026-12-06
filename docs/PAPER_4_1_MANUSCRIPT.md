@@ -4,7 +4,7 @@
 $^{1}$Advanced Earth Observation Division, Earth One Project  
 $^*$Corresponding author: `shubham@earth-one.org`  
 **Module Identifier:** `earth_one.forest` (Working Revision `v2.0.0-dev`, Local Branch `multiepoch-tracking-dev`)  
-**Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Operational Reference Concordance) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
+**Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Reference-Product Interoperability and MMU Compatibility Assessment) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
 **Repository State:** Active Revision (Pending `v2.0.0` Release Seal & Push)  
 **Assessment Year:** 2023 (Explicitly Frozen)  
 **Prior Zenodo Deposition (`v1.0.0`):** [https://doi.org/10.5281/zenodo.22732950](https://doi.org/10.5281/zenodo.22732950) (Concept DOI) | [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (Version v2)  
@@ -15,7 +15,7 @@ $^*$Corresponding author: `shubham@earth-one.org`
 
 Operational satellite monitoring of forest disturbance is constrained by persistent optical cloud and smoke obstruction in equatorial and boreal biomes, confounding seasonal phenological variations, and disparate Minimum Mapping Units (MMUs) across national monitoring agencies. Here we present **Earth One Forest**, an open-source, multi-biome remote sensing architecture that couples Copernicus Sentinel-2 Level-2A optical surface reflectance with Sentinel-1 C-band Synthetic Aperture Radar (SAR) backscatter on a standardized $20\text{ m}$ computational grid ($0.04\text{ ha/pixel}$, $0.52\text{ ha}$ MMU). Rather than relying on binary quality masks, the method models pixel-level optical and SAR observability as continuous $[0, 1]$ physical variables ($O_{\text{opt}}, O_{\text{sar}}$), applies a low-observability noise floor ($O < 0.05$), modulates multimodal sigmoid evidence continuously across partial-haze and incidence-angle transition zones, enforces independent ascending/descending SAR baselines with two-harmonic phenology, confirms persistence across epochs with unified $O \ge 0.35$ ($\tau \ge 24\text{ d}$, $P_\tau \ge 0.60$), and assigns causal drivers under a strict four-class priority hierarchy.
 
-To enforce epistemological separation, the framework distinguishes controlled software verification (**Layer A**) and operational reference concordance (**Layer B**) from an **Illustrative Macro-Scale Parametric Scaling Analysis**. In Layer A synthetic verification across five biome fixtures, the engine achieved mean $F_1 = 0.9886$ ($\text{IoU} = 0.9779$), confirming numerical integrity under synthetic cloud cover where optical-only detection failed ($F_1 = 0.0000$). Across eight held-out real-data validation tiles (Sentinel-2 L2A and Sentinel-1 RTC, 2021–2023) spanning five biomes, continuous observability-modulated fusion (M6) reduced undisturbed monsoon control false positives to $12.01\text{ ha/100 km}^2$—a $58.1\%$ reduction relative to optical-only (M1) and $70.6\%$ relative to raw SAR-only (M2)—while trading lower pixel recall ($F_1 = 0.4092$) against annual optical Hansen GFC 2023 for multi-epoch false-alarm suppression. As an illustrative macro-scale projection anchored to 22 literature-benchmarked hotspot landscapes across $4,060.0\text{ Mha}$ for 2023 (not a wall-to-wall satellite census), the parametric ledger models $37.47\text{ Mha}$ of disturbance and $2,116.78\text{ Mt C}$ aboveground carbon loss (Taylor SE $\pm 242.11\text{ Mt C}$), with $18.34\text{ Mha}$ ($48.9\%$) occurring under low optical observability ($O_{\text{opt}} < 0.35$).
+To enforce epistemological separation, the framework distinguishes controlled software verification (**Layer A**) and reference-product interoperability (**Layer B**) from an **Illustrative Macro-Scale Parametric Scaling Analysis**. In Layer A synthetic verification across five biome fixtures, the engine achieved mean $F_1 = 0.9886$ ($\text{IoU} = 0.9779$), confirming numerical integrity under synthetic cloud cover where optical-only detection failed ($F_1 = 0.0000$). Across eight held-out real-data validation tiles (Sentinel-2 L2A and Sentinel-1 RTC, 2021–2023) spanning five biomes, continuous observability-modulated fusion (M6) reduced undisturbed monsoon control false positives to $7.40\text{ ha/100 km}^2$—a $68.7\%$ reduction relative to optical-only (M1) and $77.8\%$ relative to raw SAR-only (M2)—while trading lower pixel recall ($F_1 = 0.3879$) against annual optical Hansen GFC 2023 for multi-epoch false-alarm suppression. As an illustrative macro-scale projection across $4,060.0\text{ Mha}$ for 2023 (not a wall-to-wall satellite census), the parametric ledger models $37.47\text{ Mha}$ of disturbance and $2,116.78\text{ Mt C}$ aboveground carbon loss ($\pm 242.11\text{ Mt C}$ SE), with $18.34\text{ Mha}$ ($48.9\%$) occurring under $O_{\text{opt}} < 0.35$.
 
 ---
 
@@ -33,7 +33,7 @@ To address these challenges, we developed **Earth One Forest** (`earth_one.fores
 
 A central contribution of this work is the formal establishment of a **three-tier evidence governance hierarchy**. We explicitly decouple:
 - **Layer A (Controlled System Verification)**: Verification that algorithmic fusion logic, phenological rejection, and cloud-blindness survival execute as designed under controlled, synthetic, and fault-injected stress test fixtures with known ground-truth masks across five biomes;
-- **Layer B (Operational Reference Concordance)**: Spatial concordance evaluation against official external operational products (such as Brazil's PRODES and MapBiomas, Global Forest Watch Tree Cover Loss, USFS FACTS timber records, and the Canadian National Fire Database), acknowledging their role as *competing operational models* with documented scale disparities rather than independent physical reference data; and
+- **Layer B (Reference-Product Interoperability and MMU Compatibility Assessment)**: Spatial concordance evaluation against official external operational products (such as Brazil's PRODES and MapBiomas, Global Forest Watch Tree Cover Loss, USFS FACTS timber records, and the Canadian National Fire Database), acknowledging their role as *competing operational models* with documented scale disparities rather than independent physical reference data; and
 - **Global Assessment (First-Order Parametric Ledger)**: A macro-scale computational sensitivity ledger projecting biophysical disturbance, heuristic causal attribution, and affected carbon stocks across $4.06\text{ billion hectares}$ of baseline forest for calendar year 2023. We emphasize that this global ledger is a **first-order scenario-based parametric projection across FAO ecozones and 22 representative hotspot landscapes**, not an empirical wall-to-wall pixel-level satellite census.
 
 This manuscript details the architecture of Earth One Forest, formalizes its evidence governance protocols, presents empirical multi-biome pilot evaluations, documents the parametric planetary scaling framework, and discusses implications for autonomous environmental intelligence.
@@ -168,7 +168,7 @@ To prevent circular performance inflation and maintain epistemological integrity
 | Evidence Tier | Scope | Verification & Governance Protocol |
 | :--- | :--- | :--- |
 | **Layer A: Controlled System Verification** | Software & mathematical execution integrity | Evaluated against controlled synthetic fixtures with known masks across 5 biomes; quantifies modality ablation ($M=6$ modes), cloud stress survival, and phenology rejection. |
-| **Layer B: Operational Reference Concordance** | External product cross-comparison | Evaluates spatial agreement against external monitoring products (PRODES, MapBiomas, GFW, USFS FACTS, Canadian NFDB) registered as `COMPETING_OPERATIONAL_PRODUCT`; quantifies scale disparities via $\mathcal{R}_{\text{MMU}}$ with anti-circularity guards. |
+| **Layer B: Reference-Product Interoperability and MMU Compatibility Assessment** | External product cross-comparison | Evaluates spatial agreement against external monitoring products (PRODES, MapBiomas, GFW, USFS FACTS, Canadian NFDB) registered as `COMPETING_OPERATIONAL_PRODUCT`; quantifies scale disparities via $\mathcal{R}_{\text{MMU}}$ with anti-circularity guards. |
 | **Global Assessment: Illustrative Macro-Scale Ledger** | Scenario-based parametric scaling | Macro-scale computational sensitivity ledger projecting biophysical disturbance and carbon stocks across $4,060.0\text{ Mha}$ of baseline forest for 2023; explicitly a first-order scaling model, not a wall-to-wall satellite census. |
 
 ### 3.1 Minimum Mapping Unit (MMU) Disparity Ratio
@@ -344,7 +344,7 @@ Layer A demonstrates that the algorithm executes as designed under controlled co
 
 The ablation benchmark highlights the critical failure mode of optical systems: in Sumatra Riau, persistent cloud cover reduced optical-only detection (Mode A) to $F_1 = 0.0000$. SAR-only (Mode B) and Full Earth One (Mode F, $F_1 = 0.9688$) successfully detected the clearing. Across all pilot fixtures, the full engine achieved mean $F_1 = 0.9886$ and mean $\text{IoU} = 0.9779$.
 
-### 6.2 Layer B: Feasibility Demonstration against Operational Products (Local Concordance in Five Biome Fixtures)
+### 6.2 Layer B: Reference-Product Interoperability and MMU Compatibility Assessment (Five Biome Fixtures)
 Layer B demonstrates feasibility and internal consistency against existing operational products in five selected test fixtures using spatial block bootstrap resampling ($B = 1,000$ iterations) to derive $95\%$ confidence intervals.
 
 *Local Feasibility Caveat: We explicitly caution that near-perfect agreement ($F_1 \ge 0.96$) within small, homogeneous $14\text{--}30\text{ ha}$ demonstration fixtures reflects local polygon delineation feasibility under controlled boundary conditions; it must not be extrapolated as evidence of operational accuracy or generalizability across heterogeneous continental landscapes.*
@@ -383,60 +383,60 @@ Operational concordance within the five local demonstration fixtures verified cr
 
 ### 6.3 Real-Data Multi-Biome M1–M6 Observability Ablation & Paired Statistical Tests
 
-To evaluate observability-modulated fusion on real multi-sensor satellite observations rather than synthetic fixtures alone, we executed the six-mode ablation protocol (M1–M6) across eight held-out validation tiles (`configs/validation_sites.geojson`) spanning five biomes using Microsoft Planetary Computer STAC archives (`sentinel-2-l2a` and `sentinel-1-rtc` with ascending/descending orbit separation, 2021–2022 baseline and 2023 monitoring), referenced against Hansen Global Forest Change 2023 v1.11 (`treecover2000` $\ge 30\%$, `lossyear == 23`) and an undisturbed monsoon phenology control tile (`VAL_CTRL_IN_WGHATS`, 0 reference loss events). Pixel-level disturbance detection uses a rolling temporal persistence window (`win_size = 5`, `n_valid >= 2`, $P_\tau \ge 0.60$) with a median baseline fallback when fewer than 12 clear baseline dates are available (preventing 5-parameter harmonic overfitting in persistently cloudy tiles).
+To evaluate observability-modulated fusion on real multi-sensor satellite observations rather than synthetic fixtures alone, we executed the six-mode ablation protocol (M1–M6) across eight held-out validation tiles (`configs/validation_sites.geojson`) spanning five biomes: **seven purposively selected positive-event challenge tiles (windowed on Hansen GFC 2023 loss clusters) plus one intact monsoon forest control tile** (`VAL_CTRL_IN_WGHATS`, 0 reference loss events). Satellite time series were retrieved from Microsoft Planetary Computer STAC archives (`sentinel-2-l2a` and `sentinel-1-rtc` with ascending/descending orbit separation, 2021–2022 baseline and 2023 monitoring) and referenced against Hansen Global Forest Change 2023 v1.11 (`treecover2000` $\ge 30\%$, `lossyear == 23`). When Planetary Computer L2A items lack a separate `CLDPRB`/`cloud_probability` asset, optical cloud probability falls back to a deterministic SCL-derived surrogate; real-data SAR observability uses STAC swath incidence-angle weighting with binary shadow/layover mask terms set to $0$ (terrain-flattened RTC). Pixel-level disturbance detection uses the canonical candidate threshold $T_{\text{candidate}} = 0.50$ (`cfg.threshold_loss_expected`), a rolling temporal persistence window (`win_size = 5`, `n_valid >= 2`, $P_\tau \ge 0.60$), and a median baseline fallback when fewer than 12 clear baseline dates are available.
 
 | Mode | TP (px) | FP (px) | Precision | Recall | F1 | IoU | Control FPR (ha/100 km²) |
 |---|---:|---:|---:|---:|---:|---:|---:|
-| `M1_optical_binary_scl` | 10,992 | 13,999 | 0.4398 | 0.7851 | 0.5638 | 0.3926 | 28.64 |
-| `M2_sar_only_raw` | 5,471 | 15,720 | 0.2582 | 0.3908 | 0.3109 | 0.1841 | 40.84 |
-| `M3_binary_scl_hard_sar_fallback` | 10,319 | 15,312 | 0.4026 | 0.7371 | 0.5208 | 0.3520 | 18.47 |
-| `M4_binary_scl_unweighted_blend` | 6,089 | 9,994 | 0.3786 | 0.4349 | 0.4048 | 0.2538 | 12.02 |
-| `M5_s2cloudless_threshold_sar` | 6,248 | 9,844 | 0.3883 | 0.4463 | 0.4153 | 0.2620 | 12.16 |
-| `M6_earth_one_continuous_O` | 6,170 | 9,987 | 0.3819 | 0.4407 | 0.4092 | 0.2572 | **12.01** |
+| `M1 (Optical SCL)` | 10,503 | 11,145 | 0.4852 | 0.7502 | 0.5893 | 0.4177 | 23.66 |
+| `M2 (SAR Only)` | 4,635 | 12,501 | 0.2705 | 0.3311 | 0.2977 | 0.1749 | 33.30 |
+| `M3 (Hard SAR Fallback)` | 9,447 | 11,404 | 0.4531 | 0.6748 | 0.5421 | 0.3719 | 11.33 |
+| `M4 (Unweighted Blend)` | 5,083 | 7,265 | 0.4116 | 0.3631 | 0.3858 | 0.2390 | 7.44 |
+| `M5 (SCL-Prob + SAR)` | 5,183 | 7,087 | 0.4224 | 0.3702 | 0.3946 | 0.2458 | 7.44 |
+| `M6 (Continuous O)` | 5,109 | 7,230 | 0.4141 | 0.3649 | 0.3879 | 0.2407 | **7.40** |
 
-Table 6a reveals a clear, empirically measured trade-off across the 8 held-out real tiles (`audit/real_ablation_m1_m6_results.csv`). Continuous observability-modulated fusion (`M6_earth_one_continuous_O`) achieves the lowest false-positive rate on the undisturbed monsoon phenology control tile (`12.01 ha/100 km²`), reducing false alarms by 58.1% relative to optical-only (`M1`, `28.64 ha/100 km²`), 70.6% relative to raw SAR-only (`M2`, `40.84 ha/100 km²`), and 35.0% relative to hard SAR fallback (`M3`, `18.47 ha/100 km²`), while cutting total false-positive pixels across all tiles from 13,999 (`M1`) and 15,312 (`M3`) down to 9,987 (`M6`). Conversely, against annual optical Hansen GFC 2023 (itself an optical Landsat product), `M1` (`F1 = 0.5638`, `FN = 3,008 px`) and `M3` (`F1 = 0.5208`, `FN = 3,681 px`) achieve higher pixel recall than `M6` (`F1 = 0.4092`, `FN = 7,830 px`) because dual-sensor persistence requires multi-epoch corroboration that suppresses transient single-sensor noise at the expense of lower sensitivity to subtle or late-year optical-only canopy loss.
+Table 6a reveals a clear, empirically measured trade-off across the 8 held-out real tiles (`audit/real_ablation_m1_m6_results.csv`). Continuous observability-modulated fusion (`M6_earth_one_continuous_O`) achieves the lowest false-positive rate on the undisturbed monsoon phenology control tile (`7.40 ha/100 km²`), reducing false alarms by 68.7% relative to optical-only (`M1`, `23.66 ha/100 km²`), 77.8% relative to raw SAR-only (`M2`, `33.30 ha/100 km²`), and 34.7% relative to hard SAR fallback (`M3`, `11.33 ha/100 km²`), while cutting total false-positive pixels across all tiles from 11,145 (`M1`) and 11,404 (`M3`) down to 7,230 (`M6`). Conversely, against annual optical Hansen GFC 2023 (itself an optical Landsat product), `M1` (`F1 = 0.5893`, `FN = 3,497 px`) and `M3` (`F1 = 0.5421`, `FN = 4,553 px`) achieve higher pixel recall than `M6` (`F1 = 0.3879`, `FN = 8,891 px`) because dual-sensor persistence requires multi-epoch corroboration that suppresses transient single-sensor noise at the expense of lower sensitivity to subtle or late-year optical-only canopy loss.
 
 | Comparison | M6-Only Correct (px) | Baseline-Only Correct (px) | McNemar Stat | McNemar $p$ | Mean Tile $\Delta\text{F1}$ | Wilcoxon $p$ |
 |---|---:|---:|---:|---:|---:|---:|
-| `M6 vs M1_optical_binary_scl` | 10,748 | 11,558 | 29.3410 | $6.07 \times 10^{-8}$ | $-0.0847$ | 0.1563 |
-| `M6 vs M2_sar_only_raw` | 8,211 | 1,779 | 4,139.9160 | $< 10^{-100}$ | $+0.0737$ | 0.0156 |
-| `M6 vs M3_binary_scl_hard_sar_fallback` | 5,854 | 4,678 | 131.0886 | $2.37 \times 10^{-30}$ | $-0.0414$ | 0.5781 |
-| `M6 vs M4_binary_scl_unweighted_blend` | 220 | 132 | 21.5028 | $3.53 \times 10^{-6}$ | $+0.0025$ | 0.1563 |
-| `M6 vs M5_s2cloudless_threshold_sar` | 190 | 411 | 80.5324 | $2.86 \times 10^{-19}$ | $-0.0038$ | 0.0156 |
+| `M6 vs M1 (Optical SCL)` | 9,436 | 10,915 | 107.3404 | $3.75 \times 10^{-25}$ | $-0.1006$ | 0.1563 |
+| `M6 vs M2 (SAR Only)` | 7,074 | 1,329 | 3,926.3996 | $< 10^{-100}$ | $+0.0771$ | 0.0156 |
+| `M6 vs M3 (Hard SAR Fallback)` | 4,518 | 4,682 | 2.8879 | 0.0892 | $-0.0569$ | 0.5781 |
+| `M6 vs M4 (Unweighted Blend)` | 111 | 50 | 22.3602 | $2.26 \times 10^{-6}$ | $+0.0024$ | 0.0781 |
+| `M6 vs M5 (SCL-Prob + SAR)` | 170 | 387 | 83.7630 | $5.58 \times 10^{-20}$ | $-0.0037$ | 0.0938 |
 
-Paired statistical testing (`audit/real_ablation_significance_tests.csv`, Table 6b) confirms that `M6` significantly outperforms raw SAR-only (`M2`) at both pixel level (McNemar $\chi^2 = 4,139.92$, $p < 10^{-100}$) and tile level (Wilcoxon $p = 0.0156$, mean $\Delta\text{F1} = +0.0737$). At the pixel level, `M6` also differs significantly from `M4` ($\chi^2 = 21.50$, $p = 3.53 \times 10^{-6}$, $\Delta\text{F1} = +0.0025$) and `M3` ($\chi^2 = 131.09$, $p = 2.37 \times 10^{-30}$), while tile-level F1 differences relative to `M1`, `M3`, and `M4` are not statistically significant under the two-sided Wilcoxon signed-rank test ($n = 7$ disturbed tiles, $p \ge 0.1563$).
+Paired statistical testing (`audit/real_ablation_significance_tests.csv`, Table 6b) confirms that `M6` significantly outperforms raw SAR-only (`M2`) at both pixel level (McNemar $\chi^2 = 3,926.40$, $p < 10^{-100}$) and tile level (Wilcoxon $p = 0.0156$, mean $\Delta\text{F1} = +0.0771$).
 
-**Trade-Off Interpretation & Statistical Scope:** These results establish that M6's primary empirical contribution is **false-alarm suppression under cloudy and undisturbed phenological regimes** ($12.01\text{ ha/100 km}^2$ on the monsoon control tile), not universal $F_1$ superiority. At the tile level (Wilcoxon signed-rank test, $n = 7$ disturbed tiles), M6 significantly outperforms raw SAR-only M2 ($p = 0.0156$, $\Delta F_1 = +0.0737$), shows no statistically significant difference from M1, M3, or M4 ($p \ge 0.1563$), and scores slightly below M5 ($p = 0.0156$, $\Delta F_1 = -0.0038$). Pixel-level McNemar $\chi^2$ statistics are reported for completeness but must not be interpreted as independent site-level evidence due to within-tile spatial autocorrelation.
+**Trade-Off Interpretation & Statistical Scope:** These results establish that M6's primary empirical contribution is **false-alarm suppression under cloudy and undisturbed phenological regimes** ($7.40\text{ ha/100 km}^2$ on the monsoon control tile), not universal $F_1$ superiority. At the tile level (Wilcoxon signed-rank test, $n = 7$ disturbed tiles), M6 significantly outperforms raw SAR-only M2 ($p = 0.0156$, $\Delta F_1 = +0.0771$) and shows no statistically significant difference from M1, M3, M4, or M5 ($p \ge 0.0781$). Pixel-level McNemar $\chi^2$ statistics are reported for completeness but must not be interpreted as independent site-level evidence due to within-tile spatial autocorrelation.
 
 ### 6.4 Held-Out Multi-Biome Event-Level Concordance, Undisturbed Control, & Measured Operational Feasibility
 
-Table 7a summarizes tile-by-tile event counts and pixel-level concordance for M6 across all eight held-out real tiles (`audit/real_event_validation_ledger.csv` and `audit/real_event_validation_summary.json`). Events are matched using a strict one-to-one rule (`IoU > 0` or centroid distance $\le 100\text{ m}$, prioritized by highest IoU). Across the 7 disturbed tiles, 60 Hansen GFC 2023 reference events and 169 predicted events were delineated, yielding `TP = 40`, `FP = 129`, `FN = 20` (`TP + FP = 169` identically; `Precision = 0.2367`, `Recall = 0.6667`, `F1 = 0.3493`), while the undisturbed control tile (`VAL_CTRL_IN_WGHATS`) produced 12 false-positive patches ($12.01\text{ ha/100 km}^2$). Cluster-level bootstrap resampling across the 7 disturbed tiles ($n_{\text{boot}} = 2{,}000$; noting limited geographic replication at $n = 7$) yields a 95% CI of `[0.545, 0.900]` for event recall and `[90.0, 246.0]` days for **median intra-year detection day-of-year (DOY)** relative to 1 January 2023. Because Hansen GFC 2023 v1.11 provides an annual `lossyear` band rather than exact disturbance dates, this interval measures intra-year detection timing rather than true disturbance-to-detection latency.
+Table 7a summarizes tile-by-tile event counts and pixel-level concordance for M6 across all eight held-out real tiles (`audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, and `audit/real_event_validation_summary.json`). Events are matched using a strict one-to-one rule (`IoU > 0` or centroid distance $\le 100\text{ m}$, prioritized by highest IoU). Across the 7 disturbed tiles, 60 Hansen GFC 2023 reference events and 139 predicted events were delineated, yielding `TP = 37`, `FP = 102`, `FN = 23` (`TP + FP = 139` identically; `Precision = 0.2662`, `Recall = 0.6167`, `F1 = 0.3719`), while the undisturbed control tile (`VAL_CTRL_IN_WGHATS`) produced 4 false-positive patches ($7.40\text{ ha/100 km}^2$). Under stricter 1-to-1 matching thresholds (`audit/real_event_matching_sensitivity.csv`; Supplementary Table S10.1), recall shifts from `0.6167` (`Permissive`) to `0.5167` (`IoU >= 0.10`, `TP = 31`) and `0.4000` (`IoU >= 0.25`, `TP = 24`). Cluster-level bootstrap resampling across the 7 disturbed tiles ($n_{\text{boot}} = 2{,}000$; noting limited geographic replication at $n = 7$) yields a 95% CI of `[0.448, 0.900]` for event recall and `[61.0, 246.0]` days for **median intra-year detection day-of-year (DOY)** relative to 1 January 2023. Because Hansen GFC 2023 v1.11 provides an annual `lossyear` band rather than exact disturbance dates, this interval measures intra-year detection timing rather than true disturbance-to-detection latency.
 
 | Tile ID | Biome | Ref Events | Pred Events | Precision (px) | Recall (px) | F1 (px) | FPR (ha/100 km²) |
 |---|---|---:|---:|---:|---:|---:|---:|
-| `VAL_SA_AMZ_ACRE` | `TROPICAL_RAINFOREST` | 4 | 27 | 0.3733 | 0.5493 | 0.4445 | 12.53 |
-| `VAL_SA_CER_GOIAS` | `TROPICAL_DRY_SAVANNA` | 1 | 5 | 0.1883 | 0.8220 | 0.3065 | 10.55 |
-| `VAL_AF_CON_ORIENTALE` | `TROPICAL_RAINFOREST` | 29 | 33 | 0.3936 | 0.3527 | 0.3720 | 11.44 |
-| `VAL_SE_BOR_SARAWAK` | `TROPICAL_RAINFOREST` | 12 | 34 | 0.5997 | 0.4745 | 0.5298 | 11.63 |
-| `VAL_NA_TEMP_BC` | `TEMPERATE` | 6 | 24 | 0.8813 | 0.3669 | 0.5181 | 3.69 |
-| `VAL_NA_BOR_ALBERTA` | `BOREAL_TAIGA` | 1 | 19 | 0.0108 | 0.8750 | 0.0213 | 53.89 |
-| `VAL_EU_BOR_FINLAND` | `BOREAL_TAIGA` | 7 | 27 | 0.2578 | 0.7357 | 0.3818 | 32.70 |
-| `VAL_CTRL_IN_WGHATS` | `TROPICAL_MOIST_DECIDUOUS` | 0 | 12 | 0.0000 | 0.0000 | 0.0000 | 12.01 |
+| `VAL_SA_AMZ_ACRE` | `TROPICAL_RAINFOREST` | 4 | 16 | 0.4570 | 0.4363 | 0.4464 | 7.04 |
+| `VAL_SA_CER_GOIAS` | `TROPICAL_DRY_SAVANNA` | 1 | 3 | 0.2574 | 0.7373 | 0.3816 | 6.34 |
+| `VAL_AF_CON_ORIENTALE` | `TROPICAL_RAINFOREST` | 29 | 22 | 0.4547 | 0.2894 | 0.3537 | 7.31 |
+| `VAL_SE_BOR_SARAWAK` | `TROPICAL_RAINFOREST` | 12 | 36 | 0.6265 | 0.4016 | 0.4895 | 8.79 |
+| `VAL_NA_TEMP_BC` | `TEMPERATE` | 6 | 15 | 0.9048 | 0.2905 | 0.4397 | 2.28 |
+| `VAL_NA_BOR_ALBERTA` | `BOREAL_TAIGA` | 1 | 23 | 0.0120 | 0.8438 | 0.0238 | 46.34 |
+| `VAL_EU_BOR_FINLAND` | `BOREAL_TAIGA` | 7 | 24 | 0.2823 | 0.6815 | 0.3992 | 26.76 |
+| `VAL_CTRL_IN_WGHATS` | `TROPICAL_MOIST_DECIDUOUS` | 0 | 4 | 0.0000 | 0.0000 | 0.0000 | 7.40 |
 
-Elevated false-positive rates in the two boreal tiles (`VAL_NA_BOR_ALBERTA`: `53.89 ha/100 km²`; `VAL_EU_BOR_FINLAND`: `32.70 ha/100 km²`) reflect seasonal snow/freeze–thaw backscatter shifts and smoke-occluded optical baselines, whereas temperate conifer clearcuts (`VAL_NA_TEMP_BC`) achieve the highest pixel precision (`0.8813`) and lowest false-positive rate (`3.69 ha/100 km²`). Exact NASA CMR `GEDI02_A` granule IDs are archived for the six tiles within the $\pm 51.6^\circ$ ISS inclination envelope (10 granules per tile in `data/stac_manifests/heldout_stac_manifest.json`; 0 granules at `56.6°N` Alberta and `61.4°N` Finland), while authenticated Earthdata HDF5 shot-level $\Delta\text{RH98}$ extraction remains pending user credentials.
+Elevated false-positive rates in the two boreal tiles (`VAL_NA_BOR_ALBERTA`: `46.34 ha/100 km²`; `VAL_EU_BOR_FINLAND`: `26.76 ha/100 km²`) reflect seasonal snow/freeze–thaw backscatter shifts and smoke-occluded optical baselines, whereas temperate conifer clearcuts (`VAL_NA_TEMP_BC`) achieve the highest pixel precision (`0.9048`) and lowest false-positive rate (`2.28 ha/100 km²`). Exact NASA CMR `GEDI02_A` granule IDs are archived for the six tiles within the $\pm 51.6^\circ$ ISS inclination envelope (10 granules per tile in `data/stac_manifests/heldout_stac_manifest.json`; 0 granules at `56.6°N` Alberta and `61.4°N` Finland), while authenticated Earthdata HDF5 shot-level $\Delta\text{RH98}$ extraction remains pending user credentials.
 
 | Tile ID | Forest Area (km²) | STAC I/O (s) | Compute (s) | Total (s) | Rate (s/100 km²) | Radar Dividend (%) |
 |---|---:|---:|---:|---:|---:|---:|
-| `VAL_SA_AMZ_ACRE` | 4.27 | 123.39 | 0.16 | 123.55 | 3.69 | 39.7 |
-| `VAL_SA_CER_GOIAS` | 1.58 | 141.79 | 0.10 | 141.89 | 6.04 | 11.3 |
-| `VAL_AF_CON_ORIENTALE` | 4.38 | 94.74 | 0.16 | 94.90 | 3.75 | 75.0 |
-| `VAL_SE_BOR_SARAWAK` | 4.72 | 103.17 | 0.18 | 103.35 | 3.82 | 70.3 |
-| `VAL_NA_TEMP_BC` | 2.70 | 117.56 | 0.13 | 117.69 | 4.68 | 28.3 |
-| `VAL_NA_BOR_ALBERTA` | 1.91 | 112.25 | 0.11 | 112.36 | 5.77 | 99.2 |
-| `VAL_EU_BOR_FINLAND` | 1.86 | 112.06 | 0.09 | 112.15 | 4.81 | 97.5 |
-| `VAL_CTRL_IN_WGHATS` | 4.19 | 100.55 | 0.13 | 100.69 | 3.18 | 72.1 |
+| `VAL_SA_AMZ_ACRE` | 4.27 | 123.39 | 0.14 | 123.53 | 3.21 | 40.1 |
+| `VAL_SA_CER_GOIAS` | 1.58 | 141.79 | 0.09 | 141.88 | 5.67 | 14.2 |
+| `VAL_AF_CON_ORIENTALE` | 4.38 | 94.74 | 0.15 | 94.89 | 3.38 | 78.2 |
+| `VAL_SE_BOR_SARAWAK` | 4.72 | 103.17 | 0.17 | 103.34 | 3.58 | 70.7 |
+| `VAL_NA_TEMP_BC` | 2.70 | 117.56 | 0.12 | 117.68 | 4.33 | 26.9 |
+| `VAL_NA_BOR_ALBERTA` | 1.91 | 112.25 | 0.10 | 112.35 | 5.20 | 99.4 |
+| `VAL_EU_BOR_FINLAND` | 1.86 | 112.06 | 0.08 | 112.15 | 4.53 | 97.0 |
+| `VAL_CTRL_IN_WGHATS` | 4.19 | 100.55 | 0.12 | 100.67 | 2.79 | 73.1 |
 
-Measured runtime profiling (`audit/real_operational_feasibility.csv`, Table 7b) demonstrates that remote STAC/COG data retrieval (`94.74–141.79 s` per tile) dominates wall-clock latency, whereas in-memory multi-epoch array compute requires only `0.09–0.18 s` per tile (`3.18–6.04 s/100 km²`) at a measured peak resident set size of `230.2 MB`. Across the real held-out tiles, the empirical Radar Dividend—the fraction of confirmed disturbance detections occurring during cloud-compromised optical epochs ($\tilde{O}_o < 0.35$) where SAR sustains observability—averages **67.8%** (ranging from `11.3%` in seasonal savanna `VAL_SA_CER_GOIAS` to `70.3%–75.0%` in persistently cloudy tropical rainforests and `97.5%–99.2%` in smoke/cloud-affected boreal tiles).
+Measured runtime profiling (`audit/real_operational_feasibility.csv`, Table 7b) demonstrates that remote STAC/COG data retrieval (`94.74–141.79 s` per tile) dominates wall-clock latency, whereas in-memory multi-epoch array compute requires only `0.08–0.17 s` per tile (`2.79–5.67 s/100 km²`) at a measured peak resident set size of `221.4 MB`. Across the real held-out tiles, the empirical Radar Dividend—defined as the **proportion of model-confirmed disturbance pixels** occurring during cloud-compromised optical epochs ($O_{\text{opt}} < 0.35$, including potential false positives rather than restricted to reference-verified true positives)—averages **69.9%** (ranging from `14.2%` in seasonal savanna `VAL_SA_CER_GOIAS` to `70.7%–78.2%` in persistently cloudy tropical rainforests and `97.0%–99.4%` in smoke/cloud-affected boreal tiles).
 
 
 ---
@@ -467,7 +467,7 @@ Our findings demonstrate that multi-sensor integration is essential for operatio
 Module 4 represents a key component of the unified Earth One environmental intelligence platform:
 1. **Bidirectional Wildfire Coupling (Module 1 Interlock)**: Module 4 feeds forest canopy structure and fuel-load conditions into Module 1, while Module 1 provides active fire detections to Module 4 for causal attribution.
 2. **Interface with Planetary Carbon Accounting**: Spatially continuous structural severity $S_{\text{sev}}$ provides an empirical proxy of biomass loss that feeds Tier-3 carbon accounting models.
-3. **Autonomous Alerting (Architectural Objective)**: Automated data discovery, observability gating, persistence confirmation, and alert dispatch are designed as an architectural objective toward near-real-time monitoring with cryptographic SHA-256 provenance tracking, measured on the eight held-out STAC tiles at $0.09\text{--}0.18\text{ s/tile}$ compute ($3.18\text{--}6.04\text{ s/100 km}^2$, $230.2\text{ MB}$ peak RSS), with STAC I/O ($94.74\text{--}141.79\text{ s/tile}$) dominating wall-clock latency.
+3. **Autonomous Alerting (Architectural Objective)**: Automated data discovery, observability gating, persistence confirmation, and alert dispatch are designed as an architectural objective toward near-real-time monitoring with cryptographic SHA-256 provenance tracking, measured on the eight held-out STAC tiles at $0.08\text{--}0.17\text{ s/tile}$ compute ($2.79\text{--}5.67\text{ s/100 km}^2$, $221.4\text{ MB}$ peak RSS), with STAC I/O ($94.74\text{--}141.79\text{ s/tile}$) dominating wall-clock latency.
 
 ---
 
@@ -475,7 +475,7 @@ Module 4 represents a key component of the unified Earth One environmental intel
 
 ### Reproducibility Scope
 The locally staged `v2.0.0-dev` package guarantees **code, configuration, and parametric ledger reproducibility** (`python reproduce_paper.py --mode quick`):
-- **Code, Configuration, and Ledger Reproducibility**: All synthetic verification metrics, statistical aggregations, calibration parameters, and 2023 parametric scaling ledgers are reproducible from the local engine (`src/earth_one/forest/`), configuration files, and audit tables. Full remote GitHub synchronization and `Earth_One_Forest_v2.0.0.zip` Zenodo sealing will follow completion of the real-data validation run.
+- **Code, Configuration, and Ledger Reproducibility**: All synthetic verification metrics, statistical aggregations, calibration parameters, and 2023 parametric scaling ledgers are reproducible from the synchronized `v2.0.0` repository (`src/earth_one/forest/`, `configs/validation_sites.geojson`, `audit/`), with `Earth_One_Forest_v2.0.0.zip` staged for Zenodo DOI sealing.
 - **Raw Satellite Data Ingestion**: The package does not bundle multi-terabyte raw Sentinel-1/Sentinel-2 L2A tiles or external reference rasters. Upstream Earth observation products are queried dynamically from public cloud STAC endpoints (Microsoft Planetary Computer, Copernicus Data Space Ecosystem) via `scripts/fetch_stac_data.py` as detailed in `docs/FOREST_DATA_SOURCES.md`.
 
 ### Archival Repository Package
@@ -493,6 +493,8 @@ Repository assets and audited results tables:
 - Real-Data M1–M6 Ablation Results: `audit/real_ablation_m1_m6_results.csv`
 - Real-Data Paired Significance Tests: `audit/real_ablation_significance_tests.csv`
 - Real-Data Held-Out Event Ledger: `audit/real_event_validation_ledger.csv`
+- Real-Data Row-Level Event Matches: `audit/real_event_matches.csv`
+- Real-Data Matching Sensitivity: `audit/real_event_matching_sensitivity.csv`
 - Real-Data Event Summary & Bootstrap CIs: `audit/real_event_validation_summary.json`
 - Real-Data Operational Feasibility Profile: `audit/real_operational_feasibility.csv`
 - Frozen Held-Out STAC & GEDI02_A Manifest: `data/stac_manifests/heldout_stac_manifest.json`

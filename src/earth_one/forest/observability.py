@@ -135,9 +135,7 @@ def evaluate_forest_observability(
     has_sar = np.any(sar_obs > 0.0)
 
     if has_opt and has_sar:
-        w_opt = config.obs_weights.optical
-        w_sar = config.obs_weights.sar
-        composite = (w_opt * opt_obs + w_sar * sar_obs) / (w_opt + w_sar)
+        composite = 1.0 - (1.0 - np.clip(opt_obs, 0.0, 1.0)) * (1.0 - np.clip(sar_obs, 0.0, 1.0))
     elif has_opt:
         composite = opt_obs
     elif has_sar:

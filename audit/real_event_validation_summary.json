@@ -1,23 +1,52 @@
 {
   "event_matching_summary": {
-    "tp": 40,
-    "fp": 129,
-    "fn": 20,
-    "precision": 0.2367,
-    "recall": 0.6667,
-    "f1": 0.3493,
-    "control_fp_patches": 12
+    "tp": 37,
+    "fp": 102,
+    "fn": 23,
+    "precision": 0.2662,
+    "recall": 0.6167,
+    "f1": 0.3719,
+    "control_fp_patches": 4
   },
   "cluster_bootstrap_95ci": {
     "event_recall_95ci": [
-      0.5454545454545454,
+      0.44772787846481876,
       0.9
     ],
     "median_detection_doy_2023_95ci": [
-      90.0,
+      61.0,
       246.0
     ]
   },
-  "empirical_radar_dividend_pct": 67.8,
-  "peak_rss_mb": 230.2
+  "matching_sensitivity": [
+    {
+      "rule": "Permissive (IoU > 0 or d_centroid <= 100 m)",
+      "tp": 37,
+      "fp": 102,
+      "fn": 23,
+      "precision": 0.2662,
+      "recall": 0.6167,
+      "f1": 0.3719
+    },
+    {
+      "rule": "Moderate (IoU >= 0.10)",
+      "tp": 31,
+      "fp": 108,
+      "fn": 29,
+      "precision": 0.223,
+      "recall": 0.5167,
+      "f1": 0.3116
+    },
+    {
+      "rule": "Strict (IoU >= 0.25)",
+      "tp": 24,
+      "fp": 115,
+      "fn": 36,
+      "precision": 0.1727,
+      "recall": 0.4,
+      "f1": 0.2412
+    }
+  ],
+  "empirical_radar_dividend_pct": 69.9,
+  "peak_rss_mb": 221.4
 }

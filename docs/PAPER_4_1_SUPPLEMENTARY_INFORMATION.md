@@ -178,7 +178,7 @@ The programmatic audit (`earth_one.forest.reference_governance.audit_reference_g
 | **PRODES Amazonia 2023** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.00x | **12.02x** | Agreement represents operational concordance, not in-situ ground truth. Reference MMU is 6.25 ha vs Earth One 0.52 ha. |
 | **MapBiomas Alerta 2023** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 0.15x | **0.19x** | Agreement represents operational concordance. Reference MMU is 0.10 ha (PlanetScope validated). |
 | **GFW Tree Cover Loss** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.50x | **0.17x** | Agreement represents operational concordance. Reference MMU is 0.09 ha (Landsat 30m unclustered). |
-| **USFS FACTS Harvest Audit** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.50x | **0.96x** | Agreement represents operational concordance. Reference MMU is 0.50 ha. |
+| **USFS FACTS Harvest Audit** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Excluded from Oregon attribution inputs)** | 1.50x | **0.96x** | Agreement represents operational concordance. Reference MMU is 0.50 ha. |
 | **Canadian NFDB Wildfire** | `COMPETING_OPERATIONAL_PRODUCT` | False | **None (Passed)** | 1.50x | **1.92x** | Agreement represents operational concordance. Reference MMU is 1.00 ha. |
 | **GEDI L2A/L4A Canopy Drop** | `POTENTIAL_INDEPENDENT_STRUCTURAL_REFERENCE (EXTRACTION PENDING)` | **Pending** | **None (Passed)** | 1.25x | **0.10x** | GEDI02_A granule IDs archived (6 tiles within ±51.6°); authenticated Earthdata HDF5 download and shot-level ΔRH98 extraction pending credentials. |
 
@@ -231,8 +231,6 @@ The complete Layer A ablation suite ($N=30$ runs across 5 biomes $\times$ 6 abla
 | | | **Mode F (Full Earth One)** | **1.0000** | **1.0000** | **1.0000** | **1.0000** | **1.000** | **30.00 ha** | **0.0000** |
 
 ---
-
-<!-- section: portrait -->
 
 ## Supplementary Note 5: Global Hotspot Sampling Frame, Ecozone Stratification, and Analytic Biophysical Carbon Uncertainty Propagation
 
@@ -543,7 +541,7 @@ To assess event-level classification accuracy, we evaluated the heuristic attrib
 ## Supplementary Note 8: Spatial Block Bootstrap Resampling and Uncertainty Bounds
 
 To prevent spatial autocorrelation from artificially compressing confidence intervals, Layer B concordance metrics and area bias factors were estimated using **Spatial Block Bootstrapping**:
-1. Because the five Layer B demonstration fixtures span only $14\text{--}30\text{ ha}$, a $500\text{ m} \times 500\text{ m}$ ($25\text{ ha}$) block cannot yield multiple independent spatial blocks within a single fixture. Accordingly, within-fixture resampling is restricted to $100\text{ m} \times 100\text{ m}$ ($1\text{ ha}$, $5 \times 5\text{ px}$) sub-blocks ($K = 14\text{--}30$ blocks per fixture) strictly to characterize local boundary variance, while multi-site uncertainty is estimated via tile-level cluster bootstrapping across the 7 disturbed held-out tiles ($n_{\text{boot}} = 2{,}000$).
+1. Because the five Layer B demonstration fixtures span only $14\text{--}30\text{ ha}$, a $500\text{ m} \times 500\text{ m}$ ($25\text{ ha}$) block cannot yield multiple independent spatial blocks within a single fixture. Accordingly, within-fixture resampling is restricted to $100\text{ m} \times 100\text{ m}$ ($1\text{ ha}$, $5 \times 5\text{ px}$) sub-blocks—the minimum scale yielding $K \ge 14$ blocks per fixture ($K = 14\text{--}30$)—strictly to characterize local boundary variance, while multi-site uncertainty is estimated via tile-level cluster bootstrapping across the 7 disturbed held-out tiles ($n_{\text{boot}} = 2{,}000$, reflecting limited geographic replication).
 2. For each bootstrap iteration $b \in \{1, \dots, B\}$ ($B = 1,000$), $K$ spatial sub-blocks are sampled with replacement.
 3. Concordance metrics ($F_1^{(b)}$, $\text{IoU}^{(b)}$, $\beta_{\text{area}}^{(b)}$) are computed across the resampled spatial composite.
 4. Two-tailed $95\%$ confidence intervals $[\theta_{0.025}, \theta_{0.975}]$ are derived from the empirical bootstrap distribution percentiles.
@@ -618,7 +616,7 @@ The Earth One Forest engine is structured into 24 self-contained Python modules:
 
 ### 9.3 Cryptographic Package Digest & Release Synchronization
 
-The prior `v1.0.0` release (`dist/zenodo/Earth_One_Forest_v1.0.0.zip`, 81 files, SHA-256 `398800f7ab7a7ef1e8986a89e36aefe04e4413bee209ef33c667275b53a03078`) is archived on Zenodo (Concept DOI `10.5281/zenodo.22732950`, Version v2 `10.5281/zenodo.22737077`). The updated `v2.0.0-dev` stack (adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 59 passing tests) is verified locally via `audit/checksums.sha256` and `audit/paper_tables_manifest.json` and is staged for final remote push and `Earth_One_Forest_v2.0.0.zip` Zenodo deposition.
+The prior `v1.0.0` release (`dist/zenodo/Earth_One_Forest_v1.0.0.zip`, 81 files, SHA-256 `398800f7ab7a7ef1e8986a89e36aefe04e4413bee209ef33c667275b53a03078`) is archived on Zenodo (Concept DOI `10.5281/zenodo.22732950`, Version v2 `10.5281/zenodo.22737077`). The synchronized `v2.0.0` stack (adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 59 passing tests) is pushed to GitHub (`multiepoch-tracking-dev`, tag `v2.0.0`) and verified locally via `audit/checksums.sha256` and `audit/paper_tables_manifest.json`, with `Earth_One_Forest_v2.0.0.zip` staged for final Zenodo DOI assignment.
 
 ---
 
@@ -637,8 +635,16 @@ Representative frozen provenance records from `data/stac_manifests/heldout_stac_
 All real-data tables in Sections 6.3–6.4 trace directly to the following audited outputs:
 1. `audit/real_ablation_m1_m6_results.csv`: Pixel TP/FP/FN, precision, recall, F1, IoU, and undisturbed control false-positive rate ($\text{ha}/100\text{ km}^2$) across modes M1–M6.
 2. `audit/real_ablation_significance_tests.csv`: Paired McNemar $\chi^2$ statistics ($p$-values) and tile-level Wilcoxon signed-rank tests comparing `M6_earth_one_continuous_O` against M1–M5.
-3. `audit/real_event_validation_ledger.csv` & `audit/real_event_validation_summary.json`: Per-tile event counts, pixel concordance, empirical Radar Dividend (`67.8%`), strict 1-to-1 event matching (`TP = 40`, `FP = 129`, `FN = 20`, `control_fp_patches = 12`), cluster-bootstrap 95% CIs (`event_recall = [0.545, 0.900]`, `median_detection_doy_2023 = [90.0, 246.0]` days), and peak RSS (`230.2 MB`).
-4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.09–0.18 s`), and normalized throughput (`3.18–6.04 s/100 km²`).
+3. `audit/real_event_validation_ledger.csv`, `audit/real_event_matches.csv`, `audit/real_event_matching_sensitivity.csv`, & `audit/real_event_validation_summary.json`: Per-tile and row-level event counts, pixel concordance, empirical Radar Dividend (`69.9%`, defined as the proportion of model-confirmed disturbance pixels occurring under $O_{\text{opt}} < 0.35$, including potential false positives), strict 1-to-1 event matching (`TP = 37`, `FP = 102`, `FN = 23`, `control_fp_patches = 4`), cluster-bootstrap 95% CIs (`event_recall = [0.448, 0.900]`, `median_detection_doy_2023 = [61.0, 246.0]` days), and peak RSS (`221.4 MB`).
+4. `audit/real_operational_feasibility.csv`: Per-tile STAC I/O duration (`94.74–141.79 s`), compute time (`0.08–0.17 s`), and normalized throughput (`2.79–5.67 s/100 km²`).
+
+**Supplementary Table S10.1: Event-Matching Sensitivity Across Three 1-to-1 Rules (`audit/real_event_matching_sensitivity.csv`)**
+
+| Matching Rule | TP | FP | FN | Precision | Recall | F1 |
+|---|---:|---:|---:|---:|---:|---:|
+| Permissive (`IoU > 0` or `d_centroid <= 100 m`) | 37 | 102 | 23 | 0.2662 | 0.6167 | 0.3719 |
+| Moderate (`IoU >= 0.10`) | 31 | 108 | 29 | 0.2230 | 0.5167 | 0.3116 |
+| Strict (`IoU >= 0.25`) | 24 | 115 | 36 | 0.1727 | 0.4000 | 0.2412 |
 
 ---
 

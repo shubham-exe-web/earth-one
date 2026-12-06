@@ -71,7 +71,7 @@ def test_manuscript_evidence_hierarchy_safeguards() -> None:
 
     # Verify strict decoupling of Layer A, Layer B, and Global Assessment
     assert "Layer A (Controlled Verification)" in content or "Layer A: Controlled" in content
-    assert "Layer B (Operational Reference Concordance)" in content or "Layer B: Operational" in content
+    assert "Layer B: Reference-Product Interoperability" in content or "Layer B (Reference-Product Interoperability" in content
     assert "COMPETING_OPERATIONAL_PRODUCT" in content
     assert "MMU Disparity Ratio" in content
     assert "PRODES" in content

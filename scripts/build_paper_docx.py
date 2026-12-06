@@ -89,7 +89,7 @@ def format_math_text(text: str) -> str:
     s = s.replace(r'\times', '×').replace(r'\cdot', '·').replace(r'\pm', '±')
     s = s.replace(r'\to', '→').replace(r'\in', '∈').replace(r'\land', '∧')
     s = s.replace(r'\circ', '°').replace(r'\dots', '…').replace(r'\sum', 'Σ')
-    s = s.replace(r'\epsilon', 'ε').replace(r'\_', '_')
+    s = s.replace(r'\epsilon', 'ε').replace(r'\partial', '∂').replace(r'\_', '_')
     s = s.replace(r'\;', ' ').replace(r'\,', ' ')
     for cmd in (r'\exp', r'\min', r'\max', r'\cos', r'\sin', r'\log'):
         s = s.replace(cmd, cmd[1:])

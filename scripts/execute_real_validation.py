@@ -43,7 +43,7 @@ from earth_one.forest.observability import (  # noqa: E402
     compute_sar_observability,
 )
 from scripts.run_ablation_benchmark import fuse_ablation_mode  # noqa: E402
-from scripts.run_event_validation import cluster_bootstrap_ci, match_events  # noqa: E402
+from scripts.run_event_validation import cluster_bootstrap_ci, export_event_match_ledger, match_events  # noqa: E402
 
 STAC_URL = "https://planetarycomputer.microsoft.com/api/stac/v1"
 HANSEN_BASE = "https://storage.googleapis.com/earthenginepartners-hansen/GFC-2023-v1.11"
@@ -52,7 +52,7 @@ MODES = [
     "M2_sar_only_raw",
     "M3_binary_scl_hard_sar_fallback",
     "M4_binary_scl_unweighted_blend",
-    "M5_s2cloudless_threshold_sar",
+    "M5_scl_prob_surrogate_sar",
     "M6_earth_one_continuous_O",
 ]
 
@@ -192,9 +192,10 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         s2_tgt_records = json.loads(str(npz["s2_tgt_meta"]))
         for k, rec in enumerate(s2_tgt_records):
             rec["nbr"] = npz["s2_tgt_nbr"][k]
-            rec["o_opt"] = npz["s2_tgt_o_opt"][k]
-            rec["scl_valid"] = npz["s2_tgt_scl_valid"][k]
             rec["p_cloud"] = npz["s2_tgt_p_cloud"][k]
+            # Apply cached cloud_prob factor onto SCL-weighted optical observability
+            rec["o_opt"] = npz["s2_tgt_o_opt"][k] * np.clip(1.0 - rec["p_cloud"], 0.0, 1.0)
+            rec["scl_valid"] = npz["s2_tgt_scl_valid"][k]
         s1_base_by_orbit = {"ascending": ([], []), "descending": ([], [])}
         for k, (orb, dt) in enumerate(zip(meta["s1_base_orbits"], meta["s1_base_dates"])):
             s1_base_by_orbit[orb][0].append(npz["s1_base_vh"][k])
@@ -286,9 +287,15 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             b12 = read_reprojected_cog(item.assets["B12"].href, dst_shape, dst_transform, dst_crs) / 10000.0
             scl = read_reprojected_cog(item.assets["SCL"].href, dst_shape, dst_transform, dst_crs, Resampling.nearest)
             nbr = compute_normalized_ratio(b08, b12)
-            o_opt = compute_optical_observability(scl=scl.astype(np.int32))
-            scl_valid = np.isin(scl.astype(np.int32), [4, 5, 6, 7])
-            p_cloud = np.where(np.isin(scl.astype(np.int32), [8, 9]), 0.90, np.where(scl.astype(np.int32) == 10, 0.50, 0.05)).astype(np.float32)
+            scl_i = scl.astype(np.int32)
+            scl_valid = np.isin(scl_i, [4, 5, 6, 7])
+            cld_asset = "cloud_probability" if "cloud_probability" in item.assets else ("CLDPRB" if "CLDPRB" in item.assets else None)
+            if cld_asset is not None:
+                p_cloud = np.clip(read_reprojected_cog(item.assets[cld_asset].href, dst_shape, dst_transform, dst_crs) / 100.0, 0.0, 1.0).astype(np.float32)
+            else:
+                print(f"  [STAC fallback] {item.id}: CLDPRB/cloud_probability asset absent; using SCL cloud surrogate")
+                p_cloud = np.where(np.isin(scl_i, [8, 9]), 0.90, np.where(scl_i == 10, 0.50, 0.05)).astype(np.float32)
+            o_opt = compute_optical_observability(scl=scl_i, cloud_prob=p_cloud * 100.0)
             s2_tgt_records.append({
                 "date": item.datetime.strftime("%Y-%m-%d"),
                 "nbr": nbr,
@@ -306,7 +313,10 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             vh_lin = read_reprojected_cog(item.assets["vh"].href, dst_shape, dst_transform, dst_crs)
             vh_db = 10.0 * np.log10(np.clip(vh_lin, 1e-6, None))
             vh_db[np.isnan(vh_lin) | (vh_lin <= 0)] = np.nan
-            o_sar = compute_sar_observability(sar_vh_db=vh_db)
+            inc_val = item.properties.get("view:incidence_angle") or item.properties.get("sat:incidence_angle") or 38.0
+            inc_arr = np.full(vh_db.shape, float(inc_val), dtype=np.float32)
+            rtc_mask = np.zeros(vh_db.shape, dtype=np.uint8)  # Terrain-flattened RTC: binary shadow/layover masks set to 0
+            o_sar = compute_sar_observability(sar_vh_db=vh_db, incidence_angle_deg=inc_arr, layover_shadow_mask=rtc_mask)
             s1_tgt_records.append({
                 "date": item.datetime.strftime("%Y-%m-%d"),
                 "orbit": orb,
@@ -783,9 +793,16 @@ def main() -> None:
 
     pd.DataFrame(tile_summary_rows).to_csv(REPO_ROOT / "audit/real_event_validation_ledger.csv", index=False)
     pd.DataFrame(runtime_rows).to_csv(REPO_ROOT / "audit/real_operational_feasibility.csv", index=False)
+    _, sens_df = export_event_match_ledger(
+        pred_df,
+        ref_df,
+        str(REPO_ROOT / "audit/real_event_matches.csv"),
+        str(REPO_ROOT / "audit/real_event_matching_sensitivity.csv"),
+    )
     (REPO_ROOT / "audit/real_event_validation_summary.json").write_text(json.dumps({
         "event_matching_summary": ev_summary,
         "cluster_bootstrap_95ci": ci,
+        "matching_sensitivity": sens_df.to_dict(orient="records"),
         "empirical_radar_dividend_pct": emp_radar_pct,
         "peak_rss_mb": round(peak_ram_mb, 1),
     }, indent=2))

@@ -46,7 +46,7 @@ def fuse_ablation_mode(
         ).astype(np.float32)
         return e_out, (scl_valid | sar_geom_valid)
 
-    if mode == "M5_s2cloudless_threshold_sar":
+    if mode == "M5_scl_prob_surrogate_sar":
         opt_ok = p_cloud <= 0.30
         w_o = np.where(opt_ok, cfg.weights.optical, 0.0).astype(np.float32)
         w_s = np.where(sar_geom_valid, cfg.weights.sar, 0.0).astype(np.float32)

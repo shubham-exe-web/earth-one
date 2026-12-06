@@ -43,7 +43,7 @@ def test_fuse_ablation_modes_m1_to_m6() -> None:
     assert np.isclose(m3[0, 0], 0.8)
     assert np.isclose(m3[0, 1], 0.2)  # Hard fallback ignores thin-cirrus optical
 
-    m5, _ = fuse_ablation_mode("M5_s2cloudless_threshold_sar", e_opt, e_sar, o_opt, o_sar, scl_valid, sar_geom_valid, p_cloud, DEFAULT_FOREST_CONFIG)
+    m5, _ = fuse_ablation_mode("M5_scl_prob_surrogate_sar", e_opt, e_sar, o_opt, o_sar, scl_valid, sar_geom_valid, p_cloud, DEFAULT_FOREST_CONFIG)
     assert np.isclose(m5[0, 1], 0.2)  # Drops optical since p_cloud > 0.30
 
     m6, m6_valid = fuse_ablation_mode("M6_earth_one_continuous_O", e_opt, e_sar, o_opt, o_sar, scl_valid, sar_geom_valid, p_cloud, DEFAULT_FOREST_CONFIG)
