@@ -1,0 +1,9 @@
+tile_id,biome,cloud_regime,is_control,forest_area_km2,ref_events,pred_events,precision_px,recall_px,f1_px,iou_px,fpr_ha_per_100km2,empirical_radar_dividend_pct
+VAL_SA_AMZ_ACRE,TROPICAL_RAINFOREST,persistent_cloud,False,4.27,4,27,0.3733,0.5493,0.4445,0.2858,12.53,39.7
+VAL_SA_CER_GOIAS,TROPICAL_DRY_SAVANNA,seasonal_haze,False,1.58,1,5,0.1883,0.822,0.3065,0.181,10.55,11.3
+VAL_AF_CON_ORIENTALE,TROPICAL_RAINFOREST,persistent_cloud,False,4.38,29,33,0.3936,0.3527,0.372,0.2285,11.44,75.0
+VAL_SE_BOR_SARAWAK,TROPICAL_RAINFOREST,persistent_cloud,False,4.72,12,34,0.5997,0.4745,0.5298,0.3604,11.63,70.3
+VAL_NA_TEMP_BC,TEMPERATE,partial_cloud,False,2.7,6,24,0.8813,0.3669,0.5181,0.3496,3.69,28.3
+VAL_NA_BOR_ALBERTA,BOREAL_TAIGA,smoke_occluded,False,1.91,1,19,0.0108,0.875,0.0213,0.0107,53.89,99.2
+VAL_EU_BOR_FINLAND,BOREAL_TAIGA,partial_cloud,False,1.86,7,27,0.2578,0.7357,0.3818,0.236,32.7,97.5
+VAL_CTRL_IN_WGHATS,TROPICAL_MOIST_DECIDUOUS,monsoon_cloud_phenology_control,True,4.19,0,12,0.0,0.0,0.0,0.0,12.01,72.1

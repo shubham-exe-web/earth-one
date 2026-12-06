@@ -1,0 +1,31 @@
+mode,pilot_id,regime,precision,recall,f1_score,iou,area_bias_factor,detected_area_ha,false_alarm_rate_cloudy,description
+MODE_A_OPTICAL_ONLY,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,Sentinel-2 delta NBR alone without SAR structural corroboration or persistence.
+MODE_B_SAR_ONLY,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,Sentinel-1 delta VH backscatter drop alone without optical spectral confirmation.
+MODE_C_UNWEIGHTED_BLEND,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,Naive 50/50 additive blend of optical and SAR evidence without dynamic observability.
+MODE_D_BASELINE_GATED,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,Dynamic multimodal evidence fusion with baseline phenology guard (single pass).
+MODE_E_PERSISTENCE_FILTERED,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,Dynamic multimodal fusion + 2-pass temporal persistence verification.
+MODE_F_FULL_EARTH_ONE,AMAZON_PARA_2023,TROPICAL_HUMID_RAINFOREST,0.9500,1.0000,0.9744,0.9500,1.053,20.00,0.0000,"Full Earth One Forest Engine with multimodal fusion, persistence, and MMU clustering."
+MODE_A_OPTICAL_ONLY,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,Sentinel-2 delta NBR alone without SAR structural corroboration or persistence.
+MODE_B_SAR_ONLY,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,Sentinel-1 delta VH backscatter drop alone without optical spectral confirmation.
+MODE_C_UNWEIGHTED_BLEND,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,Naive 50/50 additive blend of optical and SAR evidence without dynamic observability.
+MODE_D_BASELINE_GATED,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,Dynamic multimodal evidence fusion with baseline phenology guard (single pass).
+MODE_E_PERSISTENCE_FILTERED,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,Dynamic multimodal fusion + 2-pass temporal persistence verification.
+MODE_F_FULL_EARTH_ONE,CERRADO_MATOPIBA_2023,SEASONAL_TROPICAL_DRY_FOREST,1.0000,1.0000,1.0000,1.0000,1.000,19.36,0.0000,"Full Earth One Forest Engine with multimodal fusion, persistence, and MMU clustering."
+MODE_A_OPTICAL_ONLY,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,0.0000,0.0000,0.0000,0.0000,0.000,0.00,0.0000,Sentinel-2 delta NBR alone without SAR structural corroboration or persistence.
+MODE_B_SAR_ONLY,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,1.0000,1.0000,1.0000,1.0000,1.000,15.84,0.0000,Sentinel-1 delta VH backscatter drop alone without optical spectral confirmation.
+MODE_C_UNWEIGHTED_BLEND,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,1.0000,0.9495,0.9741,0.9495,0.949,15.04,0.0000,Naive 50/50 additive blend of optical and SAR evidence without dynamic observability.
+MODE_D_BASELINE_GATED,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,1.0000,0.9394,0.9688,0.9394,0.939,14.88,0.0000,Dynamic multimodal evidence fusion with baseline phenology guard (single pass).
+MODE_E_PERSISTENCE_FILTERED,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,1.0000,0.9394,0.9688,0.9394,0.939,14.88,0.0000,Dynamic multimodal fusion + 2-pass temporal persistence verification.
+MODE_F_FULL_EARTH_ONE,SUMATRA_RIAU_2022,PLANTATION_AGROFORESTRY,1.0000,0.9394,0.9688,0.9394,0.939,14.88,0.0000,"Full Earth One Forest Engine with multimodal fusion, persistence, and MMU clustering."
+MODE_A_OPTICAL_ONLY,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,Sentinel-2 delta NBR alone without SAR structural corroboration or persistence.
+MODE_B_SAR_ONLY,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,Sentinel-1 delta VH backscatter drop alone without optical spectral confirmation.
+MODE_C_UNWEIGHTED_BLEND,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,Naive 50/50 additive blend of optical and SAR evidence without dynamic observability.
+MODE_D_BASELINE_GATED,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,Dynamic multimodal evidence fusion with baseline phenology guard (single pass).
+MODE_E_PERSISTENCE_FILTERED,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,Dynamic multimodal fusion + 2-pass temporal persistence verification.
+MODE_F_FULL_EARTH_ONE,OREGON_CASCADES_2022,TEMPERATE_MIXED_CONIFEROUS,1.0000,1.0000,1.0000,1.0000,1.000,14.40,0.0000,"Full Earth One Forest Engine with multimodal fusion, persistence, and MMU clustering."
+MODE_A_OPTICAL_ONLY,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,Sentinel-2 delta NBR alone without SAR structural corroboration or persistence.
+MODE_B_SAR_ONLY,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,Sentinel-1 delta VH backscatter drop alone without optical spectral confirmation.
+MODE_C_UNWEIGHTED_BLEND,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,Naive 50/50 additive blend of optical and SAR evidence without dynamic observability.
+MODE_D_BASELINE_GATED,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,Dynamic multimodal evidence fusion with baseline phenology guard (single pass).
+MODE_E_PERSISTENCE_FILTERED,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,Dynamic multimodal fusion + 2-pass temporal persistence verification.
+MODE_F_FULL_EARTH_ONE,BOREAL_NWT_2023,BOREAL_TAIGA,1.0000,1.0000,1.0000,1.0000,1.000,30.00,0.0000,"Full Earth One Forest Engine with multimodal fusion, persistence, and MMU clustering."

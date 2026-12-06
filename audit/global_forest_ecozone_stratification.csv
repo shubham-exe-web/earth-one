@@ -1,0 +1,8 @@
+ecozone,display_name,baseline_forest_area_mha,total_disturbance_mha,forest_loss_mha,forest_degradation_mha,mean_biomass_density_mg_per_ha,aboveground_carbon_loss_mt_c,co2_equivalent_emissions_mt_co2e,radar_dividend_mha,provenance_hash
+TROPICAL_RAINFOREST,Tropical Humid Evergreen Rainforest,1420.0,10.08,6.85,2.22,280.0,1018.56,3734.74,6.17,f7ad2ce62720
+TROPICAL_MOIST_DECIDUOUS,Tropical Moist Deciduous Forest,410.0,1.97,1.18,0.49,180.0,116.66,427.77,0.92,2630a531e589
+TROPICAL_DRY_SAVANNA,Tropical Dry Forest & Savanna Woodland,380.0,7.15,4.86,1.57,95.0,245.02,898.41,1.94,53203acbb8c3
+SUBTROPICAL,Subtropical Humid & Dry Forest,310.0,3.53,2.12,0.88,140.0,162.71,596.62,1.44,6f951d25630e
+TEMPERATE,Temperate Oceanic & Continental Forest,720.0,4.01,2.41,1.00,160.0,211.33,774.88,1.98,506ceba811c9
+BOREAL_TAIGA,Boreal Coniferous Taiga & Peatland,1160.0,9.22,5.35,2.49,85.0,253.38,929.06,5.01,721c7fa170e6
+MANGROVE,Coastal Mangrove Ecosystems,15.0,1.51,0.90,0.38,220.0,109.09,399.99,0.87,8b991ef110da

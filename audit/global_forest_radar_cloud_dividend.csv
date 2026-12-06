@@ -1,0 +1,7 @@
+continent,total_disturbance_mha,sar_detected_under_clouds_mha,cloud_dividend_percentage,primary_optical_blindspot_driver
+SOUTH_AMERICA,11.17,4.84,43.3%,Amazon Basin deep convective clouds & rainy season
+AFRICA,6.25,3.13,50.0%,Equatorial Congo Basin persistent low stratus & cirrus
+SOUTHEAST_ASIA,3.28,1.93,59.0%,"Sundaland tropical peat haze, monsoonal squalls"
+NORTH_AMERICA,7.07,3.29,46.5%,Boreal wildfire smoke plumes & coastal fog
+EURASIA,9.45,5.03,53.2%,Siberian taiga smoke cover & high-latitude cloud deck
+OCEANIA,0.25,0.12,49.3%,Eucalyptus bushfire smoke blankets & tropical cyclones

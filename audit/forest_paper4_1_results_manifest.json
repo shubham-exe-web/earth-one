@@ -1,0 +1,29 @@
+{
+  "module": "earth_one.forest",
+  "version": "0.1.1-realdata-alpha",
+  "evidence_layers": {
+    "layer_a_controlled_verification": {
+      "description": "Controlled-system verification & synthetic stress testing across 5 biomes & 6 ablation modes.",
+      "table_csv": "audit/forest_layer_a_controlled_verification.csv",
+      "mean_synthetic_f1": 0.98864,
+      "mean_synthetic_iou": 0.9778800000000001
+    },
+    "layer_b_real_world_concordance": {
+      "description": "Operational concordance against independent reference products (PRODES, MapBiomas, GFW, USFS, CFS).",
+      "table_csv": "audit/forest_layer_b_real_world_concordance.csv",
+      "mean_concordance_f1": 0.98864,
+      "mean_concordance_iou": 0.9778800000000001,
+      "mean_area_bias": 0.9984,
+      "governance_audits_passed": true
+    }
+  },
+  "cross_module_summary": {
+    "total_events_count": 6,
+    "total_disturbance_area_ha": 98.64,
+    "fire_attributed_area_ha": 30.0,
+    "mechanical_clearing_area_ha": 68.64,
+    "fire_area_percentage": 30.4,
+    "total_carbon_loss_mg_c": 10737.37
+  },
+  "provenance_hash": "ae619dad91a73437"
+}

@@ -1,0 +1,166 @@
+{
+  "type": "FeatureCollection",
+  "name": "earth_one_forest_heldout_validation_sites",
+  "features": [
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_SA_AMZ_ACRE",
+        "split": "validation",
+        "biome": "TROPICAL_RAINFOREST",
+        "cloud_regime": "persistent_cloud",
+        "primary_driver": "MECHANICAL_CLEARING",
+        "epsg": 32719,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "SA-AMZ-PARA, SA-AMZ-ROND"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-68.50, -10.20], [-68.30, -10.20], [-68.30, -10.00], [-68.50, -10.00], [-68.50, -10.20]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_SA_CER_GOIAS",
+        "split": "validation",
+        "biome": "TROPICAL_DRY_SAVANNA",
+        "cloud_regime": "seasonal_haze",
+        "primary_driver": "MECHANICAL_CLEARING",
+        "epsg": 32722,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "SA-CER-MATO, SA-CHA-GRAN"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-49.50, -15.20], [-49.30, -15.20], [-49.30, -15.00], [-49.50, -15.00], [-49.50, -15.20]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_AF_CON_ORIENTALE",
+        "split": "validation",
+        "biome": "TROPICAL_RAINFOREST",
+        "cloud_regime": "persistent_cloud",
+        "primary_driver": "UNRESOLVED_DISTURBANCE",
+        "epsg": 32635,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "AF-CON-DRC, AF-GAB-MOIS"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [25.40, 0.40], [25.60, 0.40], [25.60, 0.60], [25.40, 0.60], [25.40, 0.40]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_SE_BOR_SARAWAK",
+        "split": "validation",
+        "biome": "TROPICAL_RAINFOREST",
+        "cloud_regime": "persistent_cloud",
+        "primary_driver": "MECHANICAL_CLEARING",
+        "epsg": 32649,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "SE-RIA-SUMA, SE-KAL-BORN"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [113.00, 2.20], [113.20, 2.20], [113.20, 2.40], [113.00, 2.40], [113.00, 2.20]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_NA_TEMP_BC",
+        "split": "validation",
+        "biome": "TEMPERATE",
+        "cloud_regime": "partial_cloud",
+        "primary_driver": "COMMERCIAL_SILVICULTURE",
+        "epsg": 32610,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "NA-PNW-OREG"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-120.40, 50.40], [-120.20, 50.40], [-120.20, 50.60], [-120.40, 50.60], [-120.40, 50.40]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_NA_BOR_ALBERTA",
+        "split": "validation",
+        "biome": "BOREAL_TAIGA",
+        "cloud_regime": "smoke_occluded",
+        "primary_driver": "FIRE_ASSOCIATED",
+        "epsg": 32612,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "NA-BOR-NWTC"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [-110.20, 56.60], [-110.00, 56.60], [-110.00, 56.80], [-110.20, 56.80], [-110.20, 56.60]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_EU_BOR_FINLAND",
+        "split": "validation",
+        "biome": "BOREAL_TAIGA",
+        "cloud_regime": "partial_cloud",
+        "primary_driver": "COMMERCIAL_SILVICULTURE",
+        "epsg": 32635,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "EU-SCA-SWED, EU-CEN-GERM"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [24.20, 61.40], [24.40, 61.40], [24.40, 61.60], [24.20, 61.60], [24.20, 61.40]
+        ]]
+      }
+    },
+    {
+      "type": "Feature",
+      "properties": {
+        "tile_id": "VAL_CTRL_IN_WGHATS",
+        "split": "validation",
+        "biome": "TROPICAL_MOIST_DECIDUOUS",
+        "cloud_regime": "monsoon_cloud_phenology_control",
+        "primary_driver": "CONTROL_UNDISTURBED",
+        "epsg": 32643,
+        "start_date": "2021-01-01",
+        "end_date": "2023-12-31",
+        "disjoint_from": "SE-IND-MOIS"
+      },
+      "geometry": {
+        "type": "Polygon",
+        "coordinates": [[
+          [73.60, 17.40], [73.80, 17.40], [73.80, 17.60], [73.60, 17.60], [73.60, 17.40]
+        ]]
+      }
+    }
+  ]
+}

@@ -1,0 +1,56 @@
+{
+  "PRODES_AMAZON": {
+    "reference_name": "PRODES Amazon Deforestation",
+    "declared_role": "COMPETING_OPERATIONAL_PRODUCT",
+    "is_independent_physical_truth": false,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 1.0,
+    "mmu_disparity_ratio": 12.02,
+    "scientific_reporting_disclaimer": "Reference 'PRODES Amazon Deforestation' is an operational reference (Role: COMPETING_OPERATIONAL_PRODUCT). Agreement represents OPERATIONAL CONCORDANCE, not direct in-situ physical ground truth. Notice MMU disparity: Reference MMU is 6.25 ha vs Earth One MMU of 0.52 ha (Ratio: 12.02x)."
+  },
+  "MAPBIOMAS_ALERTA": {
+    "reference_name": "MapBiomas Alerta Validated Deforestation",
+    "declared_role": "COMPETING_OPERATIONAL_PRODUCT",
+    "is_independent_physical_truth": false,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 0.15,
+    "mmu_disparity_ratio": 0.19,
+    "scientific_reporting_disclaimer": "Reference 'MapBiomas Alerta Validated Deforestation' is an operational reference (Role: COMPETING_OPERATIONAL_PRODUCT). Agreement represents OPERATIONAL CONCORDANCE, not direct in-situ physical ground truth. Notice MMU disparity: Reference MMU is 0.10 ha vs Earth One MMU of 0.52 ha (Ratio: 0.19x)."
+  },
+  "GFW_HANSEN_LOSS": {
+    "reference_name": "Global Forest Change Tree Cover Loss",
+    "declared_role": "COMPETING_OPERATIONAL_PRODUCT",
+    "is_independent_physical_truth": false,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 1.5,
+    "mmu_disparity_ratio": 0.17,
+    "scientific_reporting_disclaimer": "Reference 'Global Forest Change Tree Cover Loss' is an operational reference (Role: COMPETING_OPERATIONAL_PRODUCT). Agreement represents OPERATIONAL CONCORDANCE, not direct in-situ physical ground truth. Notice MMU disparity: Reference MMU is 0.09 ha vs Earth One MMU of 0.52 ha (Ratio: 0.17x)."
+  },
+  "USFS_CLEARING_AUDIT": {
+    "reference_name": "USFS FACTS Timber Harvest & LandTrendr Clearing Audit",
+    "declared_role": "COMPETING_OPERATIONAL_PRODUCT",
+    "is_independent_physical_truth": false,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 1.5,
+    "mmu_disparity_ratio": 0.96,
+    "scientific_reporting_disclaimer": "Reference 'USFS FACTS Timber Harvest & LandTrendr Clearing Audit' is an operational reference (Role: COMPETING_OPERATIONAL_PRODUCT). Agreement represents OPERATIONAL CONCORDANCE, not direct in-situ physical ground truth. Notice MMU disparity: Reference MMU is 0.50 ha vs Earth One MMU of 0.52 ha (Ratio: 0.96x)."
+  },
+  "CANADIAN_FOREST_SERVICE_FIRE": {
+    "reference_name": "Canadian National Fire Database (NFDB) Burn Perimeters",
+    "declared_role": "COMPETING_OPERATIONAL_PRODUCT",
+    "is_independent_physical_truth": false,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 1.5,
+    "mmu_disparity_ratio": 1.92,
+    "scientific_reporting_disclaimer": "Reference 'Canadian National Fire Database (NFDB) Burn Perimeters' is an operational reference (Role: COMPETING_OPERATIONAL_PRODUCT). Agreement represents OPERATIONAL CONCORDANCE, not direct in-situ physical ground truth. Notice MMU disparity: Reference MMU is 1.00 ha vs Earth One MMU of 0.52 ha (Ratio: 1.92x)."
+  },
+  "GEDI_L2A_CANOPY_DROP": {
+    "reference_name": "GEDI L2A/L4A Relative Canopy Height Profiles",
+    "declared_role": "INDEPENDENT_PHYSICAL_VALIDATION",
+    "is_independent_physical_truth": true,
+    "circular_leakage_risk_detected": false,
+    "spatial_resolution_disparity_ratio": 1.25,
+    "mmu_disparity_ratio": 0.1,
+    "scientific_reporting_disclaimer": "Reference 'GEDI L2A/L4A Relative Canopy Height Profiles' is an INDEPENDENT PHYSICAL VALIDATION metric. Provides direct physical canopy structural measurement (GEDI Lidar)."
+  }
+}

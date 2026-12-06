@@ -1,0 +1,23 @@
+{
+  "event_matching_summary": {
+    "tp": 40,
+    "fp": 129,
+    "fn": 20,
+    "precision": 0.2367,
+    "recall": 0.6667,
+    "f1": 0.3493,
+    "control_fp_patches": 12
+  },
+  "cluster_bootstrap_95ci": {
+    "event_recall_95ci": [
+      0.5454545454545454,
+      0.9
+    ],
+    "median_detection_doy_2023_95ci": [
+      90.0,
+      246.0
+    ]
+  },
+  "empirical_radar_dividend_pct": 67.8,
+  "peak_rss_mb": 230.2
+}

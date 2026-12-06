@@ -1,0 +1,6 @@
+comparison,m6_only_correct_px,baseline_only_correct_px,mcnemar_stat,mcnemar_p_value,mean_tile_f1_delta,wilcoxon_p_value
+M6 vs M1_optical_binary_scl,10748,11558,29.341,6.069684531711557e-08,-0.0847,0.15625
+M6 vs M2_sar_only_raw,8211,1779,4139.916,0.0,0.0737,0.015625
+M6 vs M3_binary_scl_hard_sar_fallback,5854,4678,131.0886,2.3679936774181986e-30,-0.0414,0.578125
+M6 vs M4_binary_scl_unweighted_blend,220,132,21.5028,3.533048700087407e-06,0.0025,0.15625
+M6 vs M5_s2cloudless_threshold_sar,190,411,80.5324,2.859705842145538e-19,-0.0038,0.015625

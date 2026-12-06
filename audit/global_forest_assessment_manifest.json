@@ -1,0 +1,39 @@
+{
+  "module": "earth_one.forest.global",
+  "assessment_year": 2023,
+  "total_global_forest_area_mha": 4060.0,
+  "total_global_disturbance_mha": 37.47,
+  "global_forest_loss_clearing_mha": 23.69,
+  "global_forest_degradation_mha": 9.04,
+  "global_temporary_disturbance_mha": 4.76,
+  "global_unresolved_disturbance_mha": 13.79,
+  "causal_attribution": {
+    "fire_associated_loss_mha": 6.14,
+    "mechanical_clearing_mha": 11.19,
+    "commercial_silviculture_mha": 6.33,
+    "unresolved_disturbance_mha": 13.79,
+    "fire_share_percentage": 25.9
+  },
+  "greenhouse_gas_ledger": {
+    "total_carbon_loss_mt_c": 2116.78,
+    "total_co2_equivalent_emissions_mt_co2e": 7761.47,
+    "biophysical_carbon_uncertainty": {
+      "carbon_loss_uncertainty_mt_c": 242.11,
+      "relative_uncertainty_pct": 11.4,
+      "ci95_low_mt_c": 1642.21,
+      "ci95_high_mt_c": 2591.29,
+      "co2_uncertainty_mt_co2e": 887.74,
+      "area_variance_fraction": 0.247,
+      "biomass_variance_fraction": 0.695,
+      "degradation_factor_variance_fraction": 0.019,
+      "carbon_fraction_variance_fraction": 0.039
+    }
+  },
+  "multimodal_radar_dividend": {
+    "total_cloud_pierced_disturbance_mha": 18.34,
+    "global_radar_dividend_percentage": 48.9
+  },
+  "continents_assessed": 6,
+  "ecozones_assessed": 7,
+  "provenance_hash": "afce48c1300d4a55"
+}

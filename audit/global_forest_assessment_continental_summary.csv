@@ -1,0 +1,7 @@
+continent,total_forest_area_mha,total_disturbance_area_mha,forest_loss_clearing_mha,forest_degradation_mha,temporary_disturbance_mha,fire_associated_loss_mha,mechanical_clearing_mha,commercial_silviculture_mha,unresolved_disturbance_mha,aboveground_carbon_loss_mt_c,co2_equivalent_emissions_mt_co2e,radar_dividend_detected_mha,radar_dividend_pct,provenance_hash
+SOUTH_AMERICA,844.0,11.17,7.52,2.49,1.17,1.53,5.09,0.90,3.65,715.45,2623.33,4.84,43.3,46ce0f5d65ee
+AFRICA,636.0,6.25,4.13,1.42,0.70,0.90,2.74,0.48,2.13,473.53,1736.26,3.13,50.0,d386354a431f
+SOUTHEAST_ASIA,285.0,3.28,2.16,0.75,0.37,0.61,1.31,0.23,1.12,300.36,1101.32,1.93,59.0,84dfe96d9a2d
+NORTH_AMERICA,757.0,7.07,4.20,1.81,1.06,1.26,0.88,2.06,2.87,297.90,1092.28,3.29,46.5,c1527ebbf0ac
+EURASIA,1350.0,9.45,5.53,2.51,1.42,1.74,1.13,2.65,3.92,316.34,1159.90,5.03,53.2,869c5189293b
+OCEANIA,188.0,0.25,0.15,0.06,0.04,0.10,0.04,0.01,0.10,13.20,48.38,0.12,49.3,9855b9f13dee
