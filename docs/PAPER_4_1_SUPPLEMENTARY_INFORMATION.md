@@ -392,7 +392,7 @@ Based on peer-reviewed remote sensing and allometric literature, and synchronize
 2. **Sub-Canopy Degradation Area ($cv_{\text{degrad}} = 0.15$, $15\%$ error)**: Reflects higher boundary and sub-canopy detection uncertainty relative to complete clearing.
 3. **Aboveground Biomass Density ($cv_{\text{biomass}} = 0.18$, $18\%$ error)**: Reflects spatial heterogeneity and tree height-to-biomass allometric error across continental ecozones (Santoro & Cartus, 2021; Dubayah et al., 2020).
 4. **Sub-Canopy Degradation Severity Factor ($\sigma_{\text{deg}} = 0.10$ on $f_{\text{deg}} = 0.40$)**: Reflects field-measured selective logging and understory burn severity range ($f_{\text{deg}} \in [0.30, 0.50]$).
-5. **Wood Carbon Fraction ($\sigma_{C_{\text{frac}}} = 0.02$ on $C_{\text{frac}} = 0.47$)**: Standard IPCC Tier-1 wood carbon fraction variation ($0.47 \pm 0.02$).
+5. **Wood Carbon Fraction** (σ_C,frac = 0.02 on C_frac = 0.47): Standard IPCC Tier-1 wood carbon fraction variation (0.47 ± 0.02).
 
 #### Uncertainty Budget and Variance Attribution
 Executing `propagate_carbon_uncertainty` (`src/earth_one/forest/global_assessment.py`) yields:
@@ -579,7 +579,7 @@ The Earth One Forest engine is structured into 24 self-contained Python modules:
 
 ### 9.2 Automated Verification Test Suite (`tests/forest/`)
 
-**Supplementary Table S9.1: Automated Verification Test Suite Inventory (`tests/forest/`, 59 Test Cases)**
+**Supplementary Table S9.1: Automated Verification Test Suite Inventory (`tests/forest/`, 60 Test Cases)**
 
 | Test File | Test Functions | Scope / Invariant Verified | Status |
 |---|:---:|---|:---:|
@@ -605,14 +605,14 @@ The Earth One Forest engine is structured into 24 self-contained Python modules:
 | `test_forest_real_evaluation.py` | 2 | Layer B concordance execution and bootstrap CI validity | **PASSED** |
 | `test_forest_global.py` | 5 | Continental ledgers, ecozone biomass sums, radar dividend, Taylor & Monte Carlo uncertainty | **PASSED** |
 | `test_paper4_1_data_integrity.py` | 10 | Strict 2023 lock, zero non-2023 regression, canonical parameters, biophysical carbon caveats, empirical sensitivity | **PASSED** |
-| `test_validation_and_ablation_scripts.py` | 3 | M1–M6 ablation dispatch, McNemar/Wilcoxon tests, event matching, cluster bootstrap CIs, GEDI $\Delta\text{RH98}$ | **PASSED** |
-| **TOTAL** | **59** | **All Green (`reproduce_paper.py --mode quick`)** | **ALL GREEN** |
+| `test_validation_and_ablation_scripts.py` | 4 | M1–M6 ablation dispatch, McNemar/Wilcoxon tests, event matching, cluster bootstrap CIs, GEDI $\Delta\text{RH98}$, fresh-vs-cached `process_tile()` parity | **PASSED** |
+| **TOTAL** | **60** | **All Green (`reproduce_paper.py --mode quick`)** | **ALL GREEN** |
 
 ---
 
 ### 9.3 Cryptographic Package Digest & Release Synchronization
 
-The prior `v1.0.0` release (`dist/zenodo/Earth_One_Forest_v1.0.0.zip`, 81 files, SHA-256 `398800f7ab7a7ef1e8986a89e36aefe04e4413bee209ef33c667275b53a03078`) is archived on Zenodo (Concept DOI `10.5281/zenodo.22732950`, Version v2 `10.5281/zenodo.22737077`). The synchronized `v2.0.0` stack (adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 59 passing tests) is pushed to GitHub (`multiepoch-tracking-dev`, tag `v2.0.0`) and verified locally via `audit/checksums.sha256` and `audit/paper_tables_manifest.json`, with `Earth_One_Forest_v2.0.0.zip` staged for final Zenodo DOI assignment.
+The prior `v1.0.0` release (`dist/zenodo/Earth_One_Forest_v1.0.0.zip`, 81 files, SHA-256 `398800f7ab7a7ef1e8986a89e36aefe04e4413bee209ef33c667275b53a03078`) is archived on Zenodo (Concept DOI `10.5281/zenodo.22732950`, Version v2 `10.5281/zenodo.22737077`). The synchronized `v2.0.0` stack (adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 60 passing tests) is pushed to GitHub (`multiepoch-tracking-dev`, tag `v2.0.0`) and verified locally via `audit/checksums.sha256` and `audit/paper_tables_manifest.json`, with `Earth_One_Forest_v2.0.0.zip` staged for final Zenodo DOI assignment.
 
 ---
 

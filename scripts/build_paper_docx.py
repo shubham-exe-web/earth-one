@@ -327,17 +327,20 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
         avail_width_in = 9.4
         switched_to_landscape = True
 
-    col_weights = []
-    for col_idx in range(num_cols):
-        h_text = header_cells[col_idx]
-        h_len = len(h_text)
-        d_lens = [len(r[col_idx]) for r in data_rows] if data_rows else [h_len]
-        max_d = max(d_lens) if d_lens else h_len
-        avg_d = sum(d_lens) / max(len(d_lens), 1)
-        eff = max(h_len * 0.75, avg_d * 0.85, max_d * 0.5, 4.0)
-        if col_idx == 0 and h_text == "Tile ID":
-            eff *= 1.45
-        col_weights.append(eff ** 0.75)
+    if header_cells and header_cells[0] == "Reference Name" and num_cols == 7:
+        col_weights = [2.2, 2.8, 1.0, 1.8, 1.0, 1.0, 4.2]
+    else:
+        col_weights = []
+        for col_idx in range(num_cols):
+            h_text = header_cells[col_idx]
+            h_len = len(h_text)
+            d_lens = [len(r[col_idx]) for r in data_rows] if data_rows else [h_len]
+            max_d = max(d_lens) if d_lens else h_len
+            avg_d = sum(d_lens) / max(len(d_lens), 1)
+            eff = max(h_len * 0.75, avg_d * 0.85, max_d * 0.5, 4.0)
+            if col_idx == 0 and h_text == "Tile ID":
+                eff *= 1.45
+            col_weights.append(eff ** 0.75)
 
     tot_weight = sum(col_weights)
     col_widths = [Inches(avail_width_in * (w / tot_weight)) for w in col_weights]
@@ -387,6 +390,7 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
         p.paragraph_format.space_before = Pt(0)
         p.paragraph_format.space_after = Pt(0)
         p.paragraph_format.line_spacing = 1.0
+        p.paragraph_format.keep_with_next = True
         add_formatted_runs(p, text, default_bold=True, default_color=COLOR_WHITE)
         for r in p.runs:
             r.font.size = hdr_font_size
@@ -412,6 +416,7 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
             p.paragraph_format.space_before = Pt(0)
             p.paragraph_format.space_after = Pt(0)
             p.paragraph_format.line_spacing = 1.02
+            p.paragraph_format.keep_with_next = False
             
             clean_cell = cell_value.replace(r'\_', '_').replace(r'\*', '*')
             add_formatted_runs(p, clean_cell, default_color=COLOR_DARK)
@@ -447,26 +452,37 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
     code_block_lines = []
     in_table = False
     table_lines = []
-    
+    in_references = False
+
+    def _strip_trailing_empty_paras():
+        while doc.paragraphs and doc.paragraphs[-1].text.strip() == "" and len(doc.paragraphs[-1]._element.xpath(".//w:drawing")) == 0:
+            el = doc.paragraphs[-1]._element
+            el.getparent().remove(el)
+
     while i < len(lines):
         line = lines[i]
         stripped = line.strip()
-        
+
+        if stripped.startswith("## References") or stripped.startswith("## Supplementary References"):
+            in_references = True
+
         if stripped == "<!-- section: landscape -->":
             if in_table and table_lines:
                 render_markdown_table(doc, table_lines)
                 in_table = False
                 table_lines = []
-            sec = doc.add_section(WD_SECTION.NEW_PAGE)
-            sec.orientation = WD_ORIENTATION.LANDSCAPE
-            sec.page_width = Inches(11.0)
-            sec.page_height = Inches(8.5)
-            sec.top_margin = Inches(0.8)
-            sec.bottom_margin = Inches(0.8)
-            sec.left_margin = Inches(0.8)
-            sec.right_margin = Inches(0.8)
-            sec.header.is_linked_to_previous = True
-            sec.footer.is_linked_to_previous = True
+            if doc.sections[-1].orientation != WD_ORIENTATION.LANDSCAPE:
+                _strip_trailing_empty_paras()
+                sec = doc.add_section(WD_SECTION.NEW_PAGE)
+                sec.orientation = WD_ORIENTATION.LANDSCAPE
+                sec.page_width = Inches(11.0)
+                sec.page_height = Inches(8.5)
+                sec.top_margin = Inches(0.8)
+                sec.bottom_margin = Inches(0.8)
+                sec.left_margin = Inches(0.8)
+                sec.right_margin = Inches(0.8)
+                sec.header.is_linked_to_previous = True
+                sec.footer.is_linked_to_previous = True
             i += 1
             continue
 
@@ -475,16 +491,18 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
                 render_markdown_table(doc, table_lines)
                 in_table = False
                 table_lines = []
-            sec = doc.add_section(WD_SECTION.NEW_PAGE)
-            sec.orientation = WD_ORIENTATION.PORTRAIT
-            sec.page_width = Inches(8.5)
-            sec.page_height = Inches(11.0)
-            sec.top_margin = Inches(1.0)
-            sec.bottom_margin = Inches(1.0)
-            sec.left_margin = Inches(1.0)
-            sec.right_margin = Inches(1.0)
-            sec.header.is_linked_to_previous = True
-            sec.footer.is_linked_to_previous = True
+            if doc.sections[-1].orientation != WD_ORIENTATION.PORTRAIT:
+                _strip_trailing_empty_paras()
+                sec = doc.add_section(WD_SECTION.NEW_PAGE)
+                sec.orientation = WD_ORIENTATION.PORTRAIT
+                sec.page_width = Inches(8.5)
+                sec.page_height = Inches(11.0)
+                sec.top_margin = Inches(1.0)
+                sec.bottom_margin = Inches(1.0)
+                sec.left_margin = Inches(1.0)
+                sec.right_margin = Inches(1.0)
+                sec.header.is_linked_to_previous = True
+                sec.footer.is_linked_to_previous = True
             i += 1
             continue
 
@@ -657,9 +675,9 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
             p = doc.add_paragraph()
             p.paragraph_format.left_indent = Inches(0.30)
             p.paragraph_format.first_line_indent = Inches(-0.20)
-            p.paragraph_format.space_before = Pt(1)
-            p.paragraph_format.space_after = Pt(2)
-            p.paragraph_format.line_spacing = 1.15
+            p.paragraph_format.space_before = Pt(0) if in_references else Pt(1)
+            p.paragraph_format.space_after = Pt(1.5) if in_references else Pt(2)
+            p.paragraph_format.line_spacing = 1.05 if in_references else 1.15
             nrun = p.add_run(f"{num_idx}. ")
             nrun.bold = True
             nrun.font.name = 'Calibri'
