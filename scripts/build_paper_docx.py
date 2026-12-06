@@ -129,6 +129,31 @@ def format_math_text(text: str) -> str:
     return s
 
 
+def add_math_runs(paragraph, math_str: str, font_size=None, color=COLOR_DARK, bold=False, italic=True):
+    """Render math string into native Word runs with subscript/superscript formatting and zero raw braces."""
+    s = format_math_text(math_str)
+    # Restore ^0, _2, ^2, ^3 if needed or handle uniformly via native Word sub/superscript
+    parts = re.split(r'(_\{[^}]+\}|_[A-Za-z0-9]+|\^\{[^}]+\}|\^[A-Za-z0-9]+)', s)
+    for part in parts:
+        if not part:
+            continue
+        r = paragraph.add_run()
+        r.font.name = 'Cambria Math'
+        r.italic = italic
+        r.bold = bold
+        r.font.color.rgb = color
+        if font_size is not None:
+            r.font.size = font_size
+        if part.startswith('_'):
+            r.font.subscript = True
+            r.text = part[1:].lstrip('{').rstrip('}')
+        elif part.startswith('^'):
+            r.font.superscript = True
+            r.text = part[1:].lstrip('{').rstrip('}')
+        else:
+            r.text = part.replace('{', '').replace('}', '')
+
+
 def add_formatted_runs(paragraph, text: str, default_bold=False, default_italic=False, default_color=COLOR_DARK):
     """Parse inline markdown formatting (**bold**, *italic*, links, `code`, math $...$) and add runs."""
     text = text.replace(r'\_', '_').replace(r'\*', '*')
@@ -181,9 +206,8 @@ def add_formatted_runs(paragraph, text: str, default_bold=False, default_italic=
                 run.font.superscript = True
                 run.text = sup_match.group(1)
             else:
-                run.italic = True
-                run.font.name = 'Cambria Math'
-                run.text = format_math_text(inner)
+                paragraph._p.remove(run._r)
+                add_math_runs(paragraph, inner, color=default_color, bold=default_bold, italic=True)
         elif token.startswith('[') and '](' in token and token.endswith(')'):
             m = re.match(r'\[([^\]]+)\]\(([^)]+)\)', token)
             if m:
@@ -306,6 +330,8 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
         max_d = max(d_lens) if d_lens else h_len
         avg_d = sum(d_lens) / max(len(d_lens), 1)
         eff = max(h_len * 0.75, avg_d * 0.85, max_d * 0.5, 4.0)
+        if col_idx == 0 and h_text == "Tile ID":
+            eff *= 1.45
         col_weights.append(eff ** 0.75)
 
     tot_weight = sum(col_weights)
@@ -385,7 +411,7 @@ def render_markdown_table(doc: docx.Document, table_lines: list[str]):
             clean_cell = cell_value.replace(r'\_', '_').replace(r'\*', '*')
             add_formatted_runs(p, clean_cell, default_color=COLOR_DARK)
             for r in p.runs:
-                r.font.size = data_font_size
+                r.font.size = Pt(7.5) if (col_idx == 0 and header_cells[0] == "Tile ID") else data_font_size
 
     spacer = doc.add_paragraph()
     spacer.paragraph_format.space_after = Pt(4)
@@ -519,11 +545,7 @@ def build_docx_from_markdown(md_path: Path, output_docx_path: Path, doc_title: s
             p.alignment = WD_ALIGN_PARAGRAPH.CENTER
             p.paragraph_format.space_before = Pt(6)
             p.paragraph_format.space_after = Pt(6)
-            run = p.add_run(format_math_text(math_text))
-            run.font.name = 'Cambria Math'
-            run.font.size = Pt(11.0)
-            run.italic = True
-            run.font.color.rgb = COLOR_PRIMARY
+            add_math_runs(p, math_text, font_size=Pt(11.0), color=COLOR_PRIMARY, italic=True)
             i += 1
             continue
 

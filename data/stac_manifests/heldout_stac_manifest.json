@@ -36,6 +36,8 @@
         "S2A_MSIL2A_20231117T144731_R139_T19LEJ_20241103T085448",
         "S2A_MSIL2A_20231227T144731_R139_T19LEJ_20231227T201712"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1B_IW_GRDH_1SDV_20210104T101333_20210104T101402_025003_02F9D5_rtc",
         "S1B_IW_GRDH_1SDV_20210305T101331_20210305T101400_025878_031624_rtc",
@@ -113,6 +115,8 @@
         "S2A_MSIL2A_20231123T133141_R081_T22LFJ_20241022T210022",
         "S2B_MSIL2A_20231228T133149_R081_T22LFJ_20231228T171117"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1A_IW_GRDH_1SDV_20210108T085325_20210108T085350_036044_043955_rtc",
         "S1A_IW_GRDH_1SDV_20210402T085324_20210402T085349_037269_0463F7_rtc",
@@ -190,6 +194,8 @@
         "S2A_MSIL2A_20231119T083231_R021_T35NLA_20241027T220002",
         "S2A_MSIL2A_20231229T083351_R021_T35NLA_20231229T133507"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1A_IW_GRDH_1SDV_20210101T040117_20210101T040142_035939_0435A2_rtc",
         "S1A_IW_GRDH_1SDV_20210314T040115_20210314T040140_036989_045A3E_rtc",
@@ -267,6 +273,8 @@
         "S2A_MSIL2A_20231124T024021_R089_T49NGC_20240926T230451",
         "S2B_MSIL2A_20231229T024119_R089_T49NGC_20231229T064143"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1A_IW_GRDH_1SDV_20210106T221454_20210106T221519_036023_04388F_rtc",
         "S1A_IW_GRDH_1SDV_20210319T221453_20210319T221518_037073_045D28_rtc",
@@ -344,6 +352,8 @@
         "S2A_MSIL2A_20231121T191711_R056_T10UFB_20231121T232448",
         "S2A_MSIL2A_20231231T191811_R056_T10UFA_20231231T233907"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1B_IW_GRDH_1SDV_20210103T141208_20210103T141233_024991_02F96E_rtc",
         "S1B_IW_GRDH_1SDV_20210304T141206_20210304T141231_025866_0315BB_rtc",
@@ -421,6 +431,8 @@
         "S2A_MSIL2A_20231119T183651_R027_T12VWH_20241113T021907",
         "S2A_MSIL2A_20231229T183801_R027_T12VWH_20231229T231913"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1B_IW_GRDH_1SDV_20210101T005828_20210101T005853_024954_02F848_rtc",
         "S1B_IW_GRDH_1SDV_20210217T134534_20210217T134559_025647_030E9D_rtc",
@@ -487,6 +499,8 @@
         "S2B_MSIL2A_20231002T095739_R122_T35VLJ_20231002T182945",
         "S2B_MSIL2A_20231118T095209_R079_T34VFP_20231118T131637"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1A_IW_GRDH_1SDV_20210105T160536_20210105T160601_036005_0437E2_rtc",
         "S1A_IW_GRDH_1SDV_20210610T160538_20210610T160603_038280_04846C_rtc",
@@ -553,6 +567,8 @@
         "S2A_MSIL2A_20231125T053141_R105_T43QCV_20241028T182748",
         "S2B_MSIL2A_20231230T053229_R105_T43QCV_20231230T084754"
       ],
+      "n_opt_cldprb_assets": 0,
+      "n_opt_scl_surrogate": 12,
       "s1_baseline_item_ids": [
         "S1A_IW_GRDH_1SDV_20210111T005534_20210111T005559_036083_043AB6_rtc",
         "S1A_IW_GRDH_1SDV_20210312T005532_20210312T005557_036958_045925_rtc",
@@ -595,6 +611,10 @@
       ]
     }
   ],
+  "s2_cloud_prob_summary": {
+    "n_opt_cldprb_assets": 0,
+    "n_opt_scl_surrogate": 96
+  },
   "s1_incidence_angle_summary": {
     "n_scenes_total": 96,
     "n_scenes_default_38deg": 96

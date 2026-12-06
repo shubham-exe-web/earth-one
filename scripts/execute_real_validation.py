@@ -171,7 +171,12 @@ def extract_polygons_from_mask(
     return polys
 
 
-def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
+def process_tile(
+    feat: dict,
+    cat: pystac_client.Client,
+    cache_dir: Path | None = None,
+    force_refresh: bool = False,
+) -> dict:
     props = feat["properties"]
     tile_id = props["tile_id"]
     is_control = props["primary_driver"] == "CONTROL_UNDISTURBED"
@@ -181,9 +186,10 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
 
     t0 = time.perf_counter()
     # Check local chip cache first so re-runs are instant
-    cache_path = REPO_ROOT / "data/mini_benchmark_chips" / f"{tile_id}_real_chip.npz"
+    base_cache_dir = cache_dir if cache_dir is not None else (REPO_ROOT / "data/mini_benchmark_chips")
+    cache_path = base_cache_dir / f"{tile_id}_real_chip.npz"
     cache_path.parent.mkdir(parents=True, exist_ok=True)
-    if cache_path.exists():
+    if cache_path.exists() and not force_refresh:
         npz = np.load(cache_path, allow_pickle=True)
         meta = json.loads(str(npz["meta"]))
         is_forest_prior = npz["is_forest_prior"]
@@ -191,6 +197,14 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         s2_base_nbr = list(npz["s2_base_nbr"])
         s2_base_dates = list(meta["s2_base_dates"])
         s2_tgt_records = json.loads(str(npz["s2_tgt_meta"]))
+        s2_cld_missing = sum(1 for r in s2_tgt_records if "used_scl_surrogate" not in r)
+        if s2_cld_missing > 0:
+            s2_ids = [r["id"] for r in s2_tgt_records]
+            s2_by_id = {it.id: it for it in cat.search(collections=["sentinel-2-l2a"], ids=s2_ids).items()}
+            for r in s2_tgt_records:
+                it = s2_by_id.get(r["id"])
+                has_cld = bool(it and ("cloud_probability" in it.assets or "CLDPRB" in it.assets))
+                r["used_scl_surrogate"] = not has_cld
         o_opt_has_prob = bool(meta.get("o_opt_includes_cloud_prob", False))
         for k, rec in enumerate(s2_tgt_records):
             rec["nbr"] = npz["s2_tgt_nbr"][k]
@@ -229,7 +243,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         s2_base_sel_ids = meta["s2_base_ids"]
         s1_base_sel_ids = meta["s1_base_ids"]
         io_time = float(meta["io_time_s"])
-        if not o_opt_has_prob or s1_inc_missing > 0:
+        if not o_opt_has_prob or s1_inc_missing > 0 or s2_cld_missing > 0:
             meta["o_opt_includes_cloud_prob"] = True
             np.savez_compressed(
                 cache_path,
@@ -243,7 +257,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
                 s1_base_vh=npz["s1_base_vh"],
                 s1_tgt_vh=npz["s1_tgt_vh"],
                 s1_tgt_o_sar=np.stack([r["o_sar"] for r in s1_tgt_records], axis=0),
-                s2_tgt_meta=npz["s2_tgt_meta"],
+                s2_tgt_meta=json.dumps([{"date": r["date"], "id": r["id"], "used_scl_surrogate": r["used_scl_surrogate"]} for r in s2_tgt_records]),
                 s1_tgt_meta=json.dumps([{"date": r["date"], "orbit": r["orbit"], "id": r["id"], "inc_angle_deg": r["inc_angle_deg"], "used_default_38deg": r["used_default_38deg"]} for r in s1_tgt_records]),
                 meta=json.dumps(meta),
             )
@@ -328,9 +342,11 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             cld_asset = "cloud_probability" if "cloud_probability" in item.assets else ("CLDPRB" if "CLDPRB" in item.assets else None)
             if cld_asset is not None:
                 p_cloud = np.clip(read_reprojected_cog(item.assets[cld_asset].href, dst_shape, dst_transform, dst_crs) / 100.0, 0.0, 1.0).astype(np.float32)
+                used_scl_surrogate = False
             else:
                 print(f"  [STAC fallback] {item.id}: CLDPRB/cloud_probability asset absent; using SCL cloud surrogate")
                 p_cloud = np.where(np.isin(scl_i, [8, 9]), 0.90, np.where(scl_i == 10, 0.50, 0.05)).astype(np.float32)
+                used_scl_surrogate = True
             o_opt = compute_optical_observability(scl=scl_i, cloud_prob=p_cloud * 100.0)
             s2_tgt_records.append({
                 "date": item.datetime.strftime("%Y-%m-%d"),
@@ -339,6 +355,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
                 "scl_valid": scl_valid,
                 "p_cloud": p_cloud,
                 "id": item.id,
+                "used_scl_surrogate": used_scl_surrogate,
             })
 
         s1_tgt_records = []
@@ -380,7 +397,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
             s1_base_vh=np.stack(s1_base_vh_list, axis=0),
             s1_tgt_vh=np.stack([r["vh_db"] for r in s1_tgt_records], axis=0),
             s1_tgt_o_sar=np.stack([r["o_sar"] for r in s1_tgt_records], axis=0),
-            s2_tgt_meta=json.dumps([{"date": r["date"], "id": r["id"]} for r in s2_tgt_records]),
+            s2_tgt_meta=json.dumps([{"date": r["date"], "id": r["id"], "used_scl_surrogate": r["used_scl_surrogate"]} for r in s2_tgt_records]),
             s1_tgt_meta=json.dumps([{"date": r["date"], "orbit": r["orbit"], "id": r["id"], "inc_angle_deg": r["inc_angle_deg"], "used_default_38deg": r["used_default_38deg"]} for r in s1_tgt_records]),
             meta=json.dumps({
                 "sub_bbox": sub_bbox,
@@ -455,6 +472,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
     mode_results = {}
     for mode in MODES:
         cand_list = []
+        e_fused_list = []
         obs_list = []
         opt_occ_list = []
         date_list = []
@@ -528,6 +546,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
                 o_comb = o_sar
 
             cand_list.append((e_fused >= cfg.threshold_loss_expected) & is_obs)
+            e_fused_list.append(e_fused)
             obs_list.append(o_comb >= cfg.observability_gate)
             opt_occ_list.append(o_opt < cfg.observability_gate)
             date_list.append(ts.strftime("%Y-%m-%d"))
@@ -577,6 +596,7 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
 
         mode_results[mode] = {
             "confirmed_mask": confirmed,
+            "e_fused_stack": np.stack(e_fused_list, axis=0) if e_fused_list else np.zeros((0, *dst_shape), dtype=np.float32),
             "tp_px": tp_px,
             "fp_px": fp_px,
             "fn_px": fn_px,
@@ -604,10 +624,15 @@ def process_tile(feat: dict, cat: pystac_client.Client) -> dict:
         "hansen_tile": ht,
         "s2_base_ids": s2_base_sel_ids,
         "s2_tgt_ids": [r["id"] for r in s2_tgt_records],
+        "n_opt_cldprb_assets": sum(1 for r in s2_tgt_records if not r.get("used_scl_surrogate", True)),
+        "n_opt_scl_surrogate": sum(1 for r in s2_tgt_records if r.get("used_scl_surrogate", True)),
         "s1_base_ids": s1_base_sel_ids,
         "s1_tgt_ids": [r["id"] for r in s1_tgt_records],
         "s1_n_scenes_total": len(s1_tgt_records),
         "s1_n_scenes_default_38deg": sum(1 for r in s1_tgt_records if r.get("used_default_38deg", False)),
+        "o_opt": np.stack([r["o_opt"] for r in s2_tgt_records], axis=0),
+        "e_fused": mode_results["M6_earth_one_continuous_O"]["e_fused_stack"],
+        "confirmed_mask": mode_results["M6_earth_one_continuous_O"]["confirmed_mask"],
         "forest_mask": is_forest_prior,
         "ref_mask": ref_dist_mask,
         "mode_results": mode_results,
@@ -654,6 +679,8 @@ def main() -> None:
             "hansen_gfc_tile": res["hansen_tile"],
             "s2_baseline_item_ids": res["s2_base_ids"],
             "s2_2023_item_ids": res["s2_tgt_ids"],
+            "n_opt_cldprb_assets": res["n_opt_cldprb_assets"],
+            "n_opt_scl_surrogate": res["n_opt_scl_surrogate"],
             "s1_baseline_item_ids": res["s1_base_ids"],
             "s1_2023_item_ids": res["s1_tgt_ids"],
             "s1_n_scenes_total": res["s1_n_scenes_total"],
@@ -663,12 +690,18 @@ def main() -> None:
 
     n_scenes_total = sum(int(o["s1_n_scenes_total"]) for o in tile_outputs)
     n_scenes_default_38deg = sum(int(o["s1_n_scenes_default_38deg"]) for o in tile_outputs)
+    n_opt_cldprb_assets = sum(int(o["n_opt_cldprb_assets"]) for o in tile_outputs)
+    n_opt_scl_surrogate = sum(int(o["n_opt_scl_surrogate"]) for o in tile_outputs)
 
     # 1. Save frozen STAC + GEDI provenance manifest
     manifest_path = REPO_ROOT / "data/stac_manifests/heldout_stac_manifest.json"
     manifest_path.parent.mkdir(parents=True, exist_ok=True)
     manifest_path.write_text(json.dumps({
         "tiles": manifest_records,
+        "s2_cloud_prob_summary": {
+            "n_opt_cldprb_assets": n_opt_cldprb_assets,
+            "n_opt_scl_surrogate": n_opt_scl_surrogate,
+        },
         "s1_incidence_angle_summary": {
             "n_scenes_total": n_scenes_total,
             "n_scenes_default_38deg": n_scenes_default_38deg,
@@ -863,6 +896,10 @@ def main() -> None:
         "event_matching_summary": ev_summary,
         "cluster_bootstrap_95ci": ci,
         "matching_sensitivity": sens_df.to_dict(orient="records"),
+        "s2_cloud_prob_summary": {
+            "n_opt_cldprb_assets": n_opt_cldprb_assets,
+            "n_opt_scl_surrogate": n_opt_scl_surrogate,
+        },
         "s1_incidence_angle_summary": {
             "n_scenes_total": n_scenes_total,
             "n_scenes_default_38deg": n_scenes_default_38deg,

@@ -128,16 +128,78 @@ def test_match_events_bootstrap_and_gedi_validation() -> None:
     assert np.isclose(gedi_stats["median_delta_rh98_control_m"], -0.2)
 
 
-def test_fresh_vs_cached_o_opt_parity(tmp_path) -> None:
-    """Verify fresh compute_optical_observability matches NPZ-cached o_opt without double attenuation."""
-    from earth_one.forest.observability import compute_optical_observability
+def test_process_tile_fresh_vs_cached_parity(tmp_path, monkeypatch) -> None:
+    """Full process_tile() integration test verifying fresh STAC fetch == NPZ-cached run."""
+    from datetime import datetime, timezone
+    from types import SimpleNamespace
+    import scripts.execute_real_validation as erv
 
-    scl = np.array([[4, 7], [10, 9]], dtype=np.int32)
-    p_cloud = np.array([[0.05, 0.25], [0.50, 0.90]], dtype=np.float32)
-    o_opt_fresh = compute_optical_observability(scl=scl, cloud_prob=p_cloud * 100.0)
+    class FakeAsset:
+        def __init__(self, href: str) -> None:
+            self.href = href
 
-    cache_file = tmp_path / "chip.npz"
-    np.savez_compressed(cache_file, s2_tgt_o_opt=np.stack([o_opt_fresh], axis=0))
-    npz = np.load(cache_file)
-    o_opt_cached = npz["s2_tgt_o_opt"][0].astype(np.float32)
-    assert np.allclose(o_opt_fresh, o_opt_cached, atol=1e-6)
+    class FakeItem:
+        def __init__(self, item_id: str, dt_str: str, assets: dict, props: dict) -> None:
+            self.id = item_id
+            self.datetime = datetime.fromisoformat(dt_str).replace(tzinfo=timezone.utc)
+            self.assets = {k: FakeAsset(v) for k, v in assets.items()}
+            self.properties = props
+
+    s2_base = [FakeItem(f"S2B_{i}", f"2022-0{i+1}-15", {"B08": "b08", "B12": "b12", "SCL": "scl"}, {}) for i in range(4)]
+    s2_tgt = [FakeItem(f"S2T_{i}", f"2023-0{i+1}-15", {"B08": "b08", "B12": "b12", "SCL": "scl"}, {}) for i in range(3)]
+    s1_base = [FakeItem(f"S1B_{i}", f"2022-0{i+1}-10", {"vh": "vh"}, {"sat:orbit_state": "descending"}) for i in range(4)]
+    s1_tgt = [FakeItem(f"S1T_{i}", f"2023-0{i+1}-10", {"vh": "vh"}, {"sat:orbit_state": "descending"}) for i in range(3)]
+
+    class FakeSearch:
+        def __init__(self, items):
+            self._items = items
+        def items(self):
+            return self._items
+
+    class FakeCatalog:
+        def search(self, collections=None, datetime=None, **kwargs):
+            col = collections[0]
+            if col == "sentinel-2-l2a":
+                return FakeSearch(s2_base if "2021" in (datetime or "") else s2_tgt)
+            return FakeSearch(s1_base if "2021" in (datetime or "") else s1_tgt)
+
+    def fake_read_cog(href, dst_shape, dst_transform, dst_crs, resampling=None):
+        h, w = dst_shape
+        if "treecover2000" in href:
+            return np.full((h, w), 80.0, dtype=np.float32)
+        if "lossyear" in href:
+            arr = np.zeros((h, w), dtype=np.float32)
+            arr[2:6, 2:6] = 23.0
+            return arr
+        if href == "b08":
+            return np.full((h, w), 3500.0, dtype=np.float32)
+        if href == "b12":
+            return np.full((h, w), 1200.0, dtype=np.float32)
+        if href == "scl":
+            return np.full((h, w), 4.0, dtype=np.float32)
+        return np.full((h, w), 0.04, dtype=np.float32)
+
+    monkeypatch.setattr(erv, "select_subchip_bbox", lambda tile_bbox, is_control=False: ([-68.39, -10.11, -68.37, -10.09], "10S_070W"))
+    monkeypatch.setattr(erv, "read_reprojected_cog", fake_read_cog)
+
+    feat = {
+        "type": "Feature",
+        "properties": {
+            "tile_id": "TEST_PARITY_TILE",
+            "biome": "TROPICAL_RAINFOREST",
+            "cloud_regime": "persistent_cloud",
+            "primary_driver": "AGRICULTURAL_EXPANSION",
+            "epsg": 32719,
+        },
+        "geometry": {
+            "type": "Polygon",
+            "coordinates": [[[-68.40, -10.12], [-68.36, -10.12], [-68.36, -10.08], [-68.40, -10.08], [-68.40, -10.12]]],
+        },
+    }
+
+    res_fresh = erv.process_tile(feat, FakeCatalog(), cache_dir=tmp_path, force_refresh=True)
+    res_cached = erv.process_tile(feat, FakeCatalog(), cache_dir=tmp_path, force_refresh=False)
+
+    np.testing.assert_allclose(res_fresh["o_opt"], res_cached["o_opt"], atol=1e-6)
+    np.testing.assert_allclose(res_fresh["e_fused"], res_cached["e_fused"], atol=1e-6)
+    np.testing.assert_array_equal(res_fresh["confirmed_mask"], res_cached["confirmed_mask"])
