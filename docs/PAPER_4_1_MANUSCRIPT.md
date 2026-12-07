@@ -5,9 +5,9 @@ $^{1}$Advanced Earth Observation Division, Earth One Project
 $^*$Corresponding author: `shubham@earth-one.org`  
 **Module Identifier:** `earth_one.forest` (`v2.0.0`, Branch `multiepoch-tracking-dev`)  
 **Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Reference-Product Interoperability and MMU Compatibility Assessment) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
-**Repository State:** GitHub Release `v2.0.0` published ([https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0), commit `2a20fc0`, archive SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`); Zenodo `v2.0.0` version DOI pending upload.  
+**Repository State:** GitHub Release `v2.0.0` published ([https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0), commit `2a20fc0`, archive SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`)  
 **Assessment Year:** 2023 (Explicitly Frozen)  
-**Prior Zenodo Deposition (`v1.0.0`):** [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901) (Concept DOI) | [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (Prior `v1.0.0` record)  
+**Zenodo Archival Deposition (`v2.0.0`):** [https://doi.org/10.5281/zenodo.24918557](https://doi.org/10.5281/zenodo.24918557) (Version `2.0.0` DOI) | [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901) (Concept DOI)  
 
 ---
 
@@ -474,11 +474,11 @@ Module 4 represents a key component of the unified Earth One environmental intel
 
 ### Reproducibility Scope
 The `v2.0.0` release guarantees **code, configuration, and parametric ledger reproducibility** (`python reproduce_paper.py --mode quick` and `--mode full`):
-- **Code, Configuration, and Ledger Reproducibility**: All synthetic verification metrics, statistical aggregations, calibration parameters, and 2023 parametric scaling ledgers are reproducible from the synchronized `v2.0.0` repository (`src/earth_one/forest/`, `configs/validation_sites.geojson`, `audit/`), with `Earth_One_Forest_v2.0.0.zip` staged for Zenodo DOI sealing.
+- **Code, Configuration, and Ledger Reproducibility**: All synthetic verification metrics, statistical aggregations, calibration parameters, and 2023 parametric scaling ledgers are reproducible from the synchronized `v2.0.0` repository (`src/earth_one/forest/`, `configs/validation_sites.geojson`, `audit/`), archived on Zenodo at [https://doi.org/10.5281/zenodo.24918557](https://doi.org/10.5281/zenodo.24918557).
 - **Raw Satellite Data Ingestion**: The package does not bundle multi-terabyte raw Sentinel-1/Sentinel-2 L2A tiles or external reference rasters. Upstream Earth observation products are queried dynamically from public cloud STAC endpoints (Microsoft Planetary Computer) via `scripts/execute_real_validation.py` and orchestrated end-to-end by `reproduce_paper.py --mode full`.
 
 ### Archival Repository Package
-The prior `v1.0.0` archival snapshot is deposited on Zenodo at [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901) (Concept DOI) and [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (prior `v1.0.0` record). The `v2.0.0` release is published on GitHub at [https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0) (commit `2a20fc0`, `Earth_One_Forest_v2.0.0.zip` SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`), with Zenodo `v2.0.0` deposition pending final upload.
+The `v2.0.0` archival release (`Earth_One_Forest_v2.0.0.zip`, `682,020,930` bytes, SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`) is published simultaneously on **Zenodo** at [https://doi.org/10.5281/zenodo.24918557](https://doi.org/10.5281/zenodo.24918557) (Version `2.0.0` DOI; Concept DOI [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901), superseding prior `v1.0.0` record `10.5281/zenodo.22737077`) and on **GitHub Releases** at [https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0) (commit `2a20fc0`).
 
 Repository assets and audited results tables:
 - Master Assessment Manifest: `audit/global_forest_assessment_manifest.json`

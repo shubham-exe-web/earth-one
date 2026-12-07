@@ -5,10 +5,10 @@
 **Author:** Shubham Sharma$^{1,*}$  
 $^{1}$Advanced Earth Observation Division, Earth One Project  
 $^*$Corresponding author: `shubham@earth-one.org`  
-**Module Identifier:** `earth_one.forest` (Release `v2.0.0`, GitHub Release published at [https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0); Zenodo `v2.0.0` DOI pending final upload)  
+**Module Identifier:** `earth_one.forest` (Release `v2.0.0`, GitHub Release [https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0))  
 **Governance Hierarchy:** Layer A (Controlled System Verification) | Layer B (Reference-Product Interoperability and MMU Compatibility Assessment) | Global Assessment (Illustrative Macro-Scale Parametric Scaling)  
 **Assessment Year:** 2023 (Explicitly Frozen)  
-**Prior Zenodo Deposition (`v1.0.0`):** [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901) (Concept DOI) | [https://doi.org/10.5281/zenodo.22737077](https://doi.org/10.5281/zenodo.22737077) (Prior `v1.0.0` record)  
+**Zenodo Archival Deposition (`v2.0.0`):** [https://doi.org/10.5281/zenodo.24918557](https://doi.org/10.5281/zenodo.24918557) (Version `2.0.0` DOI) | [https://doi.org/10.5281/zenodo.22735901](https://doi.org/10.5281/zenodo.22735901) (Concept DOI)  
 **Reproducibility Level:** Local code, configuration, and ledger verification (`reproduce_paper.py --mode quick`); full external STAC acquisition and validation workflow (`reproduce_paper.py --mode full`).  
 
 ---
@@ -615,7 +615,7 @@ The Earth One Forest engine is structured into 24 self-contained Python modules:
 
 ### 9.3 Cryptographic Package Digest & Release Synchronization
 
-The prior `v1.0.0` release (`dist/zenodo/Earth_One_Forest_v1.0.0.zip`, 81 files, SHA-256 `398800f7ab7a7ef1e8986a89e36aefe04e4413bee209ef33c667275b53a03078`) is archived on Zenodo (Concept DOI `10.5281/zenodo.22735901`, prior `v1.0.0` record `10.5281/zenodo.22737077`). The synchronized `v2.0.0` stack (adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 60 passing tests) is published on GitHub Releases ([https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0), commit `2a20fc0`, `Earth_One_Forest_v2.0.0.zip` SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`) and verified via `audit/checksums.sha256` and `audit/paper_tables_manifest.json`, with Zenodo `v2.0.0` deposition pending final upload.
+The synchronized `v2.0.0` archival release (`Earth_One_Forest_v2.0.0.zip`, `682,020,930` bytes, SHA-256 `d27fd0151fbef6f2817d3041e7167ddb9d7abc18799f85f6525cd9018054e92a`; adding continuous observability fusion, `reproduce_paper.py`, `configs/validation_sites.geojson`, `scripts/run_ablation_benchmark.py`, `scripts/run_event_validation.py`, `scripts/execute_real_validation.py`, and 60 passing tests) is published simultaneously on **Zenodo** ([https://doi.org/10.5281/zenodo.24918557](https://doi.org/10.5281/zenodo.24918557), Concept DOI `10.5281/zenodo.22735901`, superseding prior `v1.0.0` record `10.5281/zenodo.22737077`) and **GitHub Releases** ([https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0](https://github.com/shubham-exe-web/earth-one/releases/tag/v2.0.0), commit `2a20fc0`), and verified via `audit/checksums.sha256` and `audit/paper_tables_manifest.json`.
 
 ---
 
